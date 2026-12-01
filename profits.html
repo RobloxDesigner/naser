@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#090b0a">
+<title>Profits | NASER owner</title>
+<style>
+:root{--bg:#070a09;--ac:#78f2ac;--tx:#eef4f0;--mut:#8f9a94;--line:rgba(255,255,255,.12)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:2rem 1rem}a{color:var(--ac)}.muted{color:var(--mut)}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.k div{border:1px solid var(--line);border-radius:12px;padding:12px}.k b{display:block;font-size:22px;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 20px}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+form.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0 20px}form.row label{display:block;font-size:12px;color:var(--mut)}
+input,select,button{padding:9px;border-radius:8px;border:1px solid var(--line);background:#0f1412;color:var(--tx);font:inherit}button{background:var(--ac);color:#04110a;font-weight:700;cursor:pointer}
+@media(max-width:600px){.k{grid-template-columns:1fr 1fr}}</style></head>
+<body><main>
+<h1>Profits</h1><p id="state" class="muted">Checking your access…</p>
+<p id="login" hidden><a href="/auth/discord">Sign in with Discord ↗</a></p>
+<div id="app" hidden>
+ <div class="k"><div>Sales<b id="k1">0</b></div><div>Gross<b id="k2">$0.00</b></div><div>Fees + costs<b id="k3">$0.00</b></div><div>Net profit<b id="k4">$0.00</b></div></div>
+ <h2>By plan</h2><table id="by"></table>
+ <h2>Record a sale manually</h2>
+ <form class="row" id="sf"><div><label for="sp">Plan</label><select id="sp"><option value="pro-annual">Pro annual ($100)</option><option value="premium-monthly">Premium monthly</option><option value="silver">Silver</option><option value="gold">Gold</option><option value="champion">Champion</option></select></div>
+ <div><label for="sa">Amount $</label><input id="sa" type="number" step="0.01" min="0.01" value="100" required></div>
+ <div><label for="sd">Discord ID (optional)</label><input id="sd" inputmode="numeric"></div><button>Record</button></form>
+ <h2>Cost per sale</h2>
+ <form class="row" id="cf"><div><label for="c1">Fee %</label><input id="c1" type="number" step="0.01" min="0"></div><div><label for="c2">Fixed fee $</label><input id="c2" type="number" step="0.01" min="0"></div><div><label for="c3">Other cost $</label><input id="c3" type="number" step="0.01" min="0"></div><button>Save</button></form>
+ <h2>Recent sales</h2><table id="rc"></table><p id="msg" role="status" class="muted"></p>
+</div>
+<p><a href="/">← Back to naser.trade</a></p></main>
+<script>
+const $=i=>document.getElementById(i),$$=(t,x)=>{const e=document.createElement(t);e.textContent=x;return e};
+const money=c=>'$'+((c||0)/100).toFixed(2);
+function tbl(el,head,rows){el.textContent='';const h=document.createElement('tr');head.forEach(x=>h.appendChild($$('th',x)));el.appendChild(h);
+ if(!rows.length){const r=document.createElement('tr'),c=$$('td','Nothing yet.');c.colSpan=head.length;r.appendChild(c);el.appendChild(r)}
+ rows.forEach(r=>{const tr=document.createElement('tr');r.forEach(x=>tr.appendChild($$('td',x)));el.appendChild(tr)})}
+async function load(){const r=await fetch('/api/staff/profits');const d=await r.json();const t=d.total||{};
+ $('k1').textContent=t.sales||0;$('k2').textContent=money(t.gross_cents);$('k3').textContent=money(t.costs_cents);$('k4').textContent=money(t.net_cents);
+ tbl($('by'),['Plan','Sales','Gross','Net'],d.byPlan.map(p=>[p.plan,p.sales,money(p.gross_cents),money(p.net_cents)]));
+ tbl($('rc'),['When','Plan','Who','Gross','Net'],d.recent.map(s=>[new Date(s.created_at).toLocaleDateString(),s.plan+(s.refunded?' (refunded)':''),s.sponsor_name||s.discord_id||'-',money(s.gross_cents),money(s.net_cents)]));
+ $('c1').value=d.costs.feeBps/100;$('c2').value=d.costs.feeFixed/100;$('c3').value=d.costs.other/100}
+const send=(u,m,b)=>fetch(u,{method:m,headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+$('sf').onsubmit=async e=>{e.preventDefault();const r=await send('/api/staff/sale','POST',{plan:$('sp').value,grossCents:Math.round($('sa').value*100),discordId:$('sd').value.trim()||undefined});$('msg').textContent=r.ok?'Sale recorded.':'Could not record.';if(r.ok)load()};
+$('cf').onsubmit=async e=>{e.preventDefault();const r=await send('/api/staff/costs','PUT',{feePct:$('c1').value,feeFixed:$('c2').value,other:$('c3').value});$('msg').textContent=r.ok?'Costs saved.':'Could not save.'};
+(async()=>{let r;try{r=await fetch('/api/staff/overview')}catch{$('state').textContent='Could not reach the server.';return}
+ if(r.status===401){$('state').textContent='Sign in to continue.';$('login').hidden=false;return}
+ if(r.status===403){$('state').textContent='This account is not staff.';return}
+ if(!r.ok){$('state').textContent='Not available right now.';return}
+ const o=await r.json();if(o.level!=='owner'){$('state').textContent='Profits are owner only.';return}
+ $('state').hidden=true;$('app').hidden=false;load()})();
+</script></body></html>

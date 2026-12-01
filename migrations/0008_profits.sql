@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS cost_settings (id INTEGER PRIMARY KEY CHECK (id = 1), fee_bps INTEGER NOT NULL DEFAULT 290, fee_fixed_cents INTEGER NOT NULL DEFAULT 30, other_cost_cents INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);
+INSERT OR IGNORE INTO cost_settings (id, updated_at) VALUES (1, 0);
+CREATE TABLE IF NOT EXISTS sales (id TEXT PRIMARY KEY, plan TEXT NOT NULL CHECK (plan IN ('pro-annual','premium-monthly','silver','gold','champion')), sponsor_id TEXT REFERENCES sponsors (id), discord_id TEXT REFERENCES memberships (discord_id), stripe_customer_id TEXT, gross_cents INTEGER NOT NULL CHECK (gross_cents > 0), fee_cents INTEGER NOT NULL DEFAULT 0, cost_cents INTEGER NOT NULL DEFAULT 0, net_cents INTEGER GENERATED ALWAYS AS (gross_cents - fee_cents - cost_cents) STORED, refunded INTEGER NOT NULL DEFAULT 0 CHECK (refunded IN (0,1)), created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS sales_recent ON sales (created_at DESC);
+CREATE INDEX IF NOT EXISTS sales_sponsor ON sales (sponsor_id);
+CREATE INDEX IF NOT EXISTS sales_discord ON sales (discord_id);
+CREATE VIEW IF NOT EXISTS profit_by_plan AS SELECT plan, COUNT(*) AS sales, SUM(gross_cents) AS gross_cents, SUM(fee_cents + cost_cents) AS costs_cents, SUM(net_cents) AS net_cents FROM sales WHERE refunded = 0 GROUP BY plan;
+CREATE VIEW IF NOT EXISTS profit_total AS SELECT COUNT(*) AS sales, COALESCE(SUM(gross_cents),0) AS gross_cents, COALESCE(SUM(fee_cents + cost_cents),0) AS costs_cents, COALESCE(SUM(net_cents),0) AS net_cents FROM sales WHERE refunded = 0;
+CREATE VIEW IF NOT EXISTS sales_detail AS SELECT s.id, s.created_at, s.plan, s.gross_cents, s.fee_cents, s.cost_cents, s.net_cents, s.refunded, sp.name AS sponsor_name, sp.ends_at AS sponsor_ends_at, sp.approved AS sponsor_approved, m.discord_id, m.tier, m.status AS membership_status, m.current_period_end FROM sales s LEFT JOIN sponsors sp ON sp.id = s.sponsor_id LEFT JOIN memberships m ON m.discord_id = s.discord_id;

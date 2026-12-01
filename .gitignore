@@ -1,0 +1,19 @@
+# Local config and secrets: never commit
+wrangler.toml
+.dev.vars
+.env
+.env.*
+*.pem
+*.key
+
+# Build output and local state
+dist/
+preview.html
+.wrangler/
+node_modules/
+
+# Tool and editor folders
+.openai/
+.claude/
+.vscode/
+*.log

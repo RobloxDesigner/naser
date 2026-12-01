@@ -1,0 +1,1272 @@
+import pages from "./assets.mjs";
+
+const cacheControl = "public, max-age=15, s-maxage=45";
+const text = (value, max) => typeof value === "string" && value.trim().length > 0 && value.length <= max;
+const epoch = (value) => Number.isSafeInteger(value) && value >= 0 && value <= 8640000000000000;
+const idValid = (value) => typeof value === "string" && /^[a-zA-Z0-9_-]{1,96}$/.test(value);
+const json = (body, status = 200, cache = "no-store") => Response.json(body, {
+  status, headers: { "Cache-Control": cache, "X-Content-Type-Options": "nosniff" }
+});
+
+function isHttps(value, allowedHosts) {
+  if (!text(value, 500)) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password &&
+      (!allowedHosts || allowedHosts.includes(url.hostname));
+  } catch {
+    return false;
+  }
+}
+
+async function authorized(request, key) {
+  const auth = request.headers.get("Authorization");
+  if (!key || !auth || auth.length > 512) return false;
+  const encoder = new TextEncoder();
+  const digests = await Promise.all([auth, `Bearer ${key}`].map((value) =>
+    crypto.subtle.digest("SHA-256", encoder.encode(value))
+  ));
+  const [actual, expected] = digests.map((digest) => new Uint8Array(digest));
+  let difference = 0;
+  for (let i = 0; i < actual.length; i++) difference |= actual[i] ^ expected[i];
+  return difference === 0;
+}
+
+async function boundedJson(request, max = 8192) {
+  const reader = request.body?.pipeThrough(new TextDecoderStream()).getReader();
+  if (!reader) throw new Error("Missing body");
+  let contents = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      contents += value;
+      if (contents.length > max) {
+        await reader.cancel();
+        throw new Error("Body too large");
+      }
+    }
+    return JSON.parse(contents);
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+async function readFeed(request, env, ctx) {
+  const cache = globalThis.caches?.default;
+  const key = new Request(new URL("/api/feed", request.url));
+  const hit = await cache?.match(key);
+  if (hit) return hit;
+  const now = Date.now();
+  const [theses, sponsors] = await env.DB.batch([
+    env.DB.prepare(`SELECT id, title, mint, body, url, pnl_cents AS pnlCents, pnl_at AS pnlAt
+      FROM theses WHERE published = 1 AND published_at <= ?
+      ORDER BY published_at DESC, id LIMIT 30`).bind(now),
+    env.DB.prepare(`SELECT name, message, url FROM sponsors WHERE approved = 1
+      AND starts_at <= ? AND ends_at > ? ORDER BY starts_at DESC, id LIMIT 12`).bind(now, now)
+  ]);
+  const response = json({ theses: theses.results, sponsors: sponsors.results }, 200, cacheControl);
+  if (cache) ctx.waitUntil(cache.put(key, response.clone()).catch(() => {}));
+  return response;
+}
+
+/* MARKET_QUOTE_SOURCE */
+async function readMarkets() {
+  const snapshot = await fetchMarketQuotes();
+  if (!snapshot.markets.length) return json({ error: "Market quotes temporarily unavailable" }, 503);
+  return json(snapshot, 200, "public, max-age=10, s-maxage=15");
+}
+
+async function upsertThesis(db, item) {
+  const validPnl = (item.pnlCents == null && item.pnlAt == null) ||
+    (Number.isSafeInteger(item.pnlCents) && epoch(item.pnlAt));
+  if (!text(item.title, 100) || !text(item.body, 3000) ||
+      !/^[a-zA-Z0-9]{20,80}$/.test(item.mint || "") ||
+      !isHttps(item.url, ["fomo.family", "www.fomo.family"]) ||
+      !epoch(item.publishedAt) || !validPnl || typeof item.published !== "boolean") return false;
+  await db.prepare(`INSERT INTO theses
+    (id, title, mint, body, url, published_at, updated_at, pnl_cents, pnl_at, published)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET title = excluded.title, mint = excluded.mint,
+    body = excluded.body, url = excluded.url, published_at = excluded.published_at,
+    updated_at = excluded.updated_at, pnl_cents = excluded.pnl_cents, pnl_at = excluded.pnl_at,
+    published = excluded.published WHERE excluded.updated_at >= theses.updated_at`)
+    .bind(item.id, item.title.trim(), item.mint, item.body.trim(), item.url, item.publishedAt,
+      item.updatedAt, item.pnlCents ?? null, item.pnlAt ?? null, Number(item.published)).run();
+  return true;
+}
+
+async function upsertSponsor(db, item) {
+  if (!text(item.name, 80) || !text(item.message, 400) ||
+      (item.url != null && !isHttps(item.url)) ||
+      !["pro-annual", "premium-monthly"].includes(item.plan) ||
+      !epoch(item.startsAt) || !epoch(item.endsAt) || item.endsAt <= item.startsAt ||
+      typeof item.approved !== "boolean") return false;
+  await db.prepare(`INSERT INTO sponsors
+    (id, name, message, url, plan, starts_at, ends_at, approved, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET name = excluded.name, message = excluded.message, url = excluded.url,
+    plan = excluded.plan, starts_at = excluded.starts_at, ends_at = excluded.ends_at,
+    approved = excluded.approved, updated_at = excluded.updated_at
+    WHERE excluded.updated_at >= sponsors.updated_at`)
+    .bind(item.id, item.name.trim(), item.message.trim(), item.url ?? null, item.plan,
+      item.startsAt, item.endsAt, Number(item.approved), item.updatedAt).run();
+  return true;
+}
+
+/* ---------- Membership: Discord login + Stripe subscriptions + Discord roles ---------- */
+const TIERS = {
+  silver: { name: "Silver", trialDays: 7 },
+  gold: { name: "Gold", trialDays: 7 },
+  champion: { name: "Champion", trialDays: 1 }
+};
+const tierEnv = (tier, kind) => `${kind}_${tier.toUpperCase()}`;
+const GRANTING = new Set(["trialing", "active", "past_due"]);
+const encoder = new TextEncoder();
+const toHex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const b64uEncode = (value) => btoa(String.fromCharCode(...encoder.encode(value))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64uDecode = (value) => new TextDecoder().decode(Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
+
+async function hmacHex(secret, data) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return toHex(await crypto.subtle.sign("HMAC", key, encoder.encode(data)));
+}
+
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let difference = 0;
+  for (let i = 0; i < a.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return difference === 0;
+}
+
+const readCookies = (request) => {
+  const out = {};
+  for (const part of (request.headers.get("Cookie") || "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0) out[part.slice(0, i).trim()] = part.slice(i + 1).trim();
+  }
+  return out;
+};
+const setCookie = (name, value, maxAge) => `${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+
+function membershipReady(env) {
+  return ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_BOT_TOKEN", "DISCORD_GUILD_ID",
+    "SESSION_SECRET", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"].every((name) => Boolean(env[name]));
+}
+const tierAvailable = (env, tier) => Boolean(env[tierEnv(tier, "STRIPE_PRICE")] && env[tierEnv(tier, "DISCORD_ROLE")]);
+const siteOrigin = (request, env) => env.SITE_ORIGIN || new URL(request.url).origin;
+
+async function sessionOf(request, env) {
+  if (!env.SESSION_SECRET) return null;
+  const raw = readCookies(request).naser_session;
+  const [body, signature] = (raw || "").split(".");
+  if (!body || !signature || !safeEqual(signature, await hmacHex(env.SESSION_SECRET, body))) return null;
+  try {
+    const session = JSON.parse(b64uDecode(body));
+    return /^\d{15,25}$/.test(session.uid) && session.exp > Date.now() ? session : null;
+  } catch {
+    return null;
+  }
+}
+
+async function makeSession(env, user, staff = false) {
+  // staff is only a hint for showing the dashboard; every staff action re-checks Discord (see staffLevel).
+  const body = b64uEncode(JSON.stringify({ uid: user.id, name: String(user.username).slice(0, 40), staff: Boolean(staff), exp: Date.now() + 7 * 86400000 }));
+  return `${body}.${await hmacHex(env.SESSION_SECRET, body)}`;
+}
+
+const redirect = (location, cookiesToSet = []) => {
+  const headers = new Headers({ Location: location, "Cache-Control": "no-store" });
+  for (const value of cookiesToSet) headers.append("Set-Cookie", value);
+  return new Response(null, { status: 302, headers });
+};
+
+const discordApi = (env, path, init = {}) => fetch(`https://discord.com/api/v10${path}`, {
+  ...init,
+  headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json",
+    "X-Audit-Log-Reason": "NASER membership sync", ...init.headers }
+});
+
+// Gives the member exactly one tier role (or none when tier is null).
+async function syncRoles(env, userId, tier) {
+  for (const name of Object.keys(TIERS)) {
+    const roleId = env[tierEnv(name, "DISCORD_ROLE")];
+    if (!roleId) continue;
+    const response = await discordApi(env, `/guilds/${env.DISCORD_GUILD_ID}/members/${userId}/roles/${roleId}`,
+      { method: name === tier ? "PUT" : "DELETE" });
+    if (response.status === 404) return "not_in_server";
+    if (!response.ok) throw new Error(`Discord ${response.status}`);
+  }
+  return "ok";
+}
+
+async function stripeApi(env, path, params) {
+  const response = await fetch(`https://api.stripe.com/v1/${path}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(params)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data?.error?.message || "Stripe error");
+  return data;
+}
+
+async function verifyStripeSignature(header, raw, secret, now = Date.now()) {
+  let timestamp = null;
+  const signatures = [];
+  for (const part of (header || "").split(",")) {
+    const [key, value] = part.split("=");
+    if (key === "t") timestamp = value;
+    else if (key === "v1" && value) signatures.push(value);
+  }
+  if (!timestamp || !signatures.length || !(Math.abs(now / 1000 - Number(timestamp)) <= 300)) return false;
+  const expected = await hmacHex(secret, `${timestamp}.${raw}`);
+  return signatures.some((value) => safeEqual(value, expected));
+}
+
+const tierFromPrice = (env, priceId) => Object.keys(TIERS).find((name) => priceId && env[tierEnv(name, "STRIPE_PRICE")] === priceId) ?? null;
+const grantedTier = (row) => (row && GRANTING.has(row.status) ? row.tier : null);
+
+async function handleSubscriptionEvent(env, event) {
+  const sub = event.data.object;
+  const userId = sub.metadata?.discord_id;
+  const tier = tierFromPrice(env, sub.items?.data?.[0]?.price?.id);
+  if (!/^\d{15,25}$/.test(userId || "") || !tier) return;
+  const periodEnd = (sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end ?? 0) * 1000;
+  await env.DB.prepare(`INSERT INTO memberships
+    (discord_id, tier, status, stripe_customer_id, stripe_subscription_id, current_period_end, trial_used, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(discord_id) DO UPDATE SET tier = excluded.tier, status = excluded.status,
+    stripe_customer_id = excluded.stripe_customer_id, stripe_subscription_id = excluded.stripe_subscription_id,
+    current_period_end = excluded.current_period_end,
+    trial_used = MAX(memberships.trial_used, excluded.trial_used), updated_at = excluded.updated_at
+    WHERE excluded.updated_at >= memberships.updated_at AND (memberships.stripe_subscription_id = excluded.stripe_subscription_id
+      OR memberships.status NOT IN ('trialing', 'active', 'past_due'))`)
+    .bind(userId, tier, sub.status, String(sub.customer), sub.id, periodEnd, sub.trial_end ? 1 : 0, event.created * 1000).run();
+  const row = await env.DB.prepare("SELECT * FROM memberships WHERE discord_id = ?").bind(userId).first();
+  await syncRoles(env, userId, grantedTier(row));
+}
+
+async function membershipRoute(request, env, path) {
+  const origin = siteOrigin(request, env);
+  const json = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+  const sameOrigin = () => request.headers.get("Origin") === origin;
+
+  if (path === "/api/me") {
+    if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+    const enabled = membershipReady(env);
+    const tiers = Object.fromEntries(Object.keys(TIERS).map((name) => [name, enabled && tierAvailable(env, name)]));
+    const session = enabled ? await sessionOf(request, env) : null;
+    let membership = null;
+    if (session) {
+      const row = await env.DB.prepare("SELECT tier, status, current_period_end AS periodEnd FROM memberships WHERE discord_id = ?").bind(session.uid).first();
+      if (row && GRANTING.has(row.status)) membership = row;
+    }
+    const access = session ? (isOwner(env, session.uid) ? "owner" : session.staff ? "staff" : null) : null;
+    return json({ enabled, tiers, user: session ? { id: session.uid, name: session.name } : null, membership, access });
+  }
+
+  if (!membershipReady(env)) return json({ error: "Memberships are not configured yet" }, 503);
+
+  if (path === "/auth/discord" && request.method === "GET") {
+    const state = crypto.randomUUID();
+    const url = new URL("https://discord.com/oauth2/authorize");
+    url.search = new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, response_type: "code", scope: "identify guilds.join",
+      redirect_uri: `${origin}/auth/discord/callback`, state, prompt: "none" }).toString();
+    return redirect(url.toString(), [setCookie("naser_oauth", state, 600)]);
+  }
+
+  if (path === "/auth/discord/callback" && request.method === "GET") {
+    const params = new URL(request.url).searchParams;
+    const code = params.get("code");
+    const state = params.get("state");
+    const expected = readCookies(request).naser_oauth;
+    const clear = setCookie("naser_oauth", "", 0);
+    if (!code || !state || !expected || !safeEqual(state, expected)) return redirect(`${origin}/#membership`, [clear]);
+    const tokenResponse = await fetch("https://discord.com/api/v10/oauth2/token", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, client_secret: env.DISCORD_CLIENT_SECRET,
+        grant_type: "authorization_code", code, redirect_uri: `${origin}/auth/discord/callback` })
+    });
+    if (!tokenResponse.ok) return redirect(`${origin}/#membership`, [clear]);
+    const { access_token: accessToken } = await tokenResponse.json();
+    const userResponse = await fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: `Bearer ${accessToken}` } });
+    const user = userResponse.ok ? await userResponse.json() : null;
+    if (!user || !/^\d{15,25}$/.test(user.id)) return redirect(`${origin}/#membership`, [clear]);
+    // Add the person to the NASER HQ server (no-op if already a member), then re-apply any paid role.
+    await discordApi(env, `/guilds/${env.DISCORD_GUILD_ID}/members/${user.id}`,
+      { method: "PUT", body: JSON.stringify({ access_token: accessToken }) }).catch(() => {});
+    const row = await env.DB.prepare("SELECT * FROM memberships WHERE discord_id = ?").bind(user.id).first();
+    if (row) await syncRoles(env, user.id, grantedTier(row)).catch(() => {});
+    // Verifying with Discord re-reads the person's roles, so their badges (Owner, Admin, Staff, Member…) match the server.
+    if (await env.DB.prepare("SELECT 1 AS one FROM profiles WHERE discord_id = ?").bind(user.id).first().catch(() => null)) {
+      await syncProfileRoles(env, user.id, true).catch(() => {});
+    }
+    const staff = isOwner(env, user.id) || Boolean(await discordMember(env, user.id).then((info) => info.staff).catch(() => false));
+    return redirect(`${origin}/${staff ? "#staff" : "#membership"}`, [clear, setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
+  }
+
+  if (path === "/api/membership/logout" && request.method === "POST") {
+    if (!sameOrigin()) return json({ error: "Forbidden" }, 403);
+    return new Response(null, { status: 204, headers: { "Set-Cookie": setCookie("naser_session", "", 0) } });
+  }
+
+  if (path === "/api/membership/checkout" || path === "/api/membership/portal") {
+    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+    if (!sameOrigin()) return json({ error: "Forbidden" }, 403);
+    const session = await sessionOf(request, env);
+    if (!session) return json({ error: "Sign in with Discord first" }, 401);
+    const row = await env.DB.prepare("SELECT * FROM memberships WHERE discord_id = ?").bind(session.uid).first();
+    try {
+      if (path === "/api/membership/portal") {
+        if (!row?.stripe_customer_id) return json({ error: "No subscription to manage" }, 404);
+        const portal = await stripeApi(env, "billing_portal/sessions", { customer: row.stripe_customer_id, return_url: `${origin}/#membership` });
+        return json({ url: portal.url });
+      }
+      const body = await boundedJson(request).catch(() => null);
+      const tier = body?.tier;
+      if (!Object.hasOwn(TIERS, tier) || !tierAvailable(env, tier)) return json({ error: "That plan is not available" }, 400);
+      // Paid roles unlock premium channels, so buyers must already be verified members (same role as profiles).
+      if (roleIds(env.PROFILE_REQUIRED_ROLE).length > 0) {
+        let info;
+        try { info = await discordMember(env, session.uid); } catch { return json({ error: "Couldn't check your Discord roles. Try again shortly." }, 502); }
+        if (!info.eligible) {
+          return json({ error: info.inServer ? "Get the Member role in NASER HQ before subscribing." : "Join NASER HQ on Discord and get the Member role before subscribing." }, 403);
+        }
+      }
+      if (grantedTier(row)) return json({ error: "You already have a plan. Use Manage subscription to change it." }, 409);
+      const params = {
+        mode: "subscription", "line_items[0][price]": env[tierEnv(tier, "STRIPE_PRICE")], "line_items[0][quantity]": "1",
+        client_reference_id: session.uid, success_url: `${origin}/#membership`, cancel_url: `${origin}/#membership`,
+        "subscription_data[metadata][discord_id]": session.uid, "subscription_data[metadata][tier]": tier,
+        "metadata[discord_id]": session.uid,
+        // Lets members enter promo codes such as FIRST72 on Stripe's checkout page.
+        allow_promotion_codes: "true"
+      };
+      if (!row?.trial_used) params["subscription_data[trial_period_days]"] = String(TIERS[tier].trialDays);
+      if (row?.stripe_customer_id) params.customer = row.stripe_customer_id;
+      if (env.STRIPE_AUTOMATIC_TAX === "true") params["automatic_tax[enabled]"] = "true";
+      const checkout = await stripeApi(env, "checkout/sessions", params);
+      return json({ url: checkout.url });
+    } catch {
+      return json({ error: "Could not reach the payment provider. Try again shortly." }, 502);
+    }
+  }
+
+  if (path === "/api/stripe/webhook" && request.method === "POST") {
+    if (Number(request.headers.get("Content-Length") || 0) > 1048576) return json({ error: "Too large" }, 413);
+    const raw = await request.text();
+    if (!(await verifyStripeSignature(request.headers.get("Stripe-Signature"), raw, env.STRIPE_WEBHOOK_SECRET))) return json({ error: "Bad signature" }, 400);
+    let event;
+    try { event = JSON.parse(raw); } catch { return json({ error: "Bad payload" }, 400); }
+    try {
+      if (["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"].includes(event.type)) {
+        await handleSubscriptionEvent(env, event);
+      } else if (event.type === "invoice.paid") {
+        await handleInvoicePaid(env, event);
+      } else if (event.type === "charge.refunded") {
+        await handleRefund(env, event);
+      }
+      return json({ received: true });
+    } catch {
+      return json({ error: "Retry" }, 500); // Stripe retries, and the handler is idempotent
+    }
+  }
+
+  return json({ error: "Not found" }, 404);
+}
+
+
+/* ---------- Verified PnL: premium members prove a Solana wallet, the site tracks its real value ---------- */
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function base58Decode(value) {
+  if (typeof value !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value)) return null;
+  let n = 0n;
+  for (const ch of value) n = n * 58n + BigInt(B58.indexOf(ch));
+  const bytes = [];
+  while (n > 0n) { bytes.unshift(Number(n & 255n)); n >>= 8n; }
+  for (const ch of value) { if (ch !== "1") break; bytes.unshift(0); }
+  return bytes.length === 32 ? new Uint8Array(bytes) : null;
+}
+
+async function verifyWalletSignature(address, message, signatureB64) {
+  const publicKey = base58Decode(address);
+  if (!publicKey || typeof message !== "string" || typeof signatureB64 !== "string" || signatureB64.length > 200) return false;
+  try {
+    const signature = Uint8Array.from(atob(signatureB64), (c) => c.charCodeAt(0));
+    if (signature.length !== 64) return false;
+    const key = await crypto.subtle.importKey("raw", publicKey, { name: "Ed25519" }, false, ["verify"]);
+    return await crypto.subtle.verify("Ed25519", key, signature, encoder.encode(message));
+  } catch {
+    return false;
+  }
+}
+
+const WSOL = "So11111111111111111111111111111111111111112";
+const STABLES = new Set(["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);
+const TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
+const MIN_LIQUIDITY = 1000; // ignore airdropped spam tokens with no real market
+
+async function solanaRpc(env, method, params) {
+  const response = await fetch(env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params })
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data || data.error) throw new Error(`Solana RPC ${method} failed`);
+  return data.result;
+}
+
+// Prices every token in the wallet (DexScreener, deepest pool) and returns USD value + 24h move.
+async function valueWallet(env, address) {
+  const [balance, ...tokenLists] = await Promise.all([
+    solanaRpc(env, "getBalance", [address, { commitment: "confirmed" }]),
+    ...TOKEN_PROGRAMS.map((programId) => solanaRpc(env, "getTokenAccountsByOwner",
+      [address, { programId }, { encoding: "jsonParsed", commitment: "confirmed" }]))
+  ]);
+  const amounts = new Map([[WSOL, Number(balance?.value || 0) / 1e9]]);
+  for (const list of tokenLists) for (const account of list?.value || []) {
+    const info = account?.account?.data?.parsed?.info;
+    const amount = Number(info?.tokenAmount?.uiAmount || 0);
+    if (info?.mint && amount > 0) amounts.set(info.mint, (amounts.get(info.mint) || 0) + amount);
+  }
+  const mints = [...amounts.keys()].filter((mint) => !STABLES.has(mint)).slice(0, 90);
+  const best = new Map();
+  for (let i = 0; i < mints.length; i += 30) {
+    const response = await fetch(`https://api.dexscreener.com/tokens/v1/solana/${mints.slice(i, i + 30).join(",")}`,
+      { headers: { Accept: "application/json", "User-Agent": "Naser-Panels/3.0" } });
+    const pairs = response.ok ? await response.json().catch(() => []) : [];
+    for (const pair of Array.isArray(pairs) ? pairs : []) {
+      const mint = pair?.baseToken?.address;
+      const liquidity = Number(pair?.liquidity?.usd || 0);
+      if (!amounts.has(mint) || liquidity < MIN_LIQUIDITY || !(Number(pair.priceUsd) > 0)) continue;
+      if ((best.get(mint)?.liquidity || 0) < liquidity) best.set(mint, { liquidity, price: Number(pair.priceUsd),
+        change: Number(pair.priceChange?.h24 || 0), symbol: String(pair.baseToken.symbol || "?").slice(0, 14) });
+    }
+  }
+  const holdings = [];
+  for (const [mint, amount] of amounts) {
+    const quote = STABLES.has(mint) ? { price: 1, change: 0, symbol: mint.startsWith("EPj") ? "USDC" : "USDT" } : best.get(mint);
+    if (!quote) continue;
+    const usd = amount * quote.price;
+    if (usd < 0.01) continue;
+    holdings.push({ mint, symbol: mint === WSOL ? "SOL" : quote.symbol, usd, change24h: quote.change });
+  }
+  holdings.sort((a, b) => b.usd - a.usd);
+  const usd = holdings.reduce((sum, h) => sum + h.usd, 0);
+  // what these holdings were worth 24h ago, from each token's own 24h price move
+  const usd24hAgo = holdings.reduce((sum, h) => sum + h.usd / (1 + h.change24h / 100), 0);
+  return { usd, usd24hAgo, holdings };
+}
+
+const dayOf = (time) => new Date(time).toISOString().slice(0, 10);
+const change = (now, then) => (then === null || then === undefined ? null
+  : { usd: now - then, pct: then > 0 ? ((now - then) / then) * 100 : null });
+
+// Pure so it can be tested: PnL for each period from the current value and daily opening snapshots.
+function pnlFromSnapshots(now, value, snapshots) {
+  const today = dayOf(now);
+  const since = (days) => snapshots.find((s) => s.day >= dayOf(now - days * 86400000) && s.day < today);
+  const first = snapshots.find((s) => s.day < today);
+  return {
+    today: change(value.usd, value.usd24hAgo),
+    d7: change(value.usd, since(7)?.usd),
+    d30: change(value.usd, since(30)?.usd),
+    all: change(value.usd, first?.usd),
+    trackedSince: snapshots[0]?.day ?? today
+  };
+}
+
+async function walletStats(env, address, ctx) {
+  const cache = globalThis.caches?.default;
+  const key = new Request(`https://naser.trade/__wallet/${address}`);
+  const hit = await cache?.match(key);
+  if (hit) return hit.json();
+  const now = Date.now();
+  const value = await valueWallet(env, address);
+  await env.DB.prepare("INSERT OR IGNORE INTO wallet_snapshots (address, day, usd) VALUES (?, ?, ?)")
+    .bind(address, dayOf(now), value.usd).run();
+  const { results } = await env.DB.prepare(
+    "SELECT day, usd FROM wallet_snapshots WHERE address = ? ORDER BY day ASC LIMIT 400").bind(address).all();
+  const stats = {
+    address, usd: value.usd, pnl: pnlFromSnapshots(now, value, results || []), updatedAt: now,
+    tokens: value.holdings.length,
+    holdings: value.holdings.slice(0, 5).map(({ symbol, usd, change24h }) => ({ symbol, usd, change24h }))
+  };
+  const response = Response.json(stats, { headers: { "Cache-Control": "max-age=60" } });
+  if (cache && ctx?.waitUntil) ctx.waitUntil(cache.put(key, response.clone()));
+  else if (cache) await cache.put(key, response.clone());
+  return stats;
+}
+
+async function premiumTier(env, uid) {
+  if ((env.OWNER_DISCORD_IDS || "").split(",").map((s) => s.trim()).includes(uid)) return "owner";
+  const row = await env.DB.prepare("SELECT tier, status FROM memberships WHERE discord_id = ?").bind(uid).first();
+  return grantedTier(row) ?? (await staffFromProfile(env, uid) ? "staff" : null);
+}
+
+// Staff perks (Champion-level page, Verified PnL) come from the roles cached on the person's profile, so
+// page views never call Discord. Dashboard actions use staffLevel, which checks Discord live.
+async function staffFromProfile(env, discordId) {
+  const row = await env.DB.prepare("SELECT roles FROM profiles WHERE discord_id = ? AND eligible = 1").bind(discordId).first().catch(() => null);
+  try { return JSON.parse(row?.roles || "[]").some((role) => role.staff === true); } catch { return false; }
+}
+
+async function staffLevel(env, discordId) {
+  if (isOwner(env, discordId)) return "owner";
+  if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_GUILD_ID) return null;
+  try { return (await discordMember(env, discordId)).staff ? "staff" : null; } catch { return null; }
+}
+
+/* ---------- Profits database (sales linked to memberships + sponsors; owner only) ---------- */
+const PLAN_BY_AMOUNT = { 10000: "pro-annual" };
+const SALE_PLANS = ["pro-annual", "premium-monthly", "silver", "gold", "champion"];
+
+async function costSettings(env) {
+  const row = await env.DB.prepare("SELECT fee_bps AS feeBps, fee_fixed_cents AS feeFixed, other_cost_cents AS other FROM cost_settings WHERE id = 1").first();
+  return row ?? { feeBps: 290, feeFixed: 30, other: 0 };
+}
+
+// Idempotent: the sale id is the Stripe invoice id, so a retried webhook cannot double count.
+async function recordSale(env, sale) {
+  const c = await costSettings(env);
+  const fee = sale.feeCents ?? Math.round(sale.grossCents * c.feeBps / 10000) + c.feeFixed;
+  const cost = sale.costCents ?? c.other;
+  await env.DB.prepare(`INSERT OR IGNORE INTO sales
+    (id, plan, sponsor_id, discord_id, stripe_customer_id, gross_cents, fee_cents, cost_cents, refunded, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`)
+    .bind(sale.id, sale.plan, sale.sponsorId ?? null, sale.discordId ?? null, sale.customer ?? null,
+      sale.grossCents, fee, cost, sale.createdAt ?? Date.now()).run();
+}
+
+async function handleInvoicePaid(env, event) {
+  const inv = event.data.object;
+  const gross = Number(inv.amount_paid || 0);
+  if (!(gross > 0)) return; // free-trial invoices are not sales
+  const line = inv.lines?.data?.[0];
+  const price = line?.price?.id ?? line?.pricing?.price_details?.price;
+  const plan = tierFromPrice(env, price) ?? PLAN_BY_AMOUNT[gross] ?? null;
+  if (!plan) return;
+  const meta = inv.subscription_details?.metadata ?? line?.metadata ?? inv.metadata ?? {};
+  const discordId = /^\d{15,25}$/.test(meta.discord_id || "") ? meta.discord_id : null;
+  const member = discordId ? await env.DB.prepare("SELECT discord_id FROM memberships WHERE discord_id = ?").bind(discordId).first() : null;
+  const sponsor = idValid(meta.sponsor_id) ? await env.DB.prepare("SELECT id FROM sponsors WHERE id = ?").bind(meta.sponsor_id).first() : null;
+  await recordSale(env, { id: inv.id, plan, grossCents: gross, customer: String(inv.customer ?? ""),
+    discordId: member?.discord_id ?? null, sponsorId: sponsor?.id ?? null, createdAt: (event.created ?? 0) * 1000 || Date.now() });
+}
+
+async function handleRefund(env, event) {
+  const ch = event.data.object;
+  if (!ch.invoice) return;
+  await env.DB.prepare("UPDATE sales SET refunded = 1 WHERE id = ?").bind(String(ch.invoice)).run();
+}
+
+async function profitsRoute(request, env, path, origin) {
+  if (path === "/api/staff/profits") {
+    if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+    const [total, byPlan, recent, costs] = await Promise.all([
+      env.DB.prepare("SELECT * FROM profit_total").first(),
+      env.DB.prepare("SELECT * FROM profit_by_plan").all(),
+      env.DB.prepare("SELECT * FROM sales_detail ORDER BY created_at DESC LIMIT 25").all(),
+      costSettings(env)
+    ]);
+    return json({ total, byPlan: byPlan.results, recent: recent.results, costs });
+  }
+  if (request.headers.get("Origin") !== origin) return json({ error: "Forbidden" }, 403);
+  const i = await boundedJson(request).catch(() => null);
+  if (path === "/api/staff/costs" && request.method === "PUT") {
+    const bps = Math.round(Number(i?.feePct) * 100), fixed = Math.round(Number(i?.feeFixed) * 100), other = Math.round(Number(i?.other) * 100);
+    if (![bps, fixed, other].every((n) => Number.isInteger(n) && n >= 0 && n <= 100000)) return json({ error: "Invalid costs" }, 400);
+    await env.DB.prepare("UPDATE cost_settings SET fee_bps = ?, fee_fixed_cents = ?, other_cost_cents = ?, updated_at = ? WHERE id = 1")
+      .bind(bps, fixed, other, Date.now()).run();
+    return json({ ok: true });
+  }
+  if (path === "/api/staff/sale" && request.method === "POST") {
+    if (!i || !SALE_PLANS.includes(i.plan) || !Number.isInteger(i.grossCents) || i.grossCents <= 0 || i.grossCents > 10000000) return json({ error: "Invalid sale" }, 400);
+    const m = /^\d{15,25}$/.test(i.discordId || "") ? await env.DB.prepare("SELECT discord_id FROM memberships WHERE discord_id = ?").bind(i.discordId).first() : null;
+    await recordSale(env, { id: "manual-" + crypto.randomUUID(), plan: i.plan, grossCents: i.grossCents, discordId: m?.discord_id ?? null });
+    return json({ ok: true });
+  }
+  return json({ error: "Not found" }, 404);
+}
+
+/* ---------- Global announcements: staff post, one per hour, fixed footer ---------- */
+const ANNOUNCE_FOOTER = "Visit https://naser.trade\n\u00A9 2026 NASER\u00AE | Independent Digital Development";
+const ANNOUNCE_COOLDOWN = 3600000;
+const ANNOUNCE_VISIBLE = 7 * 86400000;
+const ANNOUNCE_MAX = 1500;
+
+async function readAnnouncement(env) {
+  const row = await env.DB.prepare("SELECT body, created_at AS createdAt FROM announcements WHERE created_at > ? ORDER BY created_at DESC LIMIT 1")
+    .bind(Date.now() - ANNOUNCE_VISIBLE).first();
+  return json({ announcement: row ?? null }, 200, "public, max-age=15, s-maxage=30");
+}
+
+// v4: public history for the Updates hub on the homepage and the guide (newest first, last 90 days).
+const ANNOUNCE_HISTORY = 10;
+const ANNOUNCE_HISTORY_DAYS = 90 * 86400000;
+async function readAnnouncements(env) {
+  const { results } = await env.DB.prepare("SELECT body, created_at AS createdAt FROM announcements WHERE created_at > ? ORDER BY created_at DESC LIMIT ?")
+    .bind(Date.now() - ANNOUNCE_HISTORY_DAYS, ANNOUNCE_HISTORY).all();
+  return json({ announcements: results ?? [] }, 200, "public, max-age=30, s-maxage=60");
+}
+
+async function announceRoute(request, env, path, session, origin) {
+  const last = await env.DB.prepare("SELECT MAX(created_at) AS at FROM announcements").first();
+  const nextAllowedAt = last?.at ? last.at + ANNOUNCE_COOLDOWN : 0;
+  if (request.method === "GET") return json({ footer: ANNOUNCE_FOOTER, nextAllowedAt, max: ANNOUNCE_MAX });
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (request.headers.get("Origin") !== origin) return json({ error: "Forbidden" }, 403);
+  const input = await boundedJson(request).catch(() => null);
+  if (!input || typeof input.message !== "string") return json({ error: "Invalid message" }, 400);
+  const message = input.message.replace(/\r\n?/g, "\n").trim();
+  // The footer is mandatory: a message that does not end with it is not posted.
+  if (!message.endsWith(ANNOUNCE_FOOTER) || message.length === ANNOUNCE_FOOTER.length || message.length > ANNOUNCE_MAX) {
+    return json({ error: `Message must end with the required footer and be under ${ANNOUNCE_MAX} characters.` }, 400);
+  }
+  const now = Date.now();
+  // One atomic statement: inserts only if nothing was posted in the last hour, so two staff can't both post.
+  const result = await env.DB.prepare(`INSERT INTO announcements (id, body, author_id, author_name, created_at)
+    SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM announcements WHERE created_at > ?)`)
+    .bind(crypto.randomUUID(), message, session.uid, session.name, now, now - ANNOUNCE_COOLDOWN).run();
+  if (!result.meta?.changes) {
+    const again = await env.DB.prepare("SELECT MAX(created_at) AS at FROM announcements").first();
+    return json({ error: "Only one announcement per hour.", nextAllowedAt: (again?.at ?? now) + ANNOUNCE_COOLDOWN }, 429);
+  }
+  return json({ ok: true, nextAllowedAt: now + ANNOUNCE_COOLDOWN });
+}
+
+/* ---------- Staff dashboard: Naser (owner) and @Staff roles ---------- */
+async function staffRoute(request, env, path) {
+  const origin = siteOrigin(request, env);
+  const session = await sessionOf(request, env);
+  if (!session) return json({ error: "Sign in with Discord first" }, 401);
+  const level = await staffLevel(env, session.uid);
+  if (!level) return json({ error: "Staff only. Ask Naser for a staff role in NASER HQ." }, 403);
+
+  if (path === "/api/staff/overview" && request.method === "GET") {
+    const count = async (sql, ...args) => (await env.DB.prepare(sql).bind(...args).first().catch(() => null))?.n ?? 0;
+    const tiers = {};
+    for (const tier of Object.keys(TIERS)) tiers[tier] = await count("SELECT COUNT(*) AS n FROM memberships WHERE tier = ? AND status IN ('trialing','active','past_due')", tier);
+    const { results } = await env.DB.prepare(`SELECT uid, handle, display_name AS displayName, hidden, eligible, created_at AS createdAt
+      FROM profiles ORDER BY uid DESC LIMIT 30`).all().catch(() => ({ results: [] }));
+    return json({
+      level, name: session.name,
+      stats: {
+        profiles: await count("SELECT COUNT(*) AS n FROM profiles"),
+        hidden: await count("SELECT COUNT(*) AS n FROM profiles WHERE hidden = 1"),
+        waiting: await count("SELECT COUNT(*) AS n FROM profiles WHERE eligible = 0"),
+        trials: await count("SELECT COUNT(*) AS n FROM memberships WHERE status = 'trialing'"),
+        members: tiers
+      },
+      recent: (results || []).map((row) => ({ ...row, hidden: Boolean(row.hidden), eligible: Boolean(row.eligible) }))
+    });
+  }
+
+  if (path === "/api/staff/profile" && request.method === "POST") {
+    if (request.headers.get("Origin") !== origin) return json({ error: "Forbidden" }, 403);
+    const item = await boundedJson(request).catch(() => null);
+    const handle = typeof item?.handle === "string" ? item.handle.trim().toLowerCase() : "";
+    if (!HANDLE.test(handle) || typeof item.hidden !== "boolean") return json({ error: "Give a page name and hidden true or false" }, 400);
+    const target = await env.DB.prepare("SELECT discord_id FROM profiles WHERE handle = ?").bind(handle).first();
+    if (!target) return json({ error: `No page called ${handle}` }, 404);
+    // Staff can't hide the owner's page or another staff member's page; only Naser can.
+    if (level !== "owner" && (isOwner(env, target.discord_id) || await staffFromProfile(env, target.discord_id))) {
+      return json({ error: "Only Naser can hide a staff or owner page" }, 403);
+    }
+    await env.DB.prepare("UPDATE profiles SET hidden = ? WHERE handle = ?").bind(Number(item.hidden), handle).run();
+    return json({ ok: true, handle, hidden: item.hidden });
+  }
+  if (path === "/api/staff/profits" || path === "/api/staff/costs" || path === "/api/staff/sale") {
+    if (level !== "owner") return json({ error: "Profits are owner only" }, 403);
+    return profitsRoute(request, env, path, origin);
+  }
+  if (path === "/api/staff/announcement") return announceRoute(request, env, path, session, origin);
+  return json({ error: "Not found" }, 404);
+}
+
+async function walletRoute(request, env, path, ctx) {
+  const origin = siteOrigin(request, env);
+  const json = (body, status = 200, cache = "no-store") => Response.json(body, { status, headers: { "Cache-Control": cache, "X-Content-Type-Options": "nosniff" } });
+  if (!env.DB || !env.SESSION_SECRET) return json({ error: "Verified PnL is not set up yet" }, 503);
+
+  // Public verified card: only for a wallet linked by a member who is still premium.
+  if (path === "/api/wallet/public" && request.method === "GET") {
+    const address = new URL(request.url).searchParams.get("address") || "";
+    if (!base58Decode(address)) return json({ error: "Bad address" }, 400);
+    const row = await env.DB.prepare("SELECT discord_id, name FROM wallets WHERE address = ?").bind(address).first();
+    if (!row || !(await premiumTier(env, row.discord_id))) return json({ error: "Not a verified member wallet" }, 404);
+    return json({ name: row.name, ...(await walletStats(env, address, ctx)) }, 200, "public, max-age=60");
+  }
+
+  const session = await sessionOf(request, env);
+  if (!session) return json({ error: "Sign in with Discord first" }, 401);
+  const tier = await premiumTier(env, session.uid);
+
+  if (path === "/api/wallet/me" && request.method === "GET") {
+    const row = await env.DB.prepare("SELECT address FROM wallets WHERE discord_id = ?").bind(session.uid).first();
+    if (!tier || !row) return json({ premium: Boolean(tier), name: session.name, wallet: null });
+    return json({ premium: true, name: session.name, wallet: await walletStats(env, row.address, ctx) });
+  }
+  if (!tier) return json({ error: "Verified PnL is for premium members" }, 403);
+
+  if (path === "/api/wallet/challenge" && request.method === "GET") {
+    const message = `Link this wallet to naser.trade\nDiscord user: ${session.uid}\nIssued: ${new Date().toISOString()}\nCode: ${crypto.randomUUID()}`;
+    return json({ message, token: await hmacHex(env.SESSION_SECRET, `wallet|${message}`) });
+  }
+
+  if (path === "/api/wallet/link") {
+    if (request.headers.get("Origin") !== origin) return json({ error: "Bad origin" }, 403);
+    if (request.method === "DELETE") {
+      await env.DB.prepare("DELETE FROM wallets WHERE discord_id = ?").bind(session.uid).run();
+      return json({ ok: true });
+    }
+    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+    const body = await boundedJson(request).catch(() => null);
+    const { address, message, token, signature } = body || {};
+    if (typeof message !== "string" || message.length > 300 || typeof token !== "string") return json({ error: "Bad request" }, 400);
+    if (!safeEqual(token, await hmacHex(env.SESSION_SECRET, `wallet|${message}`))) return json({ error: "Expired, try again" }, 400);
+    const issued = Date.parse(message.match(/\nIssued: (\S+)\n/)?.[1] || "");
+    if (!message.includes(`\nDiscord user: ${session.uid}\n`) || !(Date.now() - issued < 600000)) return json({ error: "Expired, try again" }, 400);
+    if (!(await verifyWalletSignature(address, message, signature))) return json({ error: "Signature did not match that wallet" }, 400);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM wallets WHERE address = ? AND discord_id != ?").bind(address, session.uid),
+      env.DB.prepare(`INSERT INTO wallets (discord_id, address, name, linked_at) VALUES (?, ?, ?, ?)
+        ON CONFLICT(discord_id) DO UPDATE SET address = excluded.address, name = excluded.name, linked_at = excluded.linked_at`)
+        .bind(session.uid, address, session.name, Date.now())
+    ]);
+    return json({ ok: true, wallet: await walletStats(env, address, ctx) });
+  }
+  return json({ error: "Not found" }, 404);
+}
+
+// Daily cron (if the host runs it): record an opening balance for every linked member wallet.
+async function snapshotAllWallets(env) {
+  if (!env.DB) return;
+  const { results } = await env.DB.prepare("SELECT discord_id, address FROM wallets").all();
+  for (const row of results || []) {
+    if (!(await premiumTier(env, row.discord_id))) continue;
+    try { await walletStats(env, row.address); } catch { /* try again tomorrow */ }
+  }
+}
+
+
+const isOwner = (env, id) => roleIds(`${env.OWNER_DISCORD_IDS || ""},${env.OWNER_DISCORD_ID || ""}`).includes(id);
+
+/* ---------- Profiles: naser.trade/u/<handle> with socials, game IDs, Discord roles and tier perks ---------- */
+// Links are stored as {platform, value}; the URL is always built here from a fixed template,
+// so a profile can never carry a javascript: or look-alike link (except "website", which must be https).
+const PLATFORMS = {
+  x: { name: "X", re: /^[A-Za-z0-9_]{1,15}$/, url: (h) => `https://x.com/${h}` },
+  tiktok: { name: "TikTok", re: /^[A-Za-z0-9_.]{2,24}$/, url: (h) => `https://www.tiktok.com/@${h}` },
+  instagram: { name: "Instagram", re: /^[A-Za-z0-9_.]{1,30}$/, url: (h) => `https://www.instagram.com/${h}/` },
+  youtube: { name: "YouTube", re: /^[A-Za-z0-9_.-]{3,30}$/, url: (h) => `https://www.youtube.com/@${h}` },
+  twitch: { name: "Twitch", re: /^[A-Za-z0-9_]{3,25}$/, url: (h) => `https://www.twitch.tv/${h}` },
+  kick: { name: "Kick", re: /^[A-Za-z0-9_]{3,25}$/, url: (h) => `https://kick.com/${h}` },
+  discord: { name: "Discord", re: /^[a-z0-9_.]{2,32}$/, url: null },
+  github: { name: "GitHub", re: /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/, url: (h) => `https://github.com/${h}` },
+  telegram: { name: "Telegram", re: /^[A-Za-z0-9_]{5,32}$/, url: (h) => `https://t.me/${h}` },
+  reddit: { name: "Reddit", re: /^[A-Za-z0-9_-]{3,20}$/, url: (h) => `https://www.reddit.com/user/${h}` },
+  snapchat: { name: "Snapchat", re: /^[A-Za-z0-9._-]{3,15}$/, url: (h) => `https://www.snapchat.com/add/${h}` },
+  spotify: { name: "Spotify", re: /^[A-Za-z0-9._-]{1,40}$/, url: (h) => `https://open.spotify.com/user/${h}` },
+  soundcloud: { name: "SoundCloud", re: /^[A-Za-z0-9_-]{3,25}$/, url: (h) => `https://soundcloud.com/${h}` },
+  steam: { name: "Steam", re: /^[A-Za-z0-9_-]{2,32}$/, url: (h) => `https://steamcommunity.com/id/${h}` },
+  roblox: { name: "Roblox", re: /^\d{1,20}$/, url: (h) => `https://www.roblox.com/users/${h}/profile` },
+  website: { name: "Website", re: null, url: (h) => h }
+};
+const HANDLE = /^[a-z0-9_]{3,20}$/;
+const RESERVED = new Set(["admin", "administrator", "api", "auth", "help", "mod", "moderator", "naser", "naserhq",
+  "naser_hq", "official", "owner", "root", "staff", "support", "system", "team"]);
+const MAX_WEBSITES = 3;
+// What each plan unlocks on a profile page. Paid perks switch off (but are kept) if the plan lapses.
+const PERKS = {
+  free: { links: 6, ids: 3, minHandle: 5, avatar: false, accent: false, banner: false, views: false, wall: false, pin: false },
+  silver: { links: 16, ids: 8, minHandle: 5, avatar: true, accent: true, banner: false, views: false, wall: false, pin: false },
+  gold: { links: 16, ids: 8, minHandle: 3, avatar: true, accent: true, banner: true, views: true, wall: true, pin: false },
+  champion: { links: 16, ids: 8, minHandle: 3, avatar: true, accent: true, banner: true, views: true, wall: true, pin: true }
+};
+const ACCENTS = new Set(["green", "gold", "red", "blue", "purple", "pink", "white"]);
+const BANNERS = new Set(["none", "hero", "aurora", "ember", "ocean", "midnight"]);
+const ROLES_TTL = 6 * 3600000;
+const ID_LABEL = /^[\p{L}\p{N} ._'#():-]{1,24}$/u;
+const ID_VALUE = /^[\p{L}\p{N} #._:-]{1,40}$/u;
+// Removes control characters plus invisible and direction-flipping ones (zero-width spaces, RLO/LRO, isolates),
+// which are used to disguise names ("Na​ser") and fake file names ("evil‮gnp.exe").
+const INVISIBLE = /[­͏؜ᅟᅠ឴឵᠋-᠏​-‏‪-‮⁠-⁯ㅤ︀-️﻿ﾠ]/g;
+const stripControl = (value, multiline) => value
+  .replace(multiline ? /[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g : /[\u0000-\u001F\u007F-\u009F]/g, "")
+  .replace(INVISIBLE, "");
+// "N a s e r", "ＮＡＳＥＲ" and "Naser Official" all reduce to something containing "naser".
+const skeleton = (value) => value.normalize("NFKC").toLowerCase().replace(/[^a-z0-9]/g, "");
+const impersonates = (value) => {
+  const s = skeleton(value);
+  return s.includes("naser") || ["admin", "administrator", "moderator", "mod", "staff", "support", "official", "owner", "system"].includes(s);
+};
+const roleIds = (value) => (value || "").split(",").map((id) => id.trim()).filter((id) => /^\d{15,25}$/.test(id));
+
+async function planOf(env, discordId) {
+  const row = await env.DB.prepare("SELECT tier, status FROM memberships WHERE discord_id = ?").bind(discordId).first();
+  // Naser and @Staff get Champion-level page perks without paying.
+  return grantedTier(row) ?? (isOwner(env, discordId) || await staffFromProfile(env, discordId) ? "champion" : "free");
+}
+
+// Short-lived edge cache for Discord lookups, so page loads and saves can't be used to burn through the
+// bot's Discord rate limit (which would also stall paid role changes). No-op where the Cache API is absent.
+async function edgeCached(key, seconds, load, fresh = false) {
+  const cache = globalThis.caches?.default;
+  const request = new Request(`https://cache.naser.internal/${key}`);
+  if (cache && !fresh) {
+    const hit = await cache.match(request).catch(() => null);
+    if (hit) return hit.json();
+  }
+  const value = await load();
+  if (cache) await cache.put(request, Response.json(value, { headers: { "Cache-Control": `max-age=${seconds}` } })).catch(() => {});
+  return value;
+}
+
+// Staff roles get a highlighted badge: anything named like a staff rank, or any role that can moderate
+// (Administrator, Manage Server, Kick, Ban, Manage Messages, Timeout members). PROFILE_STAFF_ROLES overrides.
+const STAFF_NAME = /^(owner|co[- ]?owner|admin|administrator|staff|mod|moderator|head mod|helper|support)$/i;
+const STAFF_PERMISSIONS = [1n << 3n, 1n << 5n, 1n << 1n, 1n << 2n, 1n << 13n, 1n << 40n];
+function isStaffRole(role, staffIds) {
+  if (staffIds.length) return staffIds.includes(role.id);
+  let permissions = 0n;
+  try { permissions = BigInt(role.permissions ?? 0); } catch { /* not a number */ }
+  return STAFF_NAME.test(String(role.name).trim()) || STAFF_PERMISSIONS.some((bit) => (permissions & bit) === bit);
+}
+
+// Reads the person's NASER HQ membership from Discord: whether they hold the required role
+// (PROFILE_REQUIRED_ROLE, e.g. Member), which roles to show as badges, and their avatar hash.
+// Results are cached for 30 seconds per person and the server's role list for 5 minutes.
+// fresh = true skips the cached copy (used at Discord sign-in, so newly given roles show immediately).
+function discordMember(env, discordId, fresh = false) {
+  return edgeCached(`member/${env.DISCORD_GUILD_ID}/${discordId}`, 30, () => fetchDiscordMember(env, discordId), fresh);
+}
+
+async function fetchDiscordMember(env, discordId) {
+  const response = await discordApi(env, `/guilds/${env.DISCORD_GUILD_ID}/members/${discordId}`);
+  if (response.status === 404) return { inServer: false, eligible: false, roles: [], avatar: null };
+  if (!response.ok) throw new Error(`Discord ${response.status}`);
+  const member = await response.json();
+  const held = new Set(Array.isArray(member.roles) ? member.roles : []);
+  const required = roleIds(env.PROFILE_REQUIRED_ROLE);
+  // Fails closed: with no required role configured, nobody is eligible.
+  const eligible = required.some((id) => held.has(id));
+  const guildRoles = await edgeCached(`roles/${env.DISCORD_GUILD_ID}`, 300, async () => {
+    const result = await discordApi(env, `/guilds/${env.DISCORD_GUILD_ID}/roles`);
+    if (!result.ok) throw new Error(`Discord ${result.status}`);
+    return result.json();
+  });
+  const shown = roleIds(env.PROFILE_BADGE_ROLES);
+  const staffIds = roleIds(env.PROFILE_STAFF_ROLES);
+  const tierRoles = new Set(Object.keys(TIERS).map((name) => env[tierEnv(name, "DISCORD_ROLE")]).filter(Boolean));
+  // Every real role the person holds becomes a badge (highest first), so the page always matches Discord.
+  // Skipped: @everyone, roles managed by integrations (bot roles, Discord's own Nitro role), spacer roles
+  // like "." with no letters or digits, and the Silver/Gold/Champion roles (the page has its own plan badge).
+  // PROFILE_BADGE_ROLES, if set, limits badges to the listed role IDs instead.
+  const roles = (Array.isArray(guildRoles) ? guildRoles : [])
+    .filter((role) => held.has(role.id) && role.name !== "@everyone" && !role.managed && !tierRoles.has(role.id) &&
+      /[\p{L}\p{N}]/u.test(String(role.name)) && (!shown.length || shown.includes(role.id)))
+    .sort((a, b) => b.position - a.position)
+    .slice(0, 16)
+    .map((role) => ({ name: stripControl(String(role.name), false).slice(0, 32),
+      color: role.color ? `#${role.color.toString(16).padStart(6, "0")}` : null,
+      staff: isStaffRole(role, staffIds) }))
+    .filter((role) => role.name.trim());
+  const avatar = /^(a_)?[0-9a-f]{32}$/.test(member.user?.avatar || "") ? member.user.avatar : null;
+  // Elevated dashboard access: any non-bot role the person holds that counts as staff (Owner, Admin, Staff, Mod…).
+  const staff = (Array.isArray(guildRoles) ? guildRoles : []).some((role) => held.has(role.id) && !role.managed && isStaffRole(role, staffIds));
+  return { inServer: true, eligible, roles, avatar, staff };
+}
+
+async function syncProfileRoles(env, discordId, fresh = false) {
+  let info;
+  try {
+    info = await discordMember(env, discordId, fresh);
+  } catch (error) {
+    // Back off: retry in 15 minutes rather than on every page view while Discord is failing.
+    await env.DB.prepare("UPDATE profiles SET roles_at = ? WHERE discord_id = ?").bind(Date.now() - ROLES_TTL + 900000, discordId).run();
+    throw error;
+  }
+  await env.DB.prepare("UPDATE profiles SET roles = ?, roles_at = ?, avatar = ?, eligible = ? WHERE discord_id = ?")
+    .bind(JSON.stringify(info.roles), Date.now(), info.avatar, Number(info.eligible), discordId).run();
+  return info;
+}
+
+// Counts one view per visitor per profile per day. The visitor key is an HMAC of IP + day, so no IP is stored
+// and refreshing (or a script hammering the API from one address) can't inflate the counter.
+async function countView(request, env, uid) {
+  const day = Math.floor(Date.now() / 86400000);
+  const ip = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Real-IP") || "unknown";
+  const visitor = (await hmacHex(env.SESSION_SECRET || "views", `${ip}|${day}`)).slice(0, 32);
+  const inserted = await env.DB.prepare("INSERT OR IGNORE INTO profile_views (uid, visitor, day) VALUES (?, ?, ?)").bind(uid, visitor, day).run();
+  if ((inserted?.meta?.changes ?? 0) > 0) {
+    await env.DB.prepare("UPDATE profiles SET views = views + 1 WHERE uid = ?").bind(uid).run();
+    if (Math.random() < 0.02) await env.DB.prepare("DELETE FROM profile_views WHERE day < ?").bind(day - 2).run();
+  }
+}
+
+const requirementMessage = (info) => info.inServer
+  ? "Profiles are for NASER HQ members. Get the Member role in the Discord server, then save again."
+  : "Join the NASER HQ Discord server and get the Member role to claim a page.";
+
+// Returns { value } with the clean profile, or { error } with a message for the person.
+function parseProfile(body, env, discordId, perks, currentHandle) {
+  if (!body || typeof body !== "object") return { error: "Invalid profile" };
+  const handle = typeof body.handle === "string" ? body.handle.trim().replace(/^@/, "").toLowerCase() : "";
+  if (!HANDLE.test(handle)) return { error: "Page names are 3 to 20 letters, numbers or underscores." };
+  if (handle.length < perks.minHandle && handle !== currentHandle) return { error: "Short names (3 or 4 characters) are a Gold and Champion perk. Free and Silver names need at least 5." };
+  if (RESERVED.has(handle) && !isOwner(env, discordId)) return { error: "That page name is reserved." };
+  const displayName = typeof body.displayName === "string" ? stripControl(body.displayName, false).trim().replace(/\s+/g, " ") : "";
+  if (displayName.length < 1 || displayName.length > 32) return { error: "Your display name needs 1 to 32 characters." };
+  if (!isOwner(env, discordId) && (impersonates(displayName) || impersonates(handle))) {
+    return { error: "Names that look like Naser, staff or an official account are reserved." };
+  }
+  const bio = typeof body.bio === "string" ? stripControl(body.bio, true).trim().replace(/\n{3,}/g, "\n\n") : "";
+  if (bio.length > 190) return { error: "Keep your bio to 190 characters." };
+  const accent = body.accent ?? "green";
+  const banner = body.banner ?? "none";
+  if (!ACCENTS.has(accent) || !BANNERS.has(banner)) return { error: "Pick an accent and banner from the list." };
+
+  const rawLinks = Array.isArray(body.links) ? body.links : [];
+  if (rawLinks.length > perks.links) return { error: perks.links < 16 ? `Free pages can have ${perks.links} socials. Silver and up get 16.` : "You can add up to 16 socials." };
+  const links = [];
+  const seen = new Set();
+  for (const item of rawLinks) {
+    const platform = item?.platform;
+    if (typeof platform !== "string" || !Object.hasOwn(PLATFORMS, platform)) return { error: "Pick a platform for every social." };
+    let value = typeof item.value === "string" ? item.value.trim() : "";
+    const { name, re } = PLATFORMS[platform];
+    if (platform === "website") {
+      if (!isHttps(value)) return { error: "Websites must be full https:// links." };
+    } else {
+      value = value.replace(/^@/, "");
+      if (platform === "discord") value = value.toLowerCase();
+      if (!re.test(value)) return { error: `That ${name} username doesn't look right: ${value || "(empty)"}` };
+    }
+    const key = `${platform}:${value.toLowerCase()}`;
+    if (!seen.has(key)) { seen.add(key); links.push({ platform, value }); }
+  }
+  if (links.filter((link) => link.platform === "website").length > MAX_WEBSITES) return { error: `You can add up to ${MAX_WEBSITES} websites.` };
+
+  const rawIds = Array.isArray(body.ids) ? body.ids : [];
+  if (rawIds.length > perks.ids) return { error: perks.ids < 8 ? `Free pages can list ${perks.ids} IDs. Silver and up get 8.` : "You can add up to 8 IDs." };
+  const ids = [];
+  for (const item of rawIds) {
+    const label = typeof item?.label === "string" ? item.label.trim().replace(/\s+/g, " ") : "";
+    const value = typeof item?.value === "string" ? item.value.trim().replace(/\s+/g, " ") : "";
+    if (!ID_LABEL.test(label)) return { error: "Each ID needs a name of up to 24 characters, like \"Genshin UID\"." };
+    if (!ID_VALUE.test(value)) return { error: `The ${label} value can use letters, numbers, spaces and # . _ : - (up to 40).` };
+    ids.push({ label, value });
+  }
+  return { value: { handle, displayName, bio, accent, banner, links, ids } };
+}
+
+const parseList = (value) => { try { const list = JSON.parse(value); return Array.isArray(list) ? list : []; } catch { return []; } };
+const publicLinks = (stored) => parseList(stored).filter((link) => Object.hasOwn(PLATFORMS, link?.platform)).map((link) => {
+  const platform = PLATFORMS[link.platform];
+  return { platform: link.platform, name: platform.name, value: link.value, url: platform.url ? platform.url(link.value) : null };
+});
+// The page as the public sees it: paid perks only render while the plan is active.
+const VERIFIED_VIEWS = 100; // a page earns the Verified Member badge at this many views
+const profileView = (row, plan) => {
+  const perks = PERKS[plan];
+  return {
+    lastActive: row.last_active || row.updated_at || null,
+    verified: (row.views || 0) >= VERIFIED_VIEWS, subscriber: plan !== "free",
+    callOut: row.call_out || "", bgVideo: /^https:\/\/[^\s"'<>]{4,300}$/.test(row.bg_video || "") ? row.bg_video : null,
+    uid: row.uid, handle: row.handle, displayName: row.display_name, bio: row.bio, plan,
+    links: publicLinks(row.links).slice(0, perks.links), ids: parseList(row.ids).slice(0, perks.ids),
+    roles: parseList(row.roles), since: row.created_at,
+    accent: perks.accent ? row.accent : "green", banner: perks.banner ? row.banner : "none",
+    avatar: perks.avatar && row.avatar ? `/api/avatars/${row.uid}?v=${row.avatar.slice(-8)}` : null,
+    views: perks.views ? row.views : null, pinned: perks.pin
+  };
+};
+// The owner's view: everything they saved (even perks their plan doesn't cover right now) plus their limits.
+const ownView = (row, plan) => ({
+  ...profileView(row, plan), links: publicLinks(row.links), ids: parseList(row.ids),
+  accent: row.accent, banner: row.banner, hidden: row.hidden === 1, eligible: row.eligible === 1
+});
+
+async function profileRoute(request, env, path, ctx) {
+  const origin = siteOrigin(request, env);
+  const sameOrigin = () => request.headers.get("Origin") === origin;
+
+  // Name check for the homepage "claim your name" box: always 200, so browsers don't log free names as errors.
+  if (path === "/api/profiles-available") {
+    if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+    const handle = (new URL(request.url).searchParams.get("handle") || "").trim().replace(/^@/, "").toLowerCase();
+    if (!HANDLE.test(handle)) return json({ handle, valid: false, available: false });
+    if (RESERVED.has(handle) || impersonates(handle)) return json({ handle, valid: true, available: false, reason: "reserved" });
+    const row = await env.DB.prepare("SELECT 1 AS one FROM profiles WHERE handle = ?").bind(handle).first();
+    return json({ handle, valid: true, available: !row, reason: row ? "taken" : null }, 200, "public, max-age=15");
+  }
+
+  if (path === "/api/profiles-wall") {
+    if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+    const { results } = await env.DB.prepare(`SELECT p.uid, p.handle, p.display_name AS displayName, m.tier AS plan
+      FROM profiles p JOIN memberships m ON m.discord_id = p.discord_id
+      WHERE p.hidden = 0 AND p.eligible = 1 AND m.tier IN ('gold', 'champion') AND m.status IN ('trialing', 'active', 'past_due')
+      ORDER BY CASE m.tier WHEN 'champion' THEN 0 ELSE 1 END, p.uid LIMIT 24`).all();
+    return json({ members: results }, 200, "public, max-age=60");
+  }
+
+  if (path.startsWith("/api/avatars/")) {
+    const uid = Number(path.slice("/api/avatars/".length));
+    if (request.method !== "GET" || !Number.isSafeInteger(uid) || uid < 1) return json({ error: "Not found" }, 404);
+    const row = await env.DB.prepare("SELECT discord_id, avatar FROM profiles WHERE uid = ? AND hidden = 0 AND eligible = 1").bind(uid).first();
+    if (!row?.avatar || !PERKS[await planOf(env, row.discord_id)].avatar) return json({ error: "Not found" }, 404, "public, max-age=300");
+    // Proxied so the page never exposes the member's Discord ID in an image URL.
+    const image = await fetch(`https://cdn.discordapp.com/avatars/${row.discord_id}/${row.avatar}.png?size=256`);
+    if (!image.ok) return json({ error: "Not found" }, 404, "public, max-age=300");
+    return new Response(image.body, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff" } });
+  }
+
+  if (path.startsWith("/api/profiles/")) {
+    if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+    let handle = "";
+    try { handle = decodeURIComponent(path.slice("/api/profiles/".length)).toLowerCase(); } catch { /* bad escape */ }
+    if (!HANDLE.test(handle)) return json({ error: "Not found" }, 404);
+    const row = await env.DB.prepare("SELECT * FROM profiles WHERE handle = ? AND hidden = 0 AND eligible = 1").bind(handle).first();
+    if (!row) return json({ error: "Not found" }, 404, "public, max-age=30");
+    const work = [countView(request, env, row.uid)];
+    if (Date.now() - row.roles_at > ROLES_TTL) {
+      // Claim the refresh first so a burst of views starts one Discord lookup, not hundreds.
+      await env.DB.prepare("UPDATE profiles SET roles_at = ? WHERE uid = ?").bind(Date.now() - ROLES_TTL + 60000, row.uid).run();
+      work.push(syncProfileRoles(env, row.discord_id));
+    }
+    ctx?.waitUntil(Promise.allSettled(work));
+    return json(profileView(row, await planOf(env, row.discord_id)), 200, "public, max-age=30");
+  }
+
+  // /api/profile: the signed-in person's own profile.
+  // Profiles stay off until sign-in AND the required Discord role (PROFILE_REQUIRED_ROLE) are configured.
+  const enabled = membershipReady(env) && roleIds(env.PROFILE_REQUIRED_ROLE).length > 0;
+  const session = enabled ? await sessionOf(request, env) : null;
+  if (request.method === "GET") {
+    let profile = null;
+    let plan = "free";
+    let access = null; // { inServer, eligible } from a live Discord check; null if Discord couldn't be reached
+    if (session) {
+      plan = await planOf(env, session.uid);
+      const row = await env.DB.prepare("SELECT * FROM profiles WHERE discord_id = ?").bind(session.uid).first();
+      try {
+        const info = await discordMember(env, session.uid);
+        access = { inServer: info.inServer, eligible: info.eligible };
+        if (row) {
+          await env.DB.prepare("UPDATE profiles SET roles = ?, roles_at = ?, avatar = ?, eligible = ? WHERE discord_id = ?")
+            .bind(JSON.stringify(info.roles), Date.now(), info.avatar, Number(info.eligible), session.uid).run();
+        }
+      } catch { /* leave access null: the editor stays locked */ }
+      if (row) await env.DB.prepare("UPDATE profiles SET last_active = ? WHERE discord_id = ?").bind(Date.now(), session.uid).run().catch(() => {});
+      const fresh = row ? await env.DB.prepare("SELECT * FROM profiles WHERE discord_id = ?").bind(session.uid).first() : null;
+      if (fresh) profile = ownView(fresh, plan);
+    }
+    return json({ enabled, user: session ? { id: session.uid, name: session.name } : null, plan, perks: PERKS[plan], access, profile });
+  }
+  if (request.method !== "PUT" && request.method !== "DELETE") return json({ error: "Method not allowed" }, 405);
+  if (!enabled) return json({ error: "Profiles are not configured yet" }, 503);
+  if (!sameOrigin()) return json({ error: "Forbidden" }, 403);
+  if (!session) return json({ error: "Sign in with Discord first" }, 401);
+
+  if (request.method === "DELETE") {
+    // Deleting your own page never needs the role.
+    await env.DB.prepare("DELETE FROM profiles WHERE discord_id = ?").bind(session.uid).run();
+    return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+  }
+
+  // Check the person's Discord roles before giving them a page.
+  let info;
+  try {
+    info = await discordMember(env, session.uid);
+  } catch {
+    return json({ error: "Couldn't check your Discord roles. Try again shortly." }, 502);
+  }
+  if (!info.eligible) return json({ error: requirementMessage(info) }, 403);
+
+  const plan = await planOf(env, session.uid);
+  const existing = await env.DB.prepare("SELECT uid, handle FROM profiles WHERE discord_id = ?").bind(session.uid).first();
+  const body = await boundedJson(request, 16384).catch(() => null);
+  const parsed = parseProfile(body, env, session.uid, PERKS[plan], existing?.handle);
+  if (parsed.error) return json({ error: parsed.error }, 400);
+  const { handle, displayName, bio, accent, banner, links, ids } = parsed.value;
+  const taken = await env.DB.prepare("SELECT discord_id FROM profiles WHERE handle = ?").bind(handle).first();
+  if (taken && taken.discord_id !== session.uid) return json({ error: "That page name is taken." }, 409);
+  const now = Date.now();
+  const values = [handle, displayName, bio, accent, banner, JSON.stringify(links), JSON.stringify(ids),
+    JSON.stringify(info.roles), now, info.avatar, now];
+  try {
+    // A separate UPDATE keeps UIDs consecutive: an upsert would use up an AUTOINCREMENT number on every edit.
+    if (existing) {
+      await env.DB.prepare(`UPDATE profiles SET handle = ?, display_name = ?, bio = ?, accent = ?, banner = ?, links = ?, ids = ?,
+        roles = ?, roles_at = ?, avatar = ?, eligible = 1, updated_at = ? WHERE discord_id = ?`).bind(...values, session.uid).run();
+    } else {
+      await env.DB.prepare(`INSERT INTO profiles (handle, display_name, bio, accent, banner, links, ids, roles, roles_at, avatar,
+        updated_at, discord_id, created_at, eligible) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`).bind(...values, session.uid, now).run();
+    }
+  } catch {
+    return json({ error: "That page name is taken." }, 409); // lost a race for the same handle
+  }
+  await env.DB.prepare("UPDATE profiles SET last_active = ? WHERE discord_id = ?").bind(Date.now(), session.uid).run().catch(() => {});
+  const row = await env.DB.prepare("SELECT * FROM profiles WHERE discord_id = ?").bind(session.uid).first();
+  return json(ownView(row, plan));
+}
+
+// Link preview ("unfurl") for /u/<handle>: injects Open Graph / Twitter tags into the profile page shell.
+// Everything is HTML-escaped; hidden or ineligible pages get the generic card. Never throws.
+const ACCENT_HEX = { green: "#78f2ac", gold: "#f5c95c", red: "#ff8087", blue: "#7cc4ff", purple: "#c3a6ff", pink: "#ff9ad5", white: "#f1f5ef" };
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+async function withProfileCard(shell, path, env) {
+  try {
+    const handle = path.split("/")[2]?.toLowerCase() || "";
+    if (!HANDLE.test(handle) || !env.DB) return shell;
+    const row = await env.DB.prepare("SELECT * FROM profiles WHERE handle = ? AND hidden = 0 AND eligible = 1").bind(handle).first();
+    if (!row) return shell;
+    const view = profileView(row, await planOf(env, row.discord_id));
+    const origin = env.SITE_ORIGIN || "https://www.naser.trade";
+    const url = `${origin}/u/${view.handle}`;
+    const roles = view.roles.slice(0, 4).map((role) => role.name).join(" · ");
+    const socials = view.links.length ? `${view.links.length} social${view.links.length === 1 ? "" : "s"}` : "";
+    const ids = view.ids.length ? `${view.ids.length} game ID${view.ids.length === 1 ? "" : "s"}` : "";
+    const facts = [socials, ids, roles].filter(Boolean).join(" · ");
+    const description = (view.bio ? view.bio.replace(/\s+/g, " ") : `${view.displayName}'s page on Naser Services.`) + (facts ? ` ${facts}` : "");
+    const title = `${view.displayName} (@${view.handle}) · UID ${view.uid}`;
+    const image = view.avatar ? `${origin}${view.avatar}` : `${origin}/hero.jpg`;
+    const color = ACCENT_HEX[view.accent] || "#7868ff";
+    const tags = [
+      ["property", "og:type", "profile"], ["property", "og:site_name", "Naser Services"],
+      ["property", "og:title", title], ["property", "og:description", description.slice(0, 280)],
+      ["property", "og:url", url], ["property", "og:image", image],
+      ["name", "twitter:card", view.avatar ? "summary" : "summary_large_image"], ["name", "twitter:title", title],
+      ["name", "twitter:description", description.slice(0, 200)], ["name", "twitter:image", image],
+      ["name", "description", description.slice(0, 280)]
+    ].map(([attr, key, value]) => `  <meta ${attr}="${key}" content="${escapeHtml(value)}">`).join("\n");
+    return shell
+      .replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${color}">`)
+      .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(`${view.displayName} (@${view.handle}) | Naser Services`)}</title>`)
+      .replace("</head>", `${tags}\n  <link rel="canonical" href="${escapeHtml(url)}">\n</head>`);
+  } catch {
+    return shell;
+  }
+}
+
+// Moderation: PUT /api/admin/profiles {"handle":"name","hidden":true} with the FEED_WRITE_TOKEN bearer.
+async function hideProfile(request, env) {
+  if (request.method !== "PUT") return json({ error: "Method not allowed" }, 405);
+  if (!(await authorized(request, env.FEED_WRITE_TOKEN))) return json({ error: "Unauthorized" }, 401);
+  const item = await boundedJson(request).catch(() => null);
+  const handle = typeof item?.handle === "string" ? item.handle.toLowerCase() : "";
+  if (!HANDLE.test(handle) || typeof item.hidden !== "boolean") return json({ error: "Invalid payload" }, 400);
+  await env.DB.prepare("UPDATE profiles SET hidden = ? WHERE handle = ?").bind(Number(item.hidden), handle).run();
+  return json({ ok: true });
+}
+
+export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(snapshotAllWallets(env));
+  },
+
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    // One canonical host: sign-in cookies and same-origin checks only work on SITE_ORIGIN.
+    if (env.SITE_ORIGIN && path !== "/api/stripe/webhook") {
+      const canonical = new URL(env.SITE_ORIGIN);
+      const bare = canonical.hostname.replace(/^www\./, "");
+      if (url.hostname !== canonical.hostname && (url.hostname === bare || url.hostname === `www.${bare}`)) {
+        return new Response(null, { status: 308, headers: { Location: `${canonical.origin}${path}${url.search}` } });
+      }
+    }
+    if (path === "/api/markets") {
+      if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+      try { return await readMarkets(request, ctx); }
+      catch { return json({ error: "Live market data unavailable" }, 503); }
+    }
+    if (path === "/api/feed" || path === "/api/admin/theses" || path === "/api/admin/sponsors") {
+      try {
+        if (path === "/api/feed") {
+          if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+          return await readFeed(request, env, ctx);
+        }
+        if (request.method !== "PUT") return json({ error: "Method not allowed" }, 405);
+        if (!(await authorized(request, env.FEED_WRITE_TOKEN))) return json({ error: "Unauthorized" }, 401);
+        const item = await boundedJson(request).catch(() => null);
+        if (!item || !idValid(item.id) || !epoch(item.updatedAt)) return json({ error: "Invalid payload" }, 400);
+        const put = path === "/api/admin/theses" ? upsertThesis : upsertSponsor;
+        return await put(env.DB, item) ? json({ ok: true }) : json({ error: "Invalid payload" }, 400);
+      } catch {
+        return json({ error: "Feed unavailable" }, 503);
+      }
+    }
+
+    if (path.startsWith("/api/wallet/")) {
+      try {
+        return await walletRoute(request, env, path, ctx);
+      } catch {
+        return json({ error: "Wallet data unavailable, try again in a minute" }, 503);
+      }
+    }
+
+    if (path === "/api/announcement") {
+      if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+      try { return await readAnnouncement(env); } catch { return json({ announcement: null }); }
+    }
+    if (path === "/api/announcements") {
+      if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+      try { return await readAnnouncements(env); } catch { return json({ announcements: [] }); }
+    }
+
+    if (path.startsWith("/api/staff/")) {
+      try {
+        if (!env.DB || !env.SESSION_SECRET) return json({ error: "Staff dashboard is not set up yet" }, 503);
+        return await staffRoute(request, env, path);
+      } catch {
+        return json({ error: "Staff dashboard unavailable" }, 503);
+      }
+    }
+
+    if (path === "/api/me" || path === "/api/stripe/webhook" || path.startsWith("/auth/") || path.startsWith("/api/membership/")) {
+      try {
+        return await membershipRoute(request, env, path);
+      } catch {
+        return json({ error: "Memberships unavailable" }, 503);
+      }
+    }
+
+    if (path === "/api/profile" || path.startsWith("/api/profiles/") || path === "/api/profiles-wall" || path === "/api/profiles-available" || path.startsWith("/api/avatars/") || path === "/api/admin/profiles") {
+      try {
+        return path === "/api/admin/profiles" ? await hideProfile(request, env) : await profileRoute(request, env, path, ctx);
+      } catch {
+        return json({ error: "Profiles unavailable" }, 503);
+      }
+    }
+
+    const profilePage = /^\/u\/[A-Za-z0-9_]{3,20}\/?$/.test(path);
+    const asset = profilePage ? pages["/profile.html"] : Object.hasOwn(pages, path) ? pages[path] : null;
+    // Static files (CSS, JS, images, robots, sitemap) live in Workers Assets and are normally answered before this
+    // Worker runs; this fallback only covers a request that reaches the Worker for one of them.
+    if (!asset) return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Page not found", { status: 404 });
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+    }
+    // Profile links unfurl with that person's name, bio, avatar and color (Discord, X, iMessage…).
+    const body = profilePage ? await withProfileCard(asset.body, path, env) : asset.body;
+    return new Response(request.method === "HEAD" ? null : body, { headers: {
+      "Content-Type": asset.type,
+      "Cache-Control": path === "/" || profilePage ? "no-cache" : "public, max-age=300",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Strict-Transport-Security": "max-age=31536000",
+      "X-Frame-Options": "DENY",
+      // Only this site's scripts (plus the Metricool tracker) run; no inline script, plugins or framing.
+      // Inline styles are allowed because the page builder uses style attributes for its color swatches.
+      "Content-Security-Policy": "default-src 'self'; script-src 'self' https://tracker.metricool.com; style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data: https://tracker.metricool.com; connect-src 'self' https://tracker.metricool.com https://api.geckoterminal.com https://api.dexscreener.com; font-src 'self'; " +
+        "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "X-Permitted-Cross-Domain-Policies": "none",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+    } });
+  }
+};

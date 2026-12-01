@@ -1,0 +1,74 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+
+const root = new URL("./", import.meta.url);
+const read = (name, encoding) => readFile(new URL(name, root), encoding);
+const write = (name, contents) => writeFile(new URL(name, root), contents);
+// Contact is Discord only, so no email address is needed to build. Just run: node build.mjs
+const profitsHtml = await readFile(new URL("profits.html", root), "utf8");
+const [html, css, rawScript, image, rawWorker, profileHtml, profileScript, guideHtml, updatesScript] = await Promise.all([
+  read("index.html", "utf8"), read("styles.css", "utf8"), read("site.js", "utf8"),
+  read("hero.jpg"), read("worker.mjs", "utf8"), read("profile.html", "utf8"), read("profile.js", "utf8"), read("guide.html", "utf8"),
+  read("updates.js", "utf8")
+]);
+// Live-site market quotes: one shared source inlined into both the browser script and the Worker.
+const xProof = await read("naser-x-proof.png");
+const mediaKit = await read("media-kit.pdf");
+const marketQuotes = await read("market-quotes.js", "utf8");
+const withQuotes = (source) => source.replace("/* MARKET_QUOTE_SOURCE */", () => marketQuotes);
+const script = withQuotes(rawScript);
+const worker = withQuotes(rawWorker);
+if (/mailto:|__CONTACT_EMAIL__/.test(html + script + profileHtml + profileScript + guideHtml + updatesScript)) {
+  console.error("Found an email link. Contact is Discord only: remove it before building.");
+  process.exit(1);
+}
+
+// Cache-busting: each page links its CSS/JS with a short content hash (?v=…), so after a publish
+// browsers fetch the new files at once instead of mixing new pages with a cached old stylesheet.
+const { createHash } = await import("node:crypto");
+const stamp = (text) => createHash("sha256").update(text).digest("hex").slice(0, 10);
+const versioned = (page) => page
+  .replace(/(href=")(\/?)styles\.css"/g, `$1/styles.css?v=${stamp(css)}"`)
+  .replace(/(src=")(\/?)site\.js"/g, `$1/site.js?v=${stamp(script)}"`)
+  .replace(/(src=")(\/?)profile\.js"/g, `$1/profile.js?v=${stamp(profileScript)}"`)
+  .replace(/(src=")(\/?)updates\.js"/g, `$1/updates.js?v=${stamp(updatesScript)}"`);
+
+await mkdir(new URL("dist/server/", root), { recursive: true });
+await write("dist/server/index.js", worker.replace(
+  'import pages from "./assets.mjs";',
+  () => `const pages = {
+  "/": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(html))} },
+  "/profile.html": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(profileHtml))} },
+  "/profits": { type: "text/html; charset=utf-8", body: ${JSON.stringify(profitsHtml)} },
+  "/guide": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(guideHtml))} }
+};`
+));
+
+// Static files are served by Workers Assets (binding ASSETS, directory dist/public): Cloudflare answers them
+// from its edge without running the Worker. Only the HTML pages (CSP headers, profile cards) and /api stay in code.
+const ROBOTS = "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /profits\nSitemap: https://www.naser.trade/sitemap.xml\n";
+const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/guide</loc></url></urlset>';
+await mkdir(new URL("dist/public/", root), { recursive: true });
+const asset = (name, contents) => writeFile(new URL(`dist/public/${name}`, root), contents);
+await Promise.all([
+  asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript),
+  asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image),
+  // CSS and JS are linked with a content hash (?v=…), so a long immutable cache is safe; images get a day.
+  asset("_headers", [
+    "/*", "  X-Content-Type-Options: nosniff",
+    "/styles.css", "  Cache-Control: public, max-age=31536000, immutable",
+    "/site.js", "  Cache-Control: public, max-age=31536000, immutable",
+    "/profile.js", "  Cache-Control: public, max-age=31536000, immutable",
+    "/updates.js", "  Cache-Control: public, max-age=31536000, immutable",
+    "/hero.jpg", "  Cache-Control: public, max-age=86400",
+    "/naser-x-proof.png", "  Cache-Control: public, max-age=86400",
+    "/media-kit.pdf", "  Cache-Control: public, max-age=3600",
+    "/robots.txt", "  Cache-Control: public, max-age=3600",
+    "/sitemap.xml", "  Cache-Control: public, max-age=3600", ""
+  ].join("\n"))
+]);
+
+const preview = html
+  .replace('<link rel="stylesheet" href="styles.css">', () => `<style>\n${css.replace('url("hero.jpg")', `url("data:image/jpeg;base64,${image.toString("base64")}")`)}\n</style>`)
+  .replace('<script src="site.js" defer></script>', "")
+  .replace("</body>", () => `<script>\n${script}\n</script>\n</body>`);
+await write("preview.html", preview);

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#7868ff">
+  <meta name="robots" content="noindex">
+  <title>Profile | Naser Services</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/profile.js" defer></script>
+</head>
+<body class="glass">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="page-bg" id="page-bg" aria-hidden="true"></div>
+  <div class="fx" aria-hidden="true"><video id="bgvid" muted loop playsinline preload="metadata" hidden></video><div class="fx-glow"></div><div class="fx-dots" id="dots"></div></div>
+  <header class="topbar">
+    <div class="wrap header-row">
+      <a class="brand" href="/"><span aria-hidden="true">N</span> Naser Services</a>
+      <nav aria-label="Main navigation"><a href="/#profile">Make your own page</a><a href="/guide">How it works</a><a href="https://discord.gg/55CTFUYt2">NASER HQ Discord ↗</a></nav>
+    </div>
+  </header>
+  <main id="main" class="wrap profile-page">
+    <article class="panel profile-card" aria-live="polite">
+      <p id="profile-loading" class="muted">Loading profile…</p>
+      <div id="profile-body" hidden>
+        <div class="profile-banner" id="banner" aria-hidden="true" hidden></div>
+        <div class="avatar" id="avatar"></div>
+        <h1 id="display-name"></h1>
+        <ul class="badge-row" id="badges" hidden></ul>
+        <p class="profile-handle"><span class="mono muted" id="handle"></span> <span class="uid" id="uid"></span> <span class="plan-badge" id="plan" hidden></span></p>
+        <div class="uid-pill" id="uid-pill"></div>
+        <ul class="role-list" id="roles" aria-label="NASER HQ roles" hidden></ul>
+        <p id="bio" class="profile-bio"></p>
+        <div class="callout" id="callout" hidden><b>CALL-OUT</b><span id="callout-text"></span></div>
+        <div id="links" class="link-list soc-grid"></div>
+        <section id="ids-section" hidden>
+          <p class="label">Game IDs</p>
+          <dl class="metrics id-list" id="ids"></dl>
+        </section>
+        <div class="cmd-line mono" id="cmd"></div>
+        <p class="active-row"><span class="dot" aria-hidden="true"></span><span id="active"></span></p>
+        <a class="button primary make-own" href="/#profile">✨ Make your own page</a>
+        <p class="muted small profile-foot"><span id="since"></span><span id="views"></span> · <a class="text-link" href="https://discord.gg/55CTFUYt2">Report this page</a></p>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

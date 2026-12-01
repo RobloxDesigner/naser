@@ -1,0 +1,44 @@
+# naser.trade on your own Cloudflare account.
+# Build first: node build.mjs  → dist/server/index.js
+# Deploy:      npx wrangler@4 deploy
+name = "naser-trade"
+main = "dist/server/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Serve the site on naser.trade from this Worker (Cloudflare creates the DNS record itself).
+# Needs the old ChatGPT-managed DNS records for naser.trade and www removed first.
+# routes = [ { pattern = "www.example.com", custom_domain = true } ]
+
+# Static files (CSS, JS, images, robots.txt, sitemap.xml) come from dist/public, written by build.mjs. Cloudflare serves
+# them from its edge without waking the Worker; /api, sign-in, /u/* and the HTML pages still run the Worker.
+[assets]
+directory = "dist/public"
+binding = "ASSETS"
+run_worker_first = false
+
+# Daily refresh of Verified PnL wallet snapshots (the Worker's scheduled handler).
+[triggers]
+crons = ["0 6 * * *"]
+
+# The site database. database_id is filled in after `npx wrangler@4 d1 create naser-trade`.
+[[d1_databases]]
+binding = "DB"
+database_name = "naser-trade"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# Public settings (IDs, not secrets). Secrets are added with `npx wrangler@4 secret put NAME`:
+# Store every credential as a Worker secret (wrangler secret put). Never commit credentials.
+[vars]
+SITE_ORIGIN = "https://www.example.com"
+DISCORD_CLIENT_ID = "REPLACE_ME"
+DISCORD_GUILD_ID = "REPLACE_ME"
+PROFILE_REQUIRED_ROLE = "REPLACE_ME"
+DISCORD_ROLE_SILVER = "REPLACE_ME"
+DISCORD_ROLE_GOLD = "REPLACE_ME"
+DISCORD_ROLE_CHAMPION = "REPLACE_ME"
+STRIPE_PRICE_SILVER = "REPLACE_ME"
+STRIPE_PRICE_GOLD = "REPLACE_ME"
+STRIPE_PRICE_CHAMPION = "REPLACE_ME"
+OWNER_DISCORD_IDS = "REPLACE_ME"
