@@ -1,16 +1,27 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { footer as legalFooter, renderLegalPage, LEGAL_PATHS } from "./legal-content.mjs";
 
 const root = new URL("./", import.meta.url);
 const read = (name, encoding) => readFile(new URL(name, root), encoding);
 const write = (name, contents) => writeFile(new URL(name, root), contents);
 // Contact is Discord only, so no email address is needed to build. Just run: node build.mjs
+// legal.config.json drives the footer and the legal pages (the owner today, the LLC once "formed" is true).
+const legal = JSON.parse(await readFile(new URL("legal.config.json", root), "utf8"));
+const swapFooter = (page, home) => {
+  const has = /<footer class="wrap footer">/.test(page);
+  const next = has ? page.replace(/<footer class="wrap footer">[\s\S]*?<\/footer>/, () => legalFooter(legal, { home }))
+    : page.replace("</body>", () => legalFooter(legal, { home }) + "\n</body>");
+  if (next === page) { console.error("Could not place the footer on a page."); process.exit(1); }
+  return next;
+};
 const profitsHtml = await readFile(new URL("profits.html", root), "utf8");
-const verifyHtml = await readFile(new URL("verify.html", root), "utf8");
-const [html, css, rawScript, image, rawWorker, profileHtml, profileScript, guideHtml, updatesScript] = await Promise.all([
+const verifyHtml = swapFooter(await readFile(new URL("verify.html", root), "utf8"), false);
+const [rawHtml, css, rawScript, image, rawWorker, rawProfileHtml, profileScript, rawGuideHtml, updatesScript] = await Promise.all([
   read("index.html", "utf8"), read("styles.css", "utf8"), read("site.js", "utf8"),
   read("hero.jpg"), read("worker.mjs", "utf8"), read("profile.html", "utf8"), read("profile.js", "utf8"), read("guide.html", "utf8"),
   read("updates.js", "utf8")
 ]);
+const html = swapFooter(rawHtml, true), profileHtml = swapFooter(rawProfileHtml, false), guideHtml = swapFooter(rawGuideHtml, false);
 // Live-site market quotes: one shared source inlined into both the browser script and the Worker.
 const xProof = await read("naser-x-proof.png");
 const mediaKit = await read("media-kit.pdf");
@@ -42,9 +53,15 @@ const versioned = (page) => page
   .replace(/(src=")(\/?)globe\.js"/g, `$1/globe.js?v=${stamp(globeScript)}"`);
 
 await mkdir(new URL("dist/server/", root), { recursive: true });
+const legalEntries = LEGAL_PATHS.map((p) => `  "${p}": { type: "text/html; charset=utf-8", body: ${JSON.stringify(renderLegalPage(p, legal))} },`).join("\n");
+// RFC 9116 contact file. The Expires date must be refreshed once a year.
+const securityTxt = `Contact: mailto:${legal.supportEmail}\nContact: https://www.naser.trade/u/naser\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: en\nCanonical: https://www.naser.trade/.well-known/security.txt\n`;
 await write("dist/server/index.js", worker.replace(
   'import pages from "./assets.mjs";',
   () => `const pages = {
+${legalEntries}
+  "/.well-known/security.txt": { type: "text/plain; charset=utf-8", body: ${JSON.stringify(securityTxt)} },
+  "/security.txt": { type: "text/plain; charset=utf-8", body: ${JSON.stringify(securityTxt)} },
   "/home": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(html))} },
   "/profile.html": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(profileHtml))} },
   "/profits": { type: "text/html; charset=utf-8", body: ${JSON.stringify(profitsHtml)} },
@@ -56,7 +73,7 @@ await write("dist/server/index.js", worker.replace(
 // Static files are served by Workers Assets (binding ASSETS, directory dist/public): Cloudflare answers them
 // from its edge without running the Worker. Only the HTML pages (CSP headers, profile cards) and /api stay in code.
 const ROBOTS = "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /profits\nSitemap: https://www.naser.trade/sitemap.xml\n";
-const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/home</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/verify</loc></url></urlset>';
+const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/home</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/verify</loc></url>' + LEGAL_PATHS.map((p) => `<url><loc>https://www.naser.trade${p}</loc></url>`).join("") + '</urlset>';
 await mkdir(new URL("dist/public/", root), { recursive: true });
 const asset = (name, contents) => writeFile(new URL(`dist/public/${name}`, root), contents);
 await Promise.all([

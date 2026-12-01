@@ -1,0 +1,38 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { renderLegalPage, footer } from '../legal-content.mjs';
+const root = fileURLToPath(new URL('..', import.meta.url));
+const src = readFileSync(root + '/dist/server/index.js', 'utf8');
+const worker = (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default;
+const config = JSON.parse(readFileSync(root + '/legal.config.json', 'utf8'));
+let failed = 0;
+const ok = (cond, name) => { console.log(`${cond ? 'ok' : 'FAIL'} ${name}`); if (!cond) failed++; };
+const env = { SITE_ORIGIN: 'https://www.naser.trade' };
+const call = (path, host = 'www.naser.trade') => worker.fetch(new Request(`https://${host}${path}`), env, { waitUntil() {} });
+
+for (const [path, word] of [['/privacy', 'What we collect'], ['/terms', 'Memberships'], ['/refunds', 'Cancel any time'], ['/disclosures', 'Who owns and runs']]) {
+  const res = await call(path); const html = await res.text();
+  ok(res.status === 200 && html.includes(word), `${path} is a real page`);
+  ok(html.includes(config.supportEmail) && html.includes(config.legalEmail), `${path} footer shows support and legal contacts`);
+  ok(!/\[[A-Za-z][^\]]{12,}\]/.test(html) && !/Ashridge/i.test(html), `${path} has no draft notes and no street address`);
+  ok(res.headers.get('Content-Security-Policy')?.includes("default-src 'self'"), `${path} keeps the security headers`);
+}
+const refunds = await (await call('/refunds')).text();
+ok(!/Champion 1 day/i.test(refunds) && /all three plans 7 days/.test(refunds), 'refund page matches the 1-week Champion trial');
+for (const path of ['/', '/guide', '/verify', '/u/naser']) {
+  const html = await (await call(path)).text();
+  ok(html.includes('href="/privacy"') && html.includes('href="/terms"') && html.includes('href="/refunds"') && html.includes('href="/disclosures"'), `${path} footer links to the four legal pages`);
+  ok(config.formed || !/Naser Services LLC/.test(html), `${path} does not claim an LLC that is not formed yet`);
+}
+const disc = await (await call('/disclosures')).text();
+ok(config.formed ? disc.includes(config.entityName) : (disc.includes(config.legalOwner) && /not yet a registered company/.test(disc)), 'disclosures name the owner until the LLC is formed');
+const sec = await (await call('/.well-known/security.txt')).text();
+ok(/^Contact: mailto:/m.test(sec) && /^Expires: /m.test(sec), 'security.txt has a contact and an expiry');
+// the LLC switch: once formed is true the same templates name the company
+const formed = { ...config, formed: true, reviewed: true };
+const d2 = renderLegalPage('/disclosures', formed), t2 = renderLegalPage('/terms', formed);
+ok(d2.includes(config.entityName) && /Virginia limited liability company/.test(d2) && !/not yet a registered company/.test(d2) && !/Under review/.test(d2), 'formed=true names the company and drops the draft notice');
+ok(t2.includes(config.entityName) && footer(formed).includes(config.entityName), 'formed=true puts the company in the terms and footer');
+ok(config.reviewed ? (/Reviewed by Gulwais Fazlee/.test(disc) && /not been reviewed by an attorney/.test(disc) && !/Under review/.test(disc)) : /Under review/.test(disc), 'review notice matches the config (reviewer named, no attorney claim)');
+const sitemap = await (await call('/sitemap.xml')).text().catch(() => '');
+if (failed) process.exit(1);

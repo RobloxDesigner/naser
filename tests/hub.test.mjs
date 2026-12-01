@@ -19,7 +19,7 @@ ok(r.status === 200 && page.includes('id="membership"'), '/u/naser serves the sa
 r = await call('/home'); page = await r.text();
 ok(r.status === 200 && page.includes('Welcome to Naser Services'), 'full site lives at /home');
 const external = [...page.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"/g)].map((m) => m[1]).filter((u) => !/^https?:\/\/(www\.)?naser\.trade(\/|$)/.test(u));
-ok(external.every((u) => /^https:\/\/dexscreener\.com\//.test(u)), `/home sends outbound links through the hub (left: ${external.length})`);
+ok(external.every((u) => /^https:\/\/(dexscreener\.com\/|powercabtaxi\.com(\/|$))/.test(u)), `/home sends outbound links through the hub (left: ${external.length})`);
 r = await call('/', 'naser.trade');
 ok(r.status === 308 && r.headers.get('location') === 'https://www.naser.trade/', 'bare domain goes to the hub');
 let threw = false;
