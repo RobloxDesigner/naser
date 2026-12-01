@@ -762,3 +762,5 @@ a[data-hub]:hover .hub-via, a[data-hub]:hover .hub-dest, a[data-hub]:focus-visib
 .claim-input { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .claim-input input { width: 100%; }
 .start-step:not(:last-child)::before { font-size: 1.45rem; text-shadow: 0 0 .7rem color-mix(in srgb, var(--accent, #78f2ac) 55%, transparent); }
+/* v4.5: a support tile that is not a link (Root is invite-only) */
+.support-grid .support-static { display: flex; justify-content: space-between; align-items: center; gap: .6rem; min-height: 3rem; padding: .6rem .85rem; border: 1px solid var(--edge); border-radius: .7rem; overflow-wrap: anywhere; }

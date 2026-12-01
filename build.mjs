@@ -26,10 +26,13 @@ const html = swapFooter(rawHtml, true), profileHtml = swapFooter(rawProfileHtml,
 const xProof = await read("naser-x-proof.png");
 const mediaKit = await read("media-kit.pdf");
 const marketQuotes = await read("market-quotes.js", "utf8");
+const botCommands = await read("bot-commands.js", "utf8");
+const staffHtml = await read("staff.html", "utf8");
+const staffScript = await read("staff.js", "utf8");
 const withQuotes = (source) => source.replace("/* MARKET_QUOTE_SOURCE */", () => marketQuotes);
 const script = withQuotes(rawScript);
-const worker = withQuotes(rawWorker);
-if (/mailto:|__CONTACT_EMAIL__/.test(verifyHtml + html + script + profileHtml + profileScript + guideHtml + updatesScript)) {
+const worker = withQuotes(rawWorker).replace("/* BOT_COMMANDS_SOURCE */", () => botCommands);
+if (/mailto:|__CONTACT_EMAIL__/.test(verifyHtml + staffHtml + html + script + profileHtml + profileScript + guideHtml + updatesScript)) {
   console.error("Found an email link. Contact is Discord only: remove it before building.");
   process.exit(1);
 }
@@ -53,10 +56,12 @@ const versioned = (page) => page
   .replace(/(src=")(\/?)globe\.js"/g, `$1/globe.js?v=${stamp(globeScript)}"`);
 
 await mkdir(new URL("dist/server/", root), { recursive: true });
+// A short id of this build, so a page cached at the edge by an older deploy is never served after a new one.
+const buildId = stamp(html + guideHtml + profileHtml + script + worker + JSON.stringify(legal));
 const legalEntries = LEGAL_PATHS.map((p) => `  "${p}": { type: "text/html; charset=utf-8", body: ${JSON.stringify(renderLegalPage(p, legal))} },`).join("\n");
-// RFC 9116 contact file. The Expires date must be refreshed once a year.
+// RFC 9116 contact file (Cloudflare's security scan asks for one). The Expires date must be refreshed once a year.
 const securityTxt = `Contact: mailto:${legal.supportEmail}\nContact: https://www.naser.trade/u/naser\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: en\nCanonical: https://www.naser.trade/.well-known/security.txt\n`;
-await write("dist/server/index.js", worker.replace(
+await write("dist/server/index.js", worker.replace('const BUILD_ID = "dev";', () => `const BUILD_ID = "${buildId}";`).replace(
   'import pages from "./assets.mjs";',
   () => `const pages = {
 ${legalEntries}
@@ -66,19 +71,20 @@ ${legalEntries}
   "/profile.html": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(profileHtml))} },
   "/profits": { type: "text/html; charset=utf-8", body: ${JSON.stringify(profitsHtml)} },
   "/guide": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(guideHtml))} },
-  "/verify": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(verifyHtml))} }
+  "/verify": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(verifyHtml))} },
+  "/staff": { type: "text/html; charset=utf-8", body: ${JSON.stringify(staffHtml)} }
 };`
 ));
 
 // Static files are served by Workers Assets (binding ASSETS, directory dist/public): Cloudflare answers them
 // from its edge without running the Worker. Only the HTML pages (CSP headers, profile cards) and /api stay in code.
 const ROBOTS = "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /profits\nSitemap: https://www.naser.trade/sitemap.xml\n";
-const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/home</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/verify</loc></url>' + LEGAL_PATHS.map((p) => `<url><loc>https://www.naser.trade${p}</loc></url>`).join("") + '</urlset>';
+const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/home</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/verify</loc></url><url><loc>https://www.naser.trade/u/naser</loc></url>' + LEGAL_PATHS.map((p) => `<url><loc>https://www.naser.trade${p}</loc></url>`).join("") + '</urlset>';
 await mkdir(new URL("dist/public/", root), { recursive: true });
 const asset = (name, contents) => writeFile(new URL(`dist/public/${name}`, root), contents);
 await Promise.all([
   asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript), asset("globe.js", globeScript),
-  asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image),
+  asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image), asset("staff.js", staffScript),
   // CSS and JS are linked with a content hash (?v=…), so a long immutable cache is safe; images get a day.
   asset("_headers", [
     "/*", "  X-Content-Type-Options: nosniff",

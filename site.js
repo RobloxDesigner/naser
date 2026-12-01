@@ -332,8 +332,10 @@ async function refreshMarkets() {
 }
 
 get("copy-mint").addEventListener("click", async (event) => {
-  try { await navigator.clipboard.writeText(event.currentTarget.dataset.mint); event.currentTarget.textContent = "Copied"; setTimeout(renderSelected, 1200); }
-  catch { event.currentTarget.textContent = "Copy unavailable"; }
+  // event.currentTarget is null once the handler has awaited, so keep the button in a variable first.
+  const button = event.currentTarget;
+  try { await navigator.clipboard.writeText(button.dataset.mint); button.textContent = "Copied"; setTimeout(renderSelected, 1200); }
+  catch { button.textContent = "Copy unavailable"; }
 });
 get("share-market").addEventListener("click", async () => {
   const market = markets.find((item) => item.id === selectedMarket);
@@ -446,11 +448,11 @@ function renderBoard(active) {
   if (rows.length < 3) list.append(el("li", "board-open", "Spots open. Join the Discord and start playing."));
 }
 
-// Discord uses slash commands (/help); Root (DriftHub) uses ! commands (!help).
+// Discord uses slash commands (/help); Root (Naser Services) uses ! commands (!help).
 let cmdPrefix = "/";
 const CMD_HOW = {
   "/": "On Discord, type <code>/</code> in any NASER HQ channel and pick a command from the menu.",
-  "!": "On Root (DriftHub), type the command with <code>!</code> in front, like <code>!help</code>, and send it."
+  "!": "On Root (Naser Services), type the command with <code>!</code> in front, like <code>!help</code>, and send it."
 };
 for (const chip of document.querySelectorAll(".cmd-platforms [data-prefix]")) {
   chip.addEventListener("click", () => {

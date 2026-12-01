@@ -296,7 +296,8 @@ async function membershipRoute(request, env, path) {
     const url = new URL("https://discord.com/oauth2/authorize");
     url.search = new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, response_type: "code", scope: "identify guilds.join",
       redirect_uri: `${origin}/auth/discord/callback`, state, prompt: "none" }).toString();
-    return redirect(url.toString(), [setCookie("naser_oauth", state, 600)]);
+    const next = new URL(request.url).searchParams.get("next") === "staff" ? [setCookie("naser_next", "staff", 600)] : [];
+    return redirect(url.toString(), [setCookie("naser_oauth", state, 600), ...next]);
   }
 
   if (path === "/auth/discord/callback" && request.method === "GET") {
@@ -326,7 +327,8 @@ async function membershipRoute(request, env, path) {
       await syncProfileRoles(env, user.id, true).catch(() => {});
     }
     const staff = isOwner(env, user.id) || Boolean(await discordMember(env, user.id).then((info) => info.staff).catch(() => false));
-    return redirect(`${origin}${staff ? "/home#staff" : "/#membership"}`, [clear, setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
+    const goStaffPage = readCookies(request).naser_next === "staff";
+    return redirect(goStaffPage ? `${origin}/staff` : `${origin}${staff ? "/home#staff" : "/#membership"}`, [clear, setCookie("naser_next", "", 0), setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
   }
 
   if (path === "/api/membership/logout" && request.method === "POST") {
@@ -708,6 +710,7 @@ async function staffRoute(request, env, path) {
     return profitsRoute(request, env, path, origin);
   }
   if (path === "/api/staff/announcement") return announceRoute(request, env, path, session, origin);
+  if (path === "/api/staff/applications") return staffApplicationsRoute(request, env, level, session, origin);
   return json({ error: "Not found" }, 404);
 }
 
@@ -801,6 +804,7 @@ const PLATFORMS = {
   website: { name: "Website", re: null, url: (h) => h }
 };
 const HANDLE = /^[a-z0-9_]{3,20}$/;
+const LEGAL_PAGE_PATHS = new Set(["/privacy", "/terms", "/refunds", "/disclosures"]);
 const RESERVED = new Set(["admin", "administrator", "api", "auth", "help", "mod", "moderator", "naser", "naserhq",
   "naser_hq", "official", "owner", "root", "staff", "support", "system", "team"]);
 const MAX_WEBSITES = 3;
@@ -1122,14 +1126,17 @@ async function profileRoute(request, env, path, ctx) {
   const now = Date.now();
   const values = [handle, displayName, bio, accent, banner, JSON.stringify(links), JSON.stringify(ids),
     JSON.stringify(info.roles), now, info.avatar, now];
+  // @naser is always UID 1 (the owner's own page), as long as nobody else already holds it. Everyone else is numbered by AUTOINCREMENT.
+  const takeFirstUid = !existing && handle === "naser" && isOwner(env, session.uid)
+    && !(await env.DB.prepare("SELECT uid FROM profiles WHERE uid = 1").first());
   try {
     // A separate UPDATE keeps UIDs consecutive: an upsert would use up an AUTOINCREMENT number on every edit.
     if (existing) {
       await env.DB.prepare(`UPDATE profiles SET handle = ?, display_name = ?, bio = ?, accent = ?, banner = ?, links = ?, ids = ?,
         roles = ?, roles_at = ?, avatar = ?, eligible = 1, updated_at = ? WHERE discord_id = ?`).bind(...values, session.uid).run();
     } else {
-      await env.DB.prepare(`INSERT INTO profiles (handle, display_name, bio, accent, banner, links, ids, roles, roles_at, avatar,
-        updated_at, discord_id, created_at, eligible) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`).bind(...values, session.uid, now).run();
+      await env.DB.prepare(`INSERT INTO profiles (${takeFirstUid ? "uid, " : ""}handle, display_name, bio, accent, banner, links, ids, roles, roles_at, avatar,
+        updated_at, discord_id, created_at, eligible) VALUES (${takeFirstUid ? "1, " : ""}?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`).bind(...values, session.uid, now).run();
     }
   } catch {
     return json({ error: "That page name is taken." }, 409); // lost a race for the same handle
@@ -1143,6 +1150,9 @@ async function profileRoute(request, env, path, ctx) {
 // Everything is HTML-escaped; hidden or ineligible pages get the generic card. Never throws.
 const ACCENT_HEX = { green: "#78f2ac", gold: "#f5c95c", red: "#ff8087", blue: "#7cc4ff", purple: "#c3a6ff", pink: "#ff9ad5", white: "#f1f5ef" };
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// Profile pages are noindex by default (member pages stay out of search). Only the owner's official page is the public
+// face of the brand, so it alone is left indexable (and listed in the sitemap by build.mjs).
+const INDEXABLE_HANDLES = new Set(["naser"]);
 async function withProfileCard(shell, path, env) {
   try {
     const handle = path.split("/")[2]?.toLowerCase() || "";
@@ -1168,7 +1178,8 @@ async function withProfileCard(shell, path, env) {
       ["name", "twitter:description", description.slice(0, 200)], ["name", "twitter:image", image],
       ["name", "description", description.slice(0, 280)]
     ].map(([attr, key, value]) => `  <meta ${attr}="${key}" content="${escapeHtml(value)}">`).join("\n");
-    return shell
+    const page = INDEXABLE_HANDLES.has(view.handle) ? shell.replace(/[ \t]*<meta name="robots" content="noindex">\r?\n?/, "") : shell;
+    return page
       .replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${color}">`)
       .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(`${view.displayName} (@${view.handle}) | Naser Services`)}</title>`)
       .replace("</head>", `${tags}\n  <link rel="canonical" href="${escapeHtml(url)}">\n</head>`);
@@ -1187,6 +1198,285 @@ async function hideProfile(request, env) {
   await env.DB.prepare("UPDATE profiles SET hidden = ? WHERE handle = ?").bind(Number(item.hidden), handle).run();
   return json({ ok: true });
 }
+
+/* ---------- Staff applications (v5): apply with Discord, review on the site or from the bot's buttons ---------- */
+const STAFF_ROLES = { moderator: "Moderator", helper: "Community helper", developer: "Developer", content: "Content / social" };
+const APP_COOLDOWN = 7 * 86400000; // after a denial, wait a week before applying again
+
+const appOpen = (env) => env.STAFF_APPS_OPEN !== "false";
+const appView = (row) => row && ({ id: row.id, role: row.role, status: row.status, createdAt: row.created_at, reviewedAt: row.reviewed_at ?? null, note: row.review_note ?? null });
+
+async function appNotify(env, row) {
+  if (!env.DISCORD_BOT_TOKEN || !env.STAFF_APPS_CHANNEL_ID) return;
+  const field = (name, value) => ({ name, value: String(value || "-").slice(0, 1000) });
+  const response = await discordApi(env, `/channels/${env.STAFF_APPS_CHANNEL_ID}/messages`, { method: "POST", body: JSON.stringify({
+    allowed_mentions: { parse: [] },
+    embeds: [{ title: "New staff application", color: 0x7c5cff, description: `<@${row.discord_id}> (${row.discord_name}) applied for **${STAFF_ROLES[row.role]}**`,
+      fields: [field("18 or older", "Yes (confirmed)"), field("Timezone", row.timezone), field("Hours per week", row.hours), field("Experience", row.experience), field("Why NASER HQ", row.why)],
+      timestamp: new Date(row.created_at).toISOString() }],
+    components: [{ type: 1, components: [
+      { type: 2, style: 3, label: "Accept", custom_id: `sa:accepted:${row.id}` },
+      { type: 2, style: 4, label: "Deny", custom_id: `sa:denied:${row.id}` }] }]
+  }) });
+  if (response.ok) {
+    const message = await response.json().catch(() => null);
+    if (message?.id) await env.DB.prepare("UPDATE staff_applications SET message_id = ? WHERE id = ?").bind(message.id, row.id).run();
+  }
+}
+
+async function appDm(env, userId, content) {
+  if (!env.DISCORD_BOT_TOKEN) return;
+  const channel = await discordApi(env, "/users/@me/channels", { method: "POST", body: JSON.stringify({ recipient_id: userId }) });
+  if (!channel.ok) return;
+  const { id } = await channel.json();
+  await discordApi(env, `/channels/${id}/messages`, { method: "POST", body: JSON.stringify({ content, allowed_mentions: { parse: [] } }) });
+}
+
+// Shared by the website and the Discord buttons. Only a still-pending application can be decided, exactly once.
+async function decideApplication(env, id, decision, reviewer, note = "") {
+  if (!["accepted", "denied"].includes(decision) || !idValid(id)) return { error: "Invalid decision" };
+  const now = Date.now();
+  const result = await env.DB.prepare(`UPDATE staff_applications SET status = ?, reviewer_id = ?, reviewer_name = ?, review_note = ?, reviewed_at = ?
+    WHERE id = ? AND status = 'pending'`).bind(decision, reviewer.id, String(reviewer.name || "").slice(0, 40), String(note || "").slice(0, 300) || null, now, id).run();
+  const row = await env.DB.prepare("SELECT * FROM staff_applications WHERE id = ?").bind(id).first();
+  if (!row) return { error: "Application not found", status: 404 };
+  if (!result.meta?.changes) return { error: `Already ${row.status}`, status: 409, row };
+  if (decision === "accepted" && env.STAFF_ROLE_ID) {
+    await discordApi(env, `/guilds/${env.DISCORD_GUILD_ID}/members/${row.discord_id}/roles/${env.STAFF_ROLE_ID}`, { method: "PUT" }).catch(() => {});
+  }
+  await appDm(env, row.discord_id, decision === "accepted"
+    ? `Your NASER HQ staff application (${STAFF_ROLES[row.role]}) was accepted. Welcome to the team! Naser will message you with next steps.`
+    : `Your NASER HQ staff application (${STAFF_ROLES[row.role]}) was not accepted this time. You can apply again in 7 days.`).catch(() => {});
+  return { ok: true, row };
+}
+
+async function staffApplyRoute(request, env) {
+  const origin = siteOrigin(request, env);
+  const session = await sessionOf(request, env);
+  if (request.method === "GET") {
+    const mine = session ? await env.DB.prepare("SELECT * FROM staff_applications WHERE discord_id = ? ORDER BY created_at DESC LIMIT 1").bind(session.uid).first() : null;
+    return json({ open: appOpen(env), signedIn: Boolean(session), user: session ? { id: session.uid, name: session.name } : null,
+      roles: STAFF_ROLES, application: appView(mine) });
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (request.headers.get("Origin") !== origin) return json({ error: "Forbidden" }, 403);
+  if (!session) return json({ error: "Sign in with Discord first" }, 401);
+  if (!appOpen(env)) return json({ error: "Staff applications are closed right now." }, 403);
+  const input = await boundedJson(request, 6000).catch(() => null);
+  if (!input) return json({ error: "Invalid application" }, 400);
+  const clean = (value, max) => typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim().slice(0, max) : "";
+  const role = typeof input.role === "string" && Object.hasOwn(STAFF_ROLES, input.role) ? input.role : null;
+  const why = clean(input.why, 1000);
+  if (!role) return json({ error: "Pick a role" }, 400);
+  if (input.age18 !== true) return json({ error: "Staff must be 18 or older." }, 400);
+  if (why.length < 20) return json({ error: "Tell us a bit more about why you want to join (at least 20 characters)." }, 400);
+  const last = await env.DB.prepare("SELECT status, created_at, reviewed_at FROM staff_applications WHERE discord_id = ? ORDER BY created_at DESC LIMIT 1").bind(session.uid).first();
+  if (last?.status === "pending") return json({ error: "You already have an application waiting for review." }, 409);
+  if (last?.status === "accepted") return json({ error: "Your application was already accepted." }, 409);
+  if (last?.status === "denied" && Date.now() - (last.reviewed_at ?? last.created_at) < APP_COOLDOWN) return json({ error: "You can apply again 7 days after a denial." }, 429);
+  const row = { id: crypto.randomUUID(), discord_id: session.uid, discord_name: String(session.name).slice(0, 40), role,
+    timezone: clean(input.timezone, 40), hours: clean(input.hours, 40), experience: clean(input.experience, 800), why, created_at: Date.now() };
+  try {
+    await env.DB.prepare(`INSERT INTO staff_applications (id, discord_id, discord_name, role, timezone, hours, experience, why, age18, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'pending', ?)`).bind(row.id, row.discord_id, row.discord_name, row.role, row.timezone, row.hours, row.experience, row.why, row.created_at).run();
+  } catch { return json({ error: "You already have an application waiting for review." }, 409); }
+  await appNotify(env, row).catch(() => {});
+  return json({ ok: true, application: { id: row.id, role, status: "pending", createdAt: row.created_at } });
+}
+
+async function staffApplicationsRoute(request, env, level, session, origin) {
+  if (request.method === "GET") {
+    const { results } = await env.DB.prepare(`SELECT id, discord_id, discord_name, role, timezone, hours, experience, why, status, reviewer_name, review_note, created_at, reviewed_at
+      FROM staff_applications ORDER BY (status = 'pending') DESC, created_at DESC LIMIT 100`).all();
+    const { results: counts } = await env.DB.prepare("SELECT status, COUNT(*) AS n FROM staff_applications GROUP BY status").all();
+    const total = Object.fromEntries((counts || []).map((c) => [c.status, c.n]));
+    const accepted = total.accepted ?? 0;
+    return json({ level, open: appOpen(env), staffCount: accepted, counts: { pending: total.pending ?? 0, accepted, denied: total.denied ?? 0 },
+      applications: (results || []).map((r) => ({ id: r.id, discordId: r.discord_id, name: r.discord_name, role: r.role, timezone: r.timezone, hours: r.hours,
+        experience: r.experience, why: r.why, status: r.status, reviewer: r.reviewer_name, note: r.review_note, createdAt: r.created_at, reviewedAt: r.reviewed_at })) });
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (request.headers.get("Origin") !== origin) return json({ error: "Forbidden" }, 403);
+  if (level !== "owner") return json({ error: "Only Naser can accept or deny applications" }, 403);
+  const input = await boundedJson(request, 2000).catch(() => null);
+  if (!input) return json({ error: "Invalid decision" }, 400);
+  const outcome = await decideApplication(env, input.id, input.decision, { id: session.uid, name: session.name }, input.note);
+  if (outcome.error) return json({ error: outcome.error }, outcome.status ?? 400);
+  return json({ ok: true, status: input.decision });
+}
+
+/* ---------- Discord bot: HTTP interactions (buttons + /staffapps), verified with Ed25519, no always-on server needed ---------- */
+const hexBytes = (hex) => Uint8Array.from(hex.match(/../g) || [], (b) => parseInt(b, 16));
+async function verifyDiscord(request, env, raw) {
+  const signature = request.headers.get("X-Signature-Ed25519");
+  const timestamp = request.headers.get("X-Signature-Timestamp");
+  if (!env.DISCORD_PUBLIC_KEY || !/^[0-9a-f]{128}$/i.test(signature || "") || !timestamp) return false;
+  const message = new TextEncoder().encode(timestamp + raw);
+  for (const name of ["Ed25519", "NODE-ED25519"]) {
+    try {
+      const key = await crypto.subtle.importKey("raw", hexBytes(env.DISCORD_PUBLIC_KEY), { name, namedCurve: name }, false, ["verify"]);
+      return await crypto.subtle.verify(name, key, hexBytes(signature), message);
+    } catch { /* try the other algorithm name */ }
+  }
+  return false;
+}
+
+async function discordInteraction(request, env) {
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const raw = await request.text();
+  if (raw.length > 100000 || !(await verifyDiscord(request, env, raw))) return new Response("Bad signature", { status: 401 });
+  const event = JSON.parse(raw);
+  if (event.type === 1) return json({ type: 1 });
+  const user = event.member?.user ?? event.user;
+  const reply = (content) => json({ type: 4, data: { content, flags: 64, allowed_mentions: { parse: [] } } });
+  if (!user || !/^\d{15,25}$/.test(user.id)) return reply("Could not identify you.");
+  const level = await staffLevel(env, user.id);
+  if (event.type === 2 && event.data?.name === "staffapps") {
+    if (!level) return reply("Staff only.");
+    const { results } = await env.DB.prepare("SELECT status, COUNT(*) AS n FROM staff_applications GROUP BY status").all();
+    const n = Object.fromEntries((results || []).map((r) => [r.status, r.n]));
+    return reply(`Staff applications: ${n.pending ?? 0} pending, ${n.accepted ?? 0} accepted, ${n.denied ?? 0} denied. Applications are ${appOpen(env) ? "open" : "closed"}. Review at ${siteOrigin(request, env)}/staff`);
+  }
+  if (event.type === 3 && /^sa:(accepted|denied):[a-zA-Z0-9_-]{1,96}$/.test(event.data?.custom_id || "")) {
+    if (level !== "owner") return reply("Only Naser can accept or deny applications.");
+    const [, decision, id] = event.data.custom_id.split(":");
+    const outcome = await decideApplication(env, id, decision, { id: user.id, name: user.username });
+    if (outcome.error) return reply(outcome.error);
+    const embed = { ...(event.message?.embeds?.[0] ?? { title: "Staff application" }), color: decision === "accepted" ? 0x2ecc71 : 0xe74c3c,
+      footer: { text: `${decision === "accepted" ? "Accepted" : "Denied"} by ${user.username}` } };
+    return json({ type: 7, data: { embeds: [embed], components: [], allowed_mentions: { parse: [] } } });
+  }
+  if (event.type === 2) {
+    const name = String(event.data?.name || "");
+    const arg = event.data?.options?.find((o) => o.name === "handle")?.value;
+    const result = await runBotCommand(`/${name}${typeof arg === "string" ? ` ${arg}` : ""}`, botContext(request, env, { maxLen: 1900 }));
+    // Public replies (not ephemeral) with link previews switched off (flag 4), and no pings.
+    if (result) return json({ type: 4, data: { content: result.text, flags: 4, allowed_mentions: { parse: [] } } });
+  }
+  return reply("Unknown command.");
+}
+
+/* ---------- Bot commands: Discord, Telegram, Facebook Messenger and X share one command list (bot-commands.js) ---------- */
+/* BOT_COMMANDS_SOURCE */
+
+const botContext = (request, env, extra = {}) => ({
+  site: siteOrigin(request, env), discord: env.DISCORD_INVITE_URL || undefined, root: env.ROOT_URL || undefined,
+  lookup: (handle) => botProfile(env, handle), ...extra
+});
+
+async function botProfile(env, handle) {
+  if (!env.DB || !HANDLE.test(handle)) return undefined;
+  const row = await env.DB.prepare("SELECT discord_id, handle, display_name FROM profiles WHERE handle = ? AND hidden = 0 AND eligible = 1").bind(handle).first();
+  if (!row) return null;
+  let plan;
+  try { const tier = await planOf(env, row.discord_id); plan = tier[0].toUpperCase() + tier.slice(1); } catch { /* the page still exists without a plan label */ }
+  return { handle: row.handle, name: row.display_name || row.handle, plan };
+}
+
+const hmacB64 = async (secret, data, hash = "SHA-256") => {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash }, false, ["sign"]);
+  return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(data)))));
+};
+const rfc3986 = (value) => encodeURIComponent(value).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
+// Telegram: setWebhook with secret_token = TELEGRAM_WEBHOOK_SECRET. The reply is sent in the webhook response, so no bot token is stored here.
+async function telegramWebhook(request, env) {
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (!env.TELEGRAM_WEBHOOK_SECRET) return json({ error: "The Telegram bot is not set up yet" }, 503);
+  if (!safeEqual(request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "", env.TELEGRAM_WEBHOOK_SECRET)) return new Response("Bad secret", { status: 401 });
+  const raw = await request.text();
+  if (raw.length > 100000) return json({ error: "Too large" }, 413);
+  let update;
+  try { update = JSON.parse(raw); } catch { return json({ error: "Bad request" }, 400); }
+  const message = update?.message;
+  if (typeof message?.text !== "string" || !Number.isSafeInteger(message?.chat?.id)) return json({ ok: true });
+  const result = await runBotCommand(message.text, botContext(request, env, {
+    maxLen: 3500, botName: env.TELEGRAM_BOT_USERNAME || undefined, replyUnknown: message.chat.type === "private"
+  }));
+  if (!result) return json({ ok: true });
+  return json({ method: "sendMessage", chat_id: message.chat.id, text: result.text, link_preview_options: { is_disabled: true } });
+}
+
+// Facebook Messenger: GET verifies the webhook (FACEBOOK_VERIFY_TOKEN); POST events are signed with the app secret (FACEBOOK_APP_SECRET).
+async function facebookWebhook(request, env, ctx) {
+  if (request.method === "GET") {
+    const url = new URL(request.url);
+    if (!env.FACEBOOK_VERIFY_TOKEN) return json({ error: "The Messenger bot is not set up yet" }, 503);
+    const ok = url.searchParams.get("hub.mode") === "subscribe" && safeEqual(url.searchParams.get("hub.verify_token") || "", env.FACEBOOK_VERIFY_TOKEN);
+    return ok ? new Response(url.searchParams.get("hub.challenge") || "", { headers: { "Content-Type": "text/plain" } }) : new Response("Forbidden", { status: 403 });
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (!env.FACEBOOK_APP_SECRET || !env.FACEBOOK_PAGE_TOKEN) return json({ error: "The Messenger bot is not set up yet" }, 503);
+  const raw = await request.text();
+  if (raw.length > 200000) return json({ error: "Too large" }, 413);
+  const signature = request.headers.get("X-Hub-Signature-256") || "";
+  if (!signature.startsWith("sha256=") || !safeEqual(signature.slice(7), await hmacHex(env.FACEBOOK_APP_SECRET, raw))) return new Response("Bad signature", { status: 401 });
+  let body;
+  try { body = JSON.parse(raw); } catch { return json({ error: "Bad request" }, 400); }
+  let handled = 0;
+  for (const entry of Array.isArray(body?.entry) ? body.entry : []) {
+    for (const event of Array.isArray(entry?.messaging) ? entry.messaging : []) {
+      const text = event?.message?.text, psid = event?.sender?.id;
+      if (typeof text !== "string" || !/^\d{5,30}$/.test(psid || "") || event.message.is_echo || ++handled > 20) continue;
+      const result = await runBotCommand(text, botContext(request, env, { bare: true, maxLen: 1800 }));
+      if (result) ctx?.waitUntil(sendMessenger(env, psid, result.text));
+    }
+  }
+  return new Response("EVENT_RECEIVED");
+}
+async function sendMessenger(env, psid, text) {
+  try {
+    await fetch(`https://graph.facebook.com/v21.0/me/messages?access_token=${encodeURIComponent(env.FACEBOOK_PAGE_TOKEN)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ recipient: { id: psid }, messaging_type: "RESPONSE", message: { text } })
+    });
+  } catch { /* a failed reply is dropped; Messenger will not retry a 200 */ }
+}
+
+// X: needs a paid X API tier (Account Activity / Activity API). CRC check on GET, signed events on POST, replies with OAuth 1.0a.
+async function xWebhook(request, env, ctx) {
+  if (!env.X_API_SECRET) return json({ error: "The X bot is not set up yet" }, 503);
+  if (request.method === "GET") {
+    const crc = new URL(request.url).searchParams.get("crc_token");
+    if (!crc || crc.length > 200) return json({ error: "Missing crc_token" }, 400);
+    return json({ response_token: `sha256=${await hmacB64(env.X_API_SECRET, crc)}` });
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const raw = await request.text();
+  if (raw.length > 500000) return json({ error: "Too large" }, 413);
+  const signature = request.headers.get("X-Twitter-Webhooks-Signature") || "";
+  if (!safeEqual(signature, `sha256=${await hmacB64(env.X_API_SECRET, raw)}`)) return new Response("Bad signature", { status: 401 });
+  let payload;
+  try { payload = JSON.parse(raw); } catch { return json({ error: "Bad request" }, 400); }
+  const me = String(payload?.for_user_id || "");
+  let handled = 0;
+  for (const post of Array.isArray(payload?.tweet_create_events) ? payload.tweet_create_events : []) {
+    if (!me || post?.user?.id_str === me || post?.retweeted_status || !/^\d{1,25}$/.test(post?.id_str || "") || ++handled > 10) continue;
+    if (!(post.entities?.user_mentions || []).some((m) => m?.id_str === me)) continue;
+    const text = post.extended_tweet?.full_text || post.full_text || post.text || "";
+    // Replies only to a recognised command, never to chatter, so the account cannot be used to spam threads.
+    const result = await runBotCommand(text, botContext(request, env, { bare: true, stripMentions: true, replyUnknown: false, maxLen: 270 }));
+    if (result) ctx?.waitUntil(replyOnX(env, post.id_str, result.text));
+  }
+  return new Response("ok");
+}
+async function replyOnX(env, tweetId, text) {
+  if (!env.X_API_KEY || !env.X_ACCESS_TOKEN || !env.X_ACCESS_SECRET) return;
+  const url = "https://api.x.com/2/tweets";
+  const oauth = { oauth_consumer_key: env.X_API_KEY, oauth_nonce: crypto.randomUUID().replace(/-/g, ""), oauth_signature_method: "HMAC-SHA1",
+    oauth_timestamp: String(Math.floor(Date.now() / 1000)), oauth_token: env.X_ACCESS_TOKEN, oauth_version: "1.0" };
+  const base = ["POST", rfc3986(url), rfc3986(Object.keys(oauth).sort().map((k) => `${rfc3986(k)}=${rfc3986(oauth[k])}`).join("&"))].join("&");
+  oauth.oauth_signature = await hmacB64(`${rfc3986(env.X_API_SECRET)}&${rfc3986(env.X_ACCESS_SECRET)}`, base, "SHA-1");
+  const header = `OAuth ${Object.keys(oauth).sort().map((k) => `${rfc3986(k)}="${rfc3986(oauth[k])}"`).join(", ")}`;
+  try {
+    await fetch(url, { method: "POST", headers: { Authorization: header, "Content-Type": "application/json" }, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ text, reply: { in_reply_to_tweet_id: tweetId } }) });
+  } catch { /* dropped on purpose: X would reject a retry as a duplicate */ }
+}
+
+// Replaced with a content hash by build.mjs, so an older deploy's cached pages are never served after a newer one.
+const BUILD_ID = "dev";
+const PAGE_TTL = 300, PROFILE_TTL = 60; // seconds a page shell may be served from the edge cache
 
 
 /* ---------- 24/7 monitoring and security alerts ----------
@@ -1313,10 +1603,13 @@ const app = {
     const url = new URL(request.url);
     const path = url.pathname;
     // One canonical host: sign-in cookies and same-origin checks only work on SITE_ORIGIN.
-    if (env.SITE_ORIGIN && path !== "/api/stripe/webhook") {
+    // ALIAS_HOSTS (comma-separated, e.g. "naser.com,www.naser.com") are other domains that also 308 to the canonical host,
+    // keeping path and query, so search engines fold them into one brand. Empty or unset means no aliases (nothing changes).
+    if (env.SITE_ORIGIN && path !== "/api/stripe/webhook" && path !== "/api/discord/interactions" && !path.startsWith("/api/bot/")) {
       const canonical = new URL(env.SITE_ORIGIN);
       const bare = canonical.hostname.replace(/^www\./, "");
-      if (url.hostname !== canonical.hostname && (url.hostname === bare || url.hostname === `www.${bare}`)) {
+      const aliases = String(env.ALIAS_HOSTS || "").toLowerCase().split(",").map((h) => h.trim()).filter(Boolean);
+      if (url.hostname !== canonical.hostname && (url.hostname === bare || url.hostname === `www.${bare}` || aliases.includes(url.hostname))) {
         return new Response(null, { status: 308, headers: { Location: `${canonical.origin}${path}${url.search}` } });
       }
     }
@@ -1359,6 +1652,24 @@ const app = {
       try { return await readAnnouncements(env); } catch { return json({ announcements: [] }); }
     }
 
+    if (path === "/api/staff-apply") {
+      try {
+        if (!env.DB || !env.SESSION_SECRET) return json({ error: "Staff applications are not set up yet" }, 503);
+        return await staffApplyRoute(request, env);
+      } catch { return json({ error: "Staff applications unavailable" }, 503); }
+    }
+    if (path === "/api/discord/interactions") {
+      try { return await discordInteraction(request, env); } catch { return json({ error: "Bad request" }, 400); }
+    }
+
+    if (path === "/api/bot/telegram" || path === "/api/bot/facebook" || path === "/api/bot/x") {
+      try {
+        if (path === "/api/bot/telegram") return await telegramWebhook(request, env);
+        if (path === "/api/bot/facebook") return await facebookWebhook(request, env, ctx);
+        return await xWebhook(request, env, ctx);
+      } catch { return json({ error: "Bad request" }, 400); }
+    }
+
     if (path.startsWith("/api/staff/")) {
       try {
         if (!env.DB || !env.SESSION_SECRET) return json({ error: "Staff dashboard is not set up yet" }, 503);
@@ -1396,15 +1707,31 @@ const app = {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
-    // Profile links unfurl with that person's name, bio, avatar and color (Discord, X, iMessage…).
-    let body = profilePage || hubPage ? await withProfileCard(asset.body, hubPage ? "/u/naser" : path, env) : asset.body;
-    if (hubPage) {
-      const origin = env.SITE_ORIGIN || "https://www.naser.trade";
-      body = body.replace('<meta name="robots" content="noindex">', '<meta name="robots" content="index, follow">')
-        .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${origin}/">`)
-        .replace(/(<meta property="og:url" content=")[^"]*(">)/, `$1${origin}/$2`);
-      // When the profile card could not be built (no database, hidden profile) there is no canonical tag yet: add it.
-      if (!/rel="canonical"/.test(body)) body = body.replace("</head>", `  <link rel="canonical" href="${origin}/">\n</head>`);
+    // The page shells (home, guide, legal pages, /u/*) are the same for everyone, so they are kept at the edge for a few
+    // minutes instead of being rebuilt (and the profile card re-read from D1) on every visit. Browsers still revalidate.
+    const cache = globalThis.caches?.default;
+    const cacheable = cache && request.method === "GET" && (profilePage || hubPage || path === "/home" || path === "/guide" || path === "/verify" || LEGAL_PAGE_PATHS.has(path));
+    const edgeKey = new Request(`https://cache.naser.internal/page/${BUILD_ID}${path.toLowerCase().replace(/\/$/, "") || "/"}`);
+    let body = null;
+    if (cacheable) {
+      const hit = await cache.match(edgeKey).catch(() => null);
+      if (hit) body = await hit.text();
+    }
+    if (body === null) {
+      // Profile links unfurl with that person's name, bio, avatar and color (Discord, X, iMessage…).
+      body = profilePage || hubPage ? await withProfileCard(asset.body, hubPage ? "/u/naser" : path, env) : asset.body;
+      if (hubPage) {
+        const origin = env.SITE_ORIGIN || "https://www.naser.trade";
+        body = body.replace('<meta name="robots" content="noindex">', '<meta name="robots" content="index, follow">')
+          .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${origin}/">`)
+          .replace(/(<meta property="og:url" content=")[^"]*(">)/, `$1${origin}/$2`);
+        // When the profile card could not be built (no database, hidden profile) there is no canonical tag yet: add it.
+        if (!/rel="canonical"/.test(body)) body = body.replace("</head>", `  <link rel="canonical" href="${origin}/">\n</head>`);
+      }
+      if (cacheable) {
+        const store = cache.put(edgeKey, new Response(body, { headers: { "Content-Type": asset.type, "Cache-Control": `public, max-age=${profilePage || hubPage ? PROFILE_TTL : PAGE_TTL}` } })).catch(() => {});
+        if (ctx?.waitUntil) ctx.waitUntil(store); else await store;
+      }
     }
     return new Response(request.method === "HEAD" ? null : body, { headers: {
       "Content-Type": asset.type,

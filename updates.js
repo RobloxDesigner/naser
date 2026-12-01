@@ -11,11 +11,18 @@
   // The fixed footer is on every announcement, so it is shown once under the list instead of on each one.
   const FOOTER = /\n*Visit https:\/\/naser\.trade\n© 2026 NASER® \| Independent Digital Development\s*$/;
   const when = (ms) => new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-  const linkify = (textBody) => textBody.split(/(https:\/\/naser\.trade[^\s]*)/).map((part) => {
-    if (!part.startsWith("https://naser.trade")) return document.createTextNode(part);
+  // Only real naser.trade links become clickable. Look-alikes such as https://naser.trade.example.com or
+  // https://naser.trade@example.com stay plain text (same rule as bios on member pages).
+  const SITE_LINK = /(https:\/\/naser\.trade(?![\w@-]|\.\w)(?:\/[^\s]*)?)/;
+  const linkify = (textBody) => textBody.split(SITE_LINK).flatMap((part, i) => {
+    if (i % 2 === 0) return part ? [document.createTextNode(part)] : [];
+    const url = part.replace(/[.,;:!?)\]]+$/, "");
+    let href = "";
+    try { const u = new URL(url); if (u.origin === "https://naser.trade") href = u.href; } catch { /* plain text */ }
+    if (!href) return [document.createTextNode(part)];
     const a = document.createElement("a");
-    a.className = "text-link"; a.href = part; a.textContent = part;
-    return a;
+    a.className = "text-link"; a.href = href; a.textContent = url;
+    return url.length < part.length ? [a, document.createTextNode(part.slice(url.length))] : [a];
   });
   fetch("/api/announcements").then((r) => (r.ok ? r.json() : null)).then((data) => {
     const items = Array.isArray(data?.announcements) ? data.announcements : [];

@@ -203,12 +203,15 @@ ok(!/mailto:/i.test(html), 'no email links');
 
 // Profile link previews (Discord/X unfurls)
 {
+  sqlite.exec("DELETE FROM profiles WHERE handle = 'naser'; UPDATE profiles SET uid = 9999 WHERE uid = 1"); // a fresh database: no owner page yet, UID 1 free
   await put(owner, { handle: 'naser', displayName: 'Naser', bio: 'Builder & trader' });
+  ok(sqlite.prepare("SELECT uid FROM profiles WHERE handle = 'naser'").get()?.uid === 1, '@naser gets UID 1 when the owner creates the page and UID 1 is free');
   const page = await (await call('/u/naser')).text();
   ok(/<meta property="og:title" content="Naser \(@naser\) · UID \d+">/.test(page), 'profile link unfurls with name, handle and UID');
   ok(/og:description" content="Builder &amp; trader/.test(page), 'profile unfurl uses the bio (escaped)');
   ok(/<link rel="canonical" href="https:\/\/naser.trade\/u\/naser">/.test(page), 'profile unfurl has canonical URL');
   sqlite.exec(`UPDATE profiles SET display_name = '"><script>alert(1)</script>', bio = '<img src=x onerror=alert(1)>' WHERE handle = 'naser'`);
+  store.clear(); // direct database edits show up once the 60-second edge copy of the page has expired
   const evil = await (await call('/u/naser')).text();
   ok(!/<script>alert|<img src=x/.test(evil) && /&lt;script&gt;/.test(evil), 'profile unfurl escapes HTML in names and bios');
   ok(!/og:title/.test(await (await call('/u/nobody_here_1')).text()), 'unknown profile gets the generic card');
