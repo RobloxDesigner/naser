@@ -43,10 +43,10 @@ for (const path of ['/', '/guide', '/u/naser']) {
 }
 
 // Links on the main pages go through the profile page.
-const home = await (await call('/')).text();
+const home = await (await call('/home')).text();
 const guide = await (await call('/guide')).text();
 ok(!/href="https:\/\/(discord\.gg|t\.me\/(naserhim|memecoingc)|x\.com\/devnaserhim|www\.tiktok\.com|www\.instagram\.com|www\.facebook\.com)/.test(home + guide), 'no direct social links left on the home page or guide');
-ok((home.match(/verified-account/g) || []).length >= 10, 'every official channel carries the Verified account badge');
+ok(!/verified-account/.test(home), 'no Verified account badge is shown until each channel is confirmed');
 ok(!home.includes('Owner, NASER HQ'), 'the bio card no longer calls Meelad the owner');
 
 // security.txt
