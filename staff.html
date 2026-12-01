@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Join the NASER HQ staff</title>
+<meta name="description" content="Apply for NASER HQ staff with your Discord account.">
+<style>
+:root{color-scheme:dark;--bg:#0b0b14;--card:#15152a;--line:#2a2a48;--fg:#f2f2fa;--mut:#9a9ab8;--acc:#7c5cff;--ok:#2ecc71;--bad:#e74c3c;--warn:#f5a623}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:32px 18px 80px}
+a{color:#b4a2ff}h1{margin:0 0 4px;font-size:30px}h2{margin:0 0 12px;font-size:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:18px 0}
+.mut{color:var(--mut)}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+button,.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+button.ok{background:#1f9d55}button.bad{background:#c0392b}button.ghost{background:transparent;border:1px solid var(--line)}button:disabled{opacity:.5;cursor:not-allowed}
+label{display:block;margin:14px 0 6px;font-weight:600}input,select,textarea{width:100%;background:#0e0e1f;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+textarea{min-height:100px;resize:vertical}.check{display:flex;gap:10px;align-items:flex-start;margin-top:16px}.check input{width:auto;margin-top:5px}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+.pending{background:#3a2e10;color:var(--warn)}.accepted{background:#10331f;color:var(--ok)}.denied{background:#3a1512;color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.stat{background:#0e0e1f;border:1px solid var(--line);border-radius:12px;padding:14px}.stat b{display:block;font-size:28px}
+.app{border-top:1px solid var(--line);padding:14px 0}.app:first-child{border-top:0}.app p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#msg{min-height:22px;margin-top:12px}.err{color:var(--bad)}.good{color:var(--ok)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <p><a href="/">&larr; NASER HQ</a></p>
+  <h1>Join the NASER HQ staff</h1>
+  <p class="mut">Apply with your Discord account. Staff must be 18 or older. Right now there are <b id="staffCount">0</b> staff. Naser (Meelad) reviews every application.</p>
+
+  <section class="card" id="auth"><p class="mut">Loading…</p></section>
+
+  <section class="card" id="mine" hidden>
+    <h2>Your application</h2>
+    <p>Status: <span class="pill" id="mineStatus"></span></p>
+    <p class="mut" id="mineInfo"></p>
+  </section>
+
+  <section class="card" id="formCard" hidden>
+    <h2>Apply</h2>
+    <form id="form" autocomplete="off">
+      <label for="role">Role</label><select id="role" required></select>
+      <label for="timezone">Timezone</label><input id="timezone" maxlength="40" placeholder="e.g. US Eastern">
+      <label for="hours">Hours you can help per week</label><input id="hours" maxlength="40" placeholder="e.g. 10">
+      <label for="experience">Experience (moderating, building, content, anything relevant)</label><textarea id="experience" maxlength="800"></textarea>
+      <label for="why">Why do you want to join NASER HQ?</label><textarea id="why" maxlength="1000" required></textarea>
+      <div class="check"><input type="checkbox" id="age18"><label for="age18" style="margin:0;font-weight:400">I confirm I am 18 years old or older.</label></div>
+      <p class="mut">Never send passwords, seed phrases or private keys. NASER HQ staff never ask for them.</p>
+      <button id="submit" type="submit">Submit application</button>
+    </form>
+  </section>
+
+  <section class="card" id="review" hidden>
+    <h2>Staff review</h2>
+    <div class="stats">
+      <div class="stat"><b id="cPending">0</b><span class="mut">Pending</span></div>
+      <div class="stat"><b id="cAccepted">0</b><span class="mut">Accepted</span></div>
+      <div class="stat"><b id="cDenied">0</b><span class="mut">Denied</span></div>
+    </div>
+    <p class="mut" id="reviewNote"></p>
+    <div id="apps"></div>
+  </section>
+
+  <p id="msg" role="status"></p>
+  <p class="mut">Business or government inquiries: join the <a href="https://discord.gg/55CTFUYt2">NASER HQ Discord</a> and open a ticket.</p>
+</main>
+<script src="staff.js" defer></script>
+</body>
+</html>

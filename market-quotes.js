@@ -15,8 +15,8 @@ async function fetchMarketQuotes() {
       return Array.isArray(data) ? data : Array.isArray(data?.pairs) ? data.pairs : [];
     } catch { return []; }
   }));
-  const names = ["Christmasx", "Solana", "Jupiter", "Bonk", "dogwifhat"];
-  const symbols = ["CHRISTMASX", "SOL", "JUP", "BONK", "WIF"];
+  const names = ["Christmax", "Solana", "Jupiter", "Bonk", "dogwifhat"];
+  const symbols = ["CHRISTMAX", "SOL", "JUP", "BONK", "WIF"];
   const markets = results.map((pairs, index) => {
     const solana = pairs.filter((pair) => pair?.chainId === "solana" && Number.isFinite(Number(pair.priceUsd)) && Number(pair.priceUsd) > 0 && (index === 0 ? pair.baseToken?.address === christmasMint : pair.baseToken?.symbol?.toUpperCase() === symbols[index]));
     const pair = solana.sort((a, b) => Number(b.liquidity?.usd || 0) - Number(a.liquidity?.usd || 0))[0];

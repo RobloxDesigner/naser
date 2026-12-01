@@ -1,0 +1,16 @@
+{
+  "_help": "Edit this file, then run deploy-live.ps1. Set formed to true on the day the Virginia SCC issues the certificate of organization. Set reviewed to true once the legal pages have been checked by the owner and an attorney (this removes the 'under review' notice).",
+  "formed": false,
+  "reviewed": false,
+  "entityName": "Naser Services LLC",
+  "brand": "NASER™",
+  "legalOwner": "Gulwais Fazlee",
+  "publicName": "Meelad Naser",
+  "partnerName": "Powercab",
+  "partnerUrl": "https://powercabtaxi.com",
+  "supportEmail": "rosexdev1@gmail.com",
+  "legalEmail": "devnaser61@gmail.com",
+  "updated": "December 1, 2026",
+  "responseDays": 45,
+  "refundOption": "A"
+}

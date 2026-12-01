@@ -1,11 +1,22 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { footer as legalFooter, renderLegalPage, LEGAL_PATHS } from "./legal-content.mjs";
 
 const root = new URL("./", import.meta.url);
 const read = (name, encoding) => readFile(new URL(name, root), encoding);
 const write = (name, contents) => writeFile(new URL(name, root), contents);
 // Contact is Discord only, so no email address is needed to build. Just run: node build.mjs
 const profitsHtml = await readFile(new URL("profits.html", root), "utf8");
-const [html, css, rawScript, image, rawWorker, profileHtml, profileScript, guideHtml, updatesScript] = await Promise.all([
+// legal.config.json drives the footer and the legal pages (owner today, the LLC once "formed" is true).
+const legal = JSON.parse(await readFile(new URL("legal.config.json", root), "utf8"));
+const swapFooter = (page, home) => {
+  const has = /<footer class="wrap footer">/.test(page);
+  // Pages without a footer (the member page shell) get one just before </body>.
+  const next = has ? page.replace(/<footer class="wrap footer">[\s\S]*?<\/footer>/, () => legalFooter(legal, { home }))
+    : page.replace("</body>", () => legalFooter(legal, { home }) + "\n</body>");
+  if (next === page) { console.error("Could not place the footer on a page."); process.exit(1); }
+  return next;
+};
+const [rawHtml, css, rawScript, image, rawWorker, rawProfileHtml, profileScript, rawGuideHtml, updatesScript] = await Promise.all([
   read("index.html", "utf8"), read("styles.css", "utf8"), read("site.js", "utf8"),
   read("hero.jpg"), read("worker.mjs", "utf8"), read("profile.html", "utf8"), read("profile.js", "utf8"), read("guide.html", "utf8"),
   read("updates.js", "utf8")
@@ -14,13 +25,24 @@ const [html, css, rawScript, image, rawWorker, profileHtml, profileScript, guide
 const xProof = await read("naser-x-proof.png");
 const mediaKit = await read("media-kit.pdf");
 const marketQuotes = await read("market-quotes.js", "utf8");
+const botCommands = await read("bot-commands.js", "utf8");
+const staffHtml = await read("staff.html", "utf8");
+const staffScript = await read("staff.js", "utf8");
+const html = swapFooter(rawHtml, true), profileHtml = swapFooter(rawProfileHtml, false), guideHtml = swapFooter(rawGuideHtml, false);
 const withQuotes = (source) => source.replace("/* MARKET_QUOTE_SOURCE */", () => marketQuotes);
 const script = withQuotes(rawScript);
-const worker = withQuotes(rawWorker);
+const worker = withQuotes(rawWorker).replace("/* BOT_COMMANDS_SOURCE */", () => botCommands);
 if (/mailto:|__CONTACT_EMAIL__/.test(html + script + profileHtml + profileScript + guideHtml + updatesScript)) {
   console.error("Found an email link. Contact is Discord only: remove it before building.");
   process.exit(1);
 }
+
+// COBE globe (MIT, https://github.com/shuding/cobe, vendored in vendor/cobe.js). The package is an ES module, so its default
+// export becomes a local `createGlobe` and the module is put in front of globe.js: one plain same-origin script like the others.
+const cobeSource = await read("vendor/cobe.js", "utf8");
+const cobeLocal = cobeSource.replace(/export\s*\{\s*(\w+)\s+as\s+default\s*\}\s*;?\s*$/, "const createGlobe = $1;");
+if (cobeLocal === cobeSource) { console.error("vendor/cobe.js should end with `export{X as default}`. Update build.mjs for the new COBE format."); process.exit(1); }
+const globeScript = `(() => {\n${cobeLocal}\n${await read("globe.js", "utf8")}\n})();\n`;
 
 // Cache-busting: each page links its CSS/JS with a short content hash (?v=…), so after a publish
 // browsers fetch the new files at once instead of mixing new pages with a cached old stylesheet.
@@ -30,28 +52,38 @@ const versioned = (page) => page
   .replace(/(href=")(\/?)styles\.css"/g, `$1/styles.css?v=${stamp(css)}"`)
   .replace(/(src=")(\/?)site\.js"/g, `$1/site.js?v=${stamp(script)}"`)
   .replace(/(src=")(\/?)profile\.js"/g, `$1/profile.js?v=${stamp(profileScript)}"`)
-  .replace(/(src=")(\/?)updates\.js"/g, `$1/updates.js?v=${stamp(updatesScript)}"`);
+  .replace(/(src=")(\/?)updates\.js"/g, `$1/updates.js?v=${stamp(updatesScript)}"`)
+  .replace(/(src=")(\/?)globe\.js"/g, `$1/globe.js?v=${stamp(globeScript)}"`);
 
 await mkdir(new URL("dist/server/", root), { recursive: true });
-await write("dist/server/index.js", worker.replace(
+// A short id of this build, so a page cached at the edge by an older deploy is never served after a new one.
+const buildId = stamp(html + guideHtml + profileHtml + script + worker + JSON.stringify(legal));
+const legalEntries = LEGAL_PATHS.map((p) => `  "${p}": { type: "text/html; charset=utf-8", body: ${JSON.stringify(renderLegalPage(p, legal))} },`).join("\n");
+// RFC 9116 contact file (Cloudflare's security scan asks for one). The Expires date must be refreshed once a year.
+const securityTxt = `Contact: mailto:${legal.supportEmail}\nContact: https://www.naser.trade/u/naser\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: en\nCanonical: https://www.naser.trade/.well-known/security.txt\n`;
+await write("dist/server/index.js", worker.replace('const BUILD_ID = "dev";', () => `const BUILD_ID = "${buildId}";`).replace(
   'import pages from "./assets.mjs";',
   () => `const pages = {
+${legalEntries}
+  "/.well-known/security.txt": { type: "text/plain; charset=utf-8", body: ${JSON.stringify(securityTxt)} },
+  "/security.txt": { type: "text/plain; charset=utf-8", body: ${JSON.stringify(securityTxt)} },
   "/": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(html))} },
   "/profile.html": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(profileHtml))} },
   "/profits": { type: "text/html; charset=utf-8", body: ${JSON.stringify(profitsHtml)} },
-  "/guide": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(guideHtml))} }
+  "/guide": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(guideHtml))} },
+  "/staff": { type: "text/html; charset=utf-8", body: ${JSON.stringify(staffHtml)} }
 };`
 ));
 
 // Static files are served by Workers Assets (binding ASSETS, directory dist/public): Cloudflare answers them
 // from its edge without running the Worker. Only the HTML pages (CSP headers, profile cards) and /api stay in code.
 const ROBOTS = "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /profits\nSitemap: https://www.naser.trade/sitemap.xml\n";
-const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/guide</loc></url></urlset>';
+const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/u/naser</loc></url>' + LEGAL_PATHS.map((p) => `<url><loc>https://www.naser.trade${p}</loc></url>`).join("") + '</urlset>';
 await mkdir(new URL("dist/public/", root), { recursive: true });
 const asset = (name, contents) => writeFile(new URL(`dist/public/${name}`, root), contents);
 await Promise.all([
-  asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript),
-  asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image),
+  asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript), asset("globe.js", globeScript),
+  asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image), asset("staff.js", staffScript),
   // CSS and JS are linked with a content hash (?v=…), so a long immutable cache is safe; images get a day.
   asset("_headers", [
     "/*", "  X-Content-Type-Options: nosniff",
@@ -59,6 +91,7 @@ await Promise.all([
     "/site.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/profile.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/updates.js", "  Cache-Control: public, max-age=31536000, immutable",
+    "/globe.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/hero.jpg", "  Cache-Control: public, max-age=86400",
     "/naser-x-proof.png", "  Cache-Control: public, max-age=86400",
     "/media-kit.pdf", "  Cache-Control: public, max-age=3600",
@@ -70,5 +103,6 @@ await Promise.all([
 const preview = html
   .replace('<link rel="stylesheet" href="styles.css">', () => `<style>\n${css.replace('url("hero.jpg")', `url("data:image/jpeg;base64,${image.toString("base64")}")`)}\n</style>`)
   .replace('<script src="site.js" defer></script>', "")
-  .replace("</body>", () => `<script>\n${script}\n</script>\n</body>`);
+  .replace('<script src="globe.js" defer></script>', "")
+  .replace("</body>", () => `<script>\n${script}\n</script>\n<script>\n${globeScript}\n</script>\n</body>`);
 await write("preview.html", preview);

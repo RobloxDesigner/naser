@@ -198,7 +198,7 @@ else memberStatus.textContent = "Memberships work on the live site.";
 const compactUsd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
 const preciseUsd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumSignificantDigits: 6 });
 let markets = [];
-let selectedMarket = "christmasx";
+let selectedMarket = "christmax";
 const samples = new Map();
 
 function priceText(value) {
@@ -332,8 +332,10 @@ async function refreshMarkets() {
 }
 
 get("copy-mint").addEventListener("click", async (event) => {
-  try { await navigator.clipboard.writeText(event.currentTarget.dataset.mint); event.currentTarget.textContent = "Copied"; setTimeout(renderSelected, 1200); }
-  catch { event.currentTarget.textContent = "Copy unavailable"; }
+  // event.currentTarget is null once the handler has awaited, so keep the button in a variable first.
+  const button = event.currentTarget;
+  try { await navigator.clipboard.writeText(button.dataset.mint); button.textContent = "Copied"; setTimeout(renderSelected, 1200); }
+  catch { button.textContent = "Copy unavailable"; }
 });
 get("share-market").addEventListener("click", async () => {
   const market = markets.find((item) => item.id === selectedMarket);
@@ -446,11 +448,11 @@ function renderBoard(active) {
   if (rows.length < 3) list.append(el("li", "board-open", "Spots open. Join the Discord and start playing."));
 }
 
-// Discord uses slash commands (/help); Root (DriftHub) uses ! commands (!help).
+// Discord uses slash commands (/help); Root (Naser Services) uses ! commands (!help).
 let cmdPrefix = "/";
 const CMD_HOW = {
   "/": "On Discord, type <code>/</code> in any NASER HQ channel and pick a command from the menu.",
-  "!": "On Root (DriftHub), type the command with <code>!</code> in front, like <code>!help</code>, and send it."
+  "!": "On Root (Naser Services), type the command with <code>!</code> in front, like <code>!help</code>, and send it."
 };
 for (const chip of document.querySelectorAll(".cmd-platforms [data-prefix]")) {
   chip.addEventListener("click", () => {
@@ -1182,14 +1184,39 @@ window.naserLoadProfile = loadProfile;
   if (!(location.protocol === "http:" || location.protocol === "https:")) return;
   const box = get("announce");
   fetch("/api/announcement").then((r) => (r.ok ? r.json() : null)).then((data) => {
-    const note = data?.announcement?.body;
+    const note = String(data?.announcement?.body ?? "").trim();
     if (!note || !box) return;
-    const nodes = [];
-    for (const part of note.split(/(https:\/\/naser\.trade)/)) {
-      if (part === "https://naser.trade") { const a = document.createElement("a"); a.href = part; a.textContent = part; nodes.push(a); }
-      else nodes.push(document.createTextNode(part));
+    let key = 0;
+    for (let i = 0; i < note.length; i++) key = (key * 31 + note.charCodeAt(i)) | 0;
+    const seenKey = "naser-announce-" + key;
+    try { if (localStorage.getItem(seenKey)) return; } catch {}
+    const lines = note.split(/\n/);
+    const headline = (lines.shift() || "").trim();
+    const rest = lines.join("\n").trim();
+    const linkify = (text) => {
+      const out = [];
+      for (const part of text.split(/(https:\/\/naser\.trade)/)) {
+        if (part === "https://naser.trade") { const a = document.createElement("a"); a.href = part; a.textContent = part; out.push(a); }
+        else out.push(document.createTextNode(part));
+      }
+      return out;
+    };
+    const bar = document.createElement("div"); bar.className = "announce-bar";
+    const title = document.createElement("span"); title.className = "announce-title"; title.textContent = headline;
+    bar.append(title);
+    const body = document.createElement("div"); body.className = "announce-body"; body.hidden = true; body.id = "announce-body";
+    body.replaceChildren(...linkify(rest));
+    if (rest) {
+      const more = document.createElement("button"); more.type = "button"; more.className = "announce-more";
+      more.textContent = "Read more"; more.setAttribute("aria-expanded", "false"); more.setAttribute("aria-controls", "announce-body");
+      more.addEventListener("click", () => { const open = body.hidden; body.hidden = !open; more.textContent = open ? "Show less" : "Read more"; more.setAttribute("aria-expanded", String(open)); });
+      bar.append(more);
     }
-    box.replaceChildren(...nodes);
+    const close = document.createElement("button"); close.type = "button"; close.className = "announce-close";
+    close.setAttribute("aria-label", "Dismiss announcement"); close.textContent = "✕";
+    close.addEventListener("click", () => { box.hidden = true; try { localStorage.setItem(seenKey, "1"); } catch {} });
+    bar.append(close);
+    box.replaceChildren(bar, body);
     box.hidden = false;
   }).catch(() => {});
 
@@ -1260,4 +1287,125 @@ This is the beginning of a new chapter for NASER HQ.`;
   };
   tick();
   if (!box.hidden) timer = setInterval(tick, 1000);
+})();
+
+/* v4.3: "Project started N days ago" is computed from its start date, so the note never goes stale. */
+(function projectAge() {
+  for (const el of document.querySelectorAll("[data-since]")) {
+    const days = Math.floor((Date.now() - Date.parse(`${el.dataset.since}T12:00:00Z`)) / 86400000);
+    if (Number.isFinite(days) && days >= 0) el.textContent = days === 0 ? "today" : days === 1 ? "1 day ago" : `${days} days ago`;
+  }
+})();
+
+/* ===== v4.4: guided tour. A "Guide" button walks through the main buttons with an arrow-pointer tooltip; "Start here" cue on first visit ===== */
+(function siteTour() {
+  const primary = document.querySelector(".bio-link.primary");
+  if (!primary) return;
+  const KEY = "naser-tour-v1";
+  const seen = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } };
+  const markSeen = () => { try { localStorage.setItem(KEY, "1"); } catch { /* private mode: the cue just shows again */ } };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const STEPS = [
+    { sel: ".bio-link.primary", title: "Start here: join the Discord", text: "The main community. Announcements, support tickets and your free-trial claim all happen here." },
+    { sel: '.bio-link[href="#trial"]', title: "Free 30-day trial", text: "Open a support ticket in Discord to claim it. Subject to eligibility." },
+    { sel: '.bio-link[href="#claim"]', title: "Claim your own page", text: "One link for all your accounts, at naser.trade/u/you." },
+    { sel: ".bio-socials", title: "Official accounts", text: "Only these are us. If someone else claims to be staff, it is not us." },
+    { sel: '.bio-link[href="#support"]', title: "Need help?", text: "Open a support ticket and the team will reply in Discord." },
+    { sel: 'header nav a[href="#membership"]', title: "Plans", text: "Compare Free, Silver, Gold and Champion." },
+    { sel: 'header nav a[href="/guide"]', title: "The full guide", text: "Every feature, step by step. Type /help on Discord or !help on Root to try the bot." }
+  ];
+  const make = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text) el.textContent = text; return el; };
+
+  const launch = make("button", "tour-launch" + (seen() ? "" : " pulse"), "🧭 Guide");
+  launch.type = "button";
+  launch.setAttribute("aria-label", "Take a quick guided tour of the site");
+  document.body.append(launch);
+
+  let badge = null;
+  if (!seen()) {
+    badge = make("span", "tour-badge");
+    badge.setAttribute("aria-hidden", "true");
+    badge.append(make("span", "", "Start here "), make("span", "tour-badge-arrow", "↓"));
+    primary.append(badge);
+    primary.addEventListener("click", () => { markSeen(); badge?.remove(); launch.classList.remove("pulse"); }, { once: true });
+  }
+
+  let shield, ring, pop, steps = [], index = 0, frame = 0;
+  const place = () => {
+    frame = 0;
+    const step = steps[index];
+    if (!step) return;
+    const r = step.el.getBoundingClientRect();
+    const pad = 6;
+    Object.assign(ring.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+    const vw = innerWidth, vh = innerHeight, pw = pop.offsetWidth, ph = pop.offsetHeight;
+    const below = r.bottom + 18 + ph <= vh || r.top - 18 - ph < 0;
+    const top = Math.max(8, Math.min(vh - ph - 8, below ? r.bottom + 18 : r.top - 18 - ph));
+    const left = Math.max(8, Math.min(vw - pw - 8, r.left + r.width / 2 - pw / 2));
+    pop.style.top = `${top}px`;
+    pop.style.left = `${left}px`;
+    pop.dataset.side = below ? "below" : "above";
+    pop.style.setProperty("--ax", `${Math.max(20, Math.min(pw - 20, r.left + r.width / 2 - left))}px`);
+  };
+  const queue = () => { if (!frame) frame = requestAnimationFrame(place); };
+
+  const show = (i) => {
+    index = Math.max(0, Math.min(steps.length - 1, i));
+    const step = steps[index];
+    pop.querySelector(".tour-count").textContent = `Step ${index + 1} of ${steps.length}`;
+    pop.querySelector(".tour-title").textContent = step.title;
+    pop.querySelector(".tour-text").textContent = step.text;
+    pop.querySelector(".tour-back").disabled = index === 0;
+    pop.querySelector(".tour-next").textContent = index === steps.length - 1 ? "Done" : "Next →";
+    pop.querySelector(".tour-dots").replaceChildren(...steps.map((_, n) => make("span", n === index ? "on" : "")));
+    step.el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+    place();
+    setTimeout(place, 350);
+    pop.querySelector(".tour-next").focus({ preventScroll: true });
+  };
+
+  const close = () => {
+    removeEventListener("resize", queue); removeEventListener("scroll", queue, true); removeEventListener("keydown", onKey, true);
+    shield?.remove(); ring?.remove(); pop?.remove(); shield = ring = pop = null;
+    markSeen(); badge?.remove(); badge = null; launch.classList.remove("pulse");
+    launch.focus({ preventScroll: true });
+  };
+  const onKey = (event) => {
+    if (!pop) return;
+    if (event.key === "Escape") { event.preventDefault(); close(); }
+    else if (event.key === "ArrowRight") { event.preventDefault(); index < steps.length - 1 ? show(index + 1) : close(); }
+    else if (event.key === "ArrowLeft") { event.preventDefault(); show(index - 1); }
+    else if (event.key === "Tab") {
+      const buttons = [...pop.querySelectorAll("button:not([disabled])")];
+      const at = buttons.indexOf(document.activeElement);
+      event.preventDefault();
+      buttons[(at + (event.shiftKey ? buttons.length - 1 : 1)) % buttons.length].focus();
+    }
+  };
+
+  const open = () => {
+    if (pop) return;
+    steps = STEPS.map((s) => ({ ...s, el: document.querySelector(s.sel) })).filter((s) => s.el && s.el.getClientRects().length);
+    if (!steps.length) return;
+    shield = make("div", "tour-shield");
+    ring = make("div", "tour-ring");
+    pop = make("div", "tour-pop");
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-label", "Site guide");
+    const skip = make("button", "tour-skip", "✕"); skip.type = "button"; skip.setAttribute("aria-label", "Close the guide");
+    const back = make("button", "tour-back", "← Back"); back.type = "button";
+    const next = make("button", "tour-next"); next.type = "button";
+    const live = make("div", "tour-body"); live.setAttribute("aria-live", "polite");
+    live.append(make("p", "tour-count"), make("h3", "tour-title"), make("p", "tour-text"));
+    pop.append(skip, live, make("div", "tour-dots"), make("div", "tour-actions"));
+    pop.querySelector(".tour-actions").append(back, next);
+    skip.addEventListener("click", close);
+    back.addEventListener("click", () => show(index - 1));
+    next.addEventListener("click", () => (index < steps.length - 1 ? show(index + 1) : close()));
+    document.body.append(shield, ring, pop);
+    addEventListener("resize", queue); addEventListener("scroll", queue, true); addEventListener("keydown", onKey, true);
+    show(0);
+  };
+  launch.addEventListener("click", open);
+  if (location.hash === "#tour") open();
 })();

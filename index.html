@@ -25,21 +25,24 @@
   <link rel="stylesheet" href="styles.css">
   <script src="site.js" defer></script>
   <script src="updates.js" defer></script>
+  <script src="globe.js" defer></script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.naser.trade/#site","url":"https://www.naser.trade/","name":"NASER HQ","publisher":{"@id":"https://www.naser.trade/#org"}},{"@type":"Organization","@id":"https://www.naser.trade/#org","name":"NASER HQ","url":"https://www.naser.trade/","logo":"https://www.naser.trade/hero.jpg","founder":{"@type":"Person","name":"Meelad Naser","jobTitle":"Publisher and CEO"},"parentOrganization":{"@type":"Organization","name":"Powercab","url":"https://powercabtaxi.com","address":{"@type":"PostalAddress","addressLocality":"Newport News","addressRegion":"VA","addressCountry":"US"}},"sameAs":["https://www.facebook.com/profile.php?id=61584451554254","https://www.instagram.com/dev.naser","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://t.me/naserhim","https://discord.gg/55CTFUYt2","https://github.com/RobloxDesigner/naser"]}]}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <div id="announce" role="region" aria-label="Announcement" hidden style="background:#18221c;border-bottom:1px solid #466051;padding:.7rem 1rem;font-size:.95rem;text-align:center;white-space:pre-line"></div>
+  <div id="announce" class="announce" role="region" aria-label="Announcement" hidden></div>
   <div class="page-bg" aria-hidden="true"></div>
   <dialog id="welcome" class="welcome" aria-labelledby="welcome-title">
     <form method="dialog" class="welcome-inner">
-      <p class="label">New · Version 4</p>
-      <h2 id="welcome-title">Welcome to Naser Services<span> v4.</span></h2>
+      <p class="label">New · Version 4.1</p>
+      <h2 id="welcome-title">Welcome to Naser Services<span> v4.1.</span></h2>
       <p class="welcome-lead"><strong>Your own page, one link for everything.</strong> Put all your socials, game IDs and NASER HQ roles at <span class="mono">naser.trade/u/yourname</span> and share it anywhere: your bio, your Discord, your stream. It's free.</p>
       <ul class="welcome-list">
         <li><strong>Make it yours</strong> <span>with your display name, bio, every social you use, and game IDs, PIDs and UIDs with copy buttons. Every page gets its own UID number.</span></li>
         <li><strong>Show your roles</strong> <span>Owner, Staff, Partner, Booster, Member and more, straight from the NASER HQ Discord.</span></li>
         <li><strong>Level it up</strong> <span>with Silver, Gold or Champion: your Discord avatar, colors, a banner, a view counter, short names and a glowing page. Your Discord role is added automatically.</span></li>
-        <li><strong>New in v4</strong> <span>📣 Updates: every staff announcement, the launch task list and a map of the whole site, all linked to the guide.</span></li>
+        <li><strong>New in v4.1</strong> <span>❤️ Giving back: donate voluntarily with crypto (Solana, SOL) to our Trust Wallet address, shown only on this site.</span></li>
+        <li><strong>In v4</strong> <span>📣 Updates: every staff announcement, the launch task list and a map of the whole site, all linked to the guide.</span></li>
         <li><strong>Plus</strong> <span>live Solana panels, the leaderboard and the PnL card builder.</span></li>
       </ul>
       <p class="muted small welcome-note">To claim a page, join the NASER HQ Discord and get the Member role. Not financial advice. Markets and paid plans are 18+.</p>
@@ -54,8 +57,8 @@
     <div class="wrap header-row">
       <a class="brand" href="#home"><span aria-hidden="true">N</span> Naser Services</a>
       <nav aria-label="Main navigation">
-        <a href="#profile">My page</a><a href="#membership">Upgrades</a><a href="#build">PnL builder</a><a href="#markets">Panels</a><a href="#leaderboard">Leaderboard</a><a href="#commands">Commands</a><a href="#start">🚀 Start</a><a href="#trial">🎁 Free trial</a><a href="/guide">📖 Guide</a><a href="#updates">📣 Updates</a><a href="#brand-deals">&#129309; Brand deals</a><a href="#support">🛟 Support</a><a href="#staff" id="nav-staff" hidden>🛡️ Staff</a>
-        <a class="nav-cta" href="https://discord.gg/55CTFUYt2">Join Discord ↗</a>
+        <a href="#profile">My page</a><a href="#membership">Upgrades</a><a href="/guide">📖 Guide</a><a href="#updates">📣 Updates</a><a href="#brand-deals">&#129309; Brand deals</a><a href="#support">🛟 Support</a><a href="#staff" id="nav-staff" hidden>🛡️ Staff</a>
+        <a class="nav-cta" href="https://www.naser.trade/u/naser">Join Discord ↗</a>
       </nav>
     </div>
   </header>
@@ -67,28 +70,27 @@
           <div class="bio-mark" aria-hidden="true">N</div>
           <h1 class="bio-name">naser<span>.trade</span></h1>
           <p class="bio-handle mono">@devnaserhim · Meelad</p>
-          <ul class="bio-badges" aria-label="Badges"><li><span class="emo" aria-hidden="true">👑</span> Owner, NASER HQ</li><li><span class="emo" aria-hidden="true">💻</span> Developer</li><li><span class="emo" aria-hidden="true">🛡️</span> Cybersecurity</li></ul>
+          <ul class="bio-badges" aria-label="Badges"><li><span class="emo" aria-hidden="true">👑</span> Founder, NASER HQ</li><li><span class="emo" aria-hidden="true">💻</span> Developer</li><li><span class="emo" aria-hidden="true">🛡️</span> Cybersecurity</li></ul>
           <p class="bio-typed" id="bio-typed" data-lines="Independent digital development.|Founder of NASER HQ.|Building in public.|Into computers since I was 10.">Independent digital development.</p>
           <nav class="bio-socials" aria-label="Official accounts">
-            <a href="https://discord.gg/55CTFUYt2" aria-label="Discord" title="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6.5c1.6-.7 3.2-1 5-1s3.4.3 5 1c1.6 2.3 2.4 4.9 2.3 8-1.3 1-2.7 1.7-4.2 2.1l-.9-1.5c.6-.2 1.2-.5 1.7-.8-2.6 1.2-5.2 1.2-7.8 0 .5.3 1.1.6 1.7.8l-.9 1.5C7.4 16.2 6 15.5 4.7 14.5c-.1-3.1.7-5.7 2.3-8Z"/><circle cx="9.4" cy="11.6" r="1.3" class="cut"/><circle cx="14.6" cy="11.6" r="1.3" class="cut"/></svg></a>
-            <a href="https://www.naser.trade/u/naser" aria-label="Telegram" title="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2 19.6 5c.8-.3 1.5.2 1.2 1.4l-2.7 12.8c-.2.9-.8 1.1-1.5.7l-4.1-3-2 1.9c-.2.2-.4.4-.9.4l.3-4.2 7.6-6.9c.3-.3-.1-.5-.5-.2l-9.4 5.9-4-1.3c-.9-.3-.9-.9.2-1.3Z"/></svg></a>
-            <a href="https://www.naser.trade/u/naser" aria-label="X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4.6l4 5.6L17.4 4h2.3l-6 7 6.5 9h-4.6l-4.3-6-5.2 6H3.8l6.4-7.4L4 4Z"/></svg></a>
-            <a href="https://www.naser.trade/u/naser" aria-label="TikTok" title="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h3c.2 2 1.6 3.6 3.5 3.8v3c-1.3 0-2.5-.4-3.5-1v6.4A5.8 5.8 0 1 1 11 9.4v3.1a2.8 2.8 0 1 0 3 2.7V3Z"/></svg></a>
-            <a href="https://www.naser.trade/u/naser" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3H8Zm4 3.2a3.8 3.8 0 1 1 0 7.6 3.8 3.8 0 0 1 0-7.6Zm0 2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM16.9 6a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Z"/></svg></a>
+            <a href="https://www.naser.trade/u/naser" aria-label="Discord" title="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6.5c1.6-.7 3.2-1 5-1s3.4.3 5 1c1.6 2.3 2.4 4.9 2.3 8-1.3 1-2.7 1.7-4.2 2.1l-.9-1.5c.6-.2 1.2-.5 1.7-.8-2.6 1.2-5.2 1.2-7.8 0 .5.3 1.1.6 1.7.8l-.9 1.5C7.4 16.2 6 15.5 4.7 14.5c-.1-3.1.7-5.7 2.3-8Z"/><circle cx="9.4" cy="11.6" r="1.3" class="cut"/><circle cx="14.6" cy="11.6" r="1.3" class="cut"/></svg></a>
+            <a href="https://www.naser.trade/u/naser" aria-label="Telegram" title="Telegram" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2 19.6 5c.8-.3 1.5.2 1.2 1.4l-2.7 12.8c-.2.9-.8 1.1-1.5.7l-4.1-3-2 1.9c-.2.2-.4.4-.9.4l.3-4.2 7.6-6.9c.3-.3-.1-.5-.5-.2l-9.4 5.9-4-1.3c-.9-.3-.9-.9.2-1.3Z"/></svg></a>
+            <a href="https://www.naser.trade/u/naser" aria-label="X" title="X" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4.6l4 5.6L17.4 4h2.3l-6 7 6.5 9h-4.6l-4.3-6-5.2 6H3.8l6.4-7.4L4 4Z"/></svg></a>
+            <a href="https://www.naser.trade/u/naser" aria-label="TikTok" title="TikTok" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h3c.2 2 1.6 3.6 3.5 3.8v3c-1.3 0-2.5-.4-3.5-1v6.4A5.8 5.8 0 1 1 11 9.4v3.1a2.8 2.8 0 1 0 3 2.7V3Z"/></svg></a>
+            <a href="https://www.naser.trade/u/naser" aria-label="Instagram" title="Instagram" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3H8Zm4 3.2a3.8 3.8 0 1 1 0 7.6 3.8 3.8 0 0 1 0-7.6Zm0 2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6ZM16.9 6a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Z"/></svg></a>
+            <a href="https://www.naser.trade/u/naser" aria-label="Facebook" title="Facebook" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8.5V7c0-.7.2-1 1.1-1H17V3h-2.6C11.7 3 10.5 4.600 10.500 6.800V8.500H8V12h2.500v9H14v-9h2.600l.4-3.500H14Z"/></svg></a>
             <a href="https://www.naser.trade/u/naser" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2c.4 1.5.4 4.8.4 4.8s0 3.3-.4 4.8c-.2.8-.9 1.5-1.7 1.7-1.5.4-7.9.4-7.9.4s-6.4 0-7.9-.4c-.8-.2-1.5-.9-1.7-1.7C2 15.3 2 12 2 12s0-3.3.4-4.8c.2-.8.9-1.5 1.7-1.7C5.6 5 12 5 12 5s6.4 0 7.9.5c.8.2 1.5.9 1.7 1.7ZM10 15.2l5.2-3.2L10 8.8v6.4Z"/></svg></a>
             <a href="https://www.naser.trade/u/naser" aria-label="Twitch" title="Twitch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 3.5 6.5V19H8v2.5h2.5L13 19h3.5l4.5-4.5V3H5Zm14 10.5L16.5 16H13l-2.5 2.5V16H7V5h12v8.5ZM15.5 8h-2v4.5h2V8Zm-5 0h-2v4.5h2V8Z"/></svg></a>
           </nav>
           <div class="bio-links">
-            <a class="bio-link primary" href="https://discord.gg/55CTFUYt2"><span><span class="emo" aria-hidden="true">💬</span> Join NASER HQ on Discord</span><span aria-hidden="true">↗</span></a>
+            <a class="bio-link primary" href="https://www.naser.trade/u/naser"><span><span class="emo" aria-hidden="true">💬</span> Join NASER HQ on Discord</span><span aria-hidden="true">↗</span></a>
             <a class="bio-link" href="#trial"><span><span class="emo" aria-hidden="true">🎁</span> Free 30-day membership trial</span><span class="tag">$100 role ↓</span></a>
             <a class="bio-link" href="#claim"><span><span class="emo" aria-hidden="true">🪪</span> Claim your own page</span><span class="mono">naser.trade/u/you ↓</span></a>
-            <a class="bio-link" href="#markets"><span><span class="emo" aria-hidden="true">📈</span> Live Solana panels</span><span aria-hidden="true">↓</span></a>
             <a class="bio-link" href="https://www.naser.trade/u/naser"><span><span class="emo" aria-hidden="true">✈️</span> Telegram</span><span class="mono">t.me/naserhim ↗</span></a>
-            <a class="bio-link" href="https://t.me/memecoingc"><span><span class="emo" aria-hidden="true">📣</span> Telegram channel</span><span class="mono">t.me/memecoingc ↗</span></a>
-            <a class="bio-link boost" href="https://t.me/boost/memecoingc"><span><span class="emo" aria-hidden="true">🚀</span> Boost our Telegram channel</span><span class="tag">Boost ↗</span></a>
             <a class="bio-link" href="#support"><span><span class="emo" aria-hidden="true">🛟</span> Need help? Open a support ticket</span><span aria-hidden="true">↓</span></a>
           </div>
-          <p class="muted small bio-foot">Channels: <a class="text-link" href="https://discord.gg/55CTFUYt2">Discord</a> · <a class="text-link" href="https://www.naser.trade/u/naser" rel="noopener">Root (DriftHub)</a> · <a class="text-link" href="https://www.naser.trade/u/naser">Telegram</a> · <a class="text-link" href="https://t.me/memecoingc">Telegram channel ↗</a></p>
+          <p class="muted small bio-foot">Channels: <a class="text-link" href="https://www.naser.trade/u/naser">Discord</a> · <span>Root: Naser Services</span> · <a class="text-link" href="https://www.naser.trade/u/naser">Telegram</a> · <a class="text-link" href="https://www.naser.trade/u/naser">Telegram channel ↗</a> · <a class="text-link" href="https://t.me/boost/memecoingc">Boost ↗</a></p>
+          <p class="muted small bio-soon">Soon you will be able to use the Root and Discord bot from your browser at <a class="text-link" href="https://www.naser.trade">www.naser.trade</a>, the home for public info about this project. Project started <span data-since="2026-11-28">3 days ago</span>.</p>
           <figure class="x-proof"><img src="/naser-x-proof.png" width="1200" height="630" loading="lazy" alt="Naser, verified on X: 39.5K impressions in the last 7 days, 70 likes, 46 reposts, 38 replies"><figcaption class="muted small">Screenshot of my own X Analytics, Dec 1, 2026 (self-reported). Past results are not a promise of future results.</figcaption></figure>
         </article>
       </section>
@@ -97,7 +99,7 @@
         <h2>Get going in <span class="accent">4 steps.</span> 🚀</h2>
         <p class="muted">Takes about two minutes. Everything runs through your Discord account, so there are no passwords to make.</p>
         <ol class="start-steps">
-          <li class="start-step"><span class="start-emoji" aria-hidden="true">💬</span><div><h3>Join NASER HQ</h3><p class="muted small">Open the Discord invite and join the server.</p><a class="text-link" href="https://discord.gg/55CTFUYt2">Join Discord ↗</a></div></li>
+          <li class="start-step"><span class="start-emoji" aria-hidden="true">💬</span><div><h3>Join NASER HQ</h3><p class="muted small">Open the Discord invite and join the server.</p><a class="text-link" href="https://www.naser.trade/u/naser">Join Discord ↗</a></div></li>
           <li class="start-step"><span class="start-emoji" aria-hidden="true">✅</span><div><h3>Verify</h3><p class="muted small">Follow the verify channel to get the <strong>Member</strong> role. It unlocks your page.</p></div></li>
           <li class="start-step"><span class="start-emoji" aria-hidden="true">🔐</span><div><h3>Sign in &amp; claim</h3><p class="muted small">Sign in with Discord here and claim <span class="mono">naser.trade/u/you</span>.</p><a class="text-link" href="#claim">Claim my page ↓</a></div></li>
           <li class="start-step"><span class="start-emoji" aria-hidden="true">⌨️</span><div><h3>Try a command</h3><p class="muted small">Type <code>/help</code> on Discord or <code>!help</code> on Root to see what the bot can do.</p><a class="text-link" href="#commands">See all commands ↓</a></div></li>
@@ -109,15 +111,15 @@
         <h2>$100 role. <span class="accent">Free for 30 days.</span></h2>
         <p>Get access to our $100 Discord membership role free for 30 days. No payment required during the trial.</p>
         <div class="cards trial-cards">
-          <article class="panel"><p class="label">Step 1</p><h3>Join our Discord.</h3><a class="text-link" href="https://discord.gg/55CTFUYt2">discord.gg/55CTFUYt2 ↗</a></article>
+          <article class="panel"><p class="label">Step 1</p><h3>Join our Discord.</h3><a class="text-link" href="https://www.naser.trade/u/naser">discord.gg/55CTFUYt2 ↗</a></article>
           <article class="panel"><p class="label">Step 2</p><h3>Join our Telegram.</h3><a class="text-link" href="https://www.naser.trade/u/naser">t.me/naserhim ↗</a></article>
           <article class="panel"><p class="label">Step 3</p><h3>Open a Discord ticket.</h3><p class="muted small">Create a ticket to claim your trial. Staff add the role.</p></article>
         </div>
         <div class="actions trial-actions">
-          <a class="button primary" href="https://discord.gg/55CTFUYt2">Claim on Discord ↗</a>
+          <a class="button primary" href="https://www.naser.trade/u/naser">Claim on Discord ↗</a>
           <a class="button" href="https://www.naser.trade/u/naser">Join Telegram ↗</a>
         </div>
-        <p class="muted small">The trial is a NASER HQ Discord role claimed through a ticket, not through Stripe, so no card is needed. One trial per person. Membership terms apply: see <a class="text-link" href="#disclosures">terms and disclosures</a>.</p>
+        <p class="muted small">The trial is a NASER HQ Discord role claimed through a ticket, not through Stripe, so no card is needed. One trial per person. Membership terms apply: see <a class="text-link" href="/disclosures">terms and disclosures</a>.</p>
       </section>
       <section id="claim" class="claim" aria-labelledby="claim-heading">
         <p class="label"><span class="led"></span> Free for NASER HQ members</p>
@@ -244,7 +246,7 @@
           <!-- Panel: live markets -->
           <section id="markets" class="card market-card" aria-labelledby="market-heading">
             <header class="card-head">
-              <div><p class="label" id="selected-chain">Solana</p><h2 id="market-heading"><span id="selected-name">Christmasx</span></h2>
+              <div><p class="label" id="selected-chain">Solana</p><h2 id="market-heading"><span id="selected-name">Christmax</span></h2>
                 <button id="copy-mint" class="mint-button" type="button" data-mint="D7MyAD7k3AqJpg4uxjUcmL51EDHrEsJxkjUynsxcpump" title="Copy contract address">D7MyAD…xcpump</button></div>
               <div class="token-price"><strong id="selected-price">—</strong><span id="selected-change">—</span></div>
             </header>
@@ -333,9 +335,9 @@
         <p class="label centered">Connect with NASER HQ</p>
         <div class="actions centered">
           <a class="button" href="#x">𝕏 <span>Follow on X</span></a>
-          <a class="button primary" href="https://discord.gg/55CTFUYt2">Join Discord ↗</a>
+          <a class="button primary" href="https://www.naser.trade/u/naser">Join Discord ↗</a>
         </div>
-        <p class="muted small centered side-option">Prefer Root? NASER HQ is also on <a class="text-link" href="https://www.naser.trade/u/naser" rel="noopener">Root as DriftHub ↗</a></p>
+        <p class="muted small centered side-option">Prefer Root? We're also on Root as Naser Services. Ask for an invite in the Discord.</p>
         <nav class="platform-nav" aria-label="Social platform pages">
           <a href="#tiktok">TikTok</a><a href="#instagram">Instagram</a><a href="#x">X</a>
         </nav>
@@ -344,7 +346,7 @@
         <p class="label">Projects</p>
         <h2>What I'm building.</h2>
         <div class="cards">
-          <article class="panel"><h3>DriftHub</h3><p class="muted">A community for developers and creators, with a bot and tools for running the server.</p><a class="text-link" href="https://www.naser.trade/u/naser" rel="noopener">Visit DriftHub ↗</a></article>
+          <article class="panel"><h3>Naser Services</h3><p class="muted">A community for developers and creators on Discord and Root, with a bot and tools for running the server.</p><a class="text-link" href="https://www.naser.trade/u/naser" rel="noopener">Join the Discord ↗</a></article>
           <article class="panel"><h3>Victor 3.0</h3><p class="muted">A request center with private tracking and an admin dashboard for replies.</p><a class="text-link" href="https://victor-3-0.vercel.app/" rel="noopener">Open Victor 3.0 ↗</a></article>
           <article class="panel"><h3>Trading journal</h3><p class="muted">Following Solana markets and keeping track of what I learn along the way.</p><a class="text-link" href="#research">See the theses ↓</a></article>
         </div>
@@ -354,7 +356,7 @@
         <p><a class="text-link" href="https://solscan.io/token/D7MyAD7k3AqJpg4uxjUcmL51EDHrEsJxkjUynsxcpump" target="_blank" rel="noopener noreferrer">View Christmax on Solscan ↗</a> · <a class="text-link" href="https://jup.ag/tokens/D7MyAD7k3AqJpg4uxjUcmL51EDHrEsJxkjUynsxcpump" target="_blank" rel="noopener noreferrer">View Christmax market on Jupiter ↗</a></p>
         <h2>Coin theses.</h2>
         <p class="muted">What I'm watching and why. This is my personal trading journal.</p>
-        <p class="notice" role="note"><strong>Not financial advice.</strong> Entries are personal opinions for information and entertainment only. They are not a recommendation, offer, or solicitation to buy or sell any crypto asset. Crypto assets, especially new tokens, are highly volatile and you can lose all the money you put in. Past results do not predict future results. Do your own research and never risk money you cannot afford to lose. <a class="text-link" href="#disclosures">Full disclosures</a></p>
+        <p class="notice" role="note"><strong>Not financial advice.</strong> Entries are personal opinions for information and entertainment only. They are not a recommendation, offer, or solicitation to buy or sell any crypto asset. Crypto assets, especially new tokens, are highly volatile and you can lose all the money you put in. Past results do not predict future results. Do your own research and never risk money you cannot afford to lose. <a class="text-link" href="/disclosures">Full disclosures</a></p>
         <div class="panel">
           <p id="thesis-status">No theses have been published here yet.</p>
           <label class="field" id="thesis-chooser" hidden>Choose a thesis <select id="thesis-select"></select></label>
@@ -373,7 +375,7 @@
           <h3 class="depth">Premium Ad <span class="price">$8.99<span> / month</span></span></h3>
           <p>Submit your business or creator promotion for review. Approved placements appear with a Sponsored label.</p>
           <div class="actions">
-            <a class="button primary" href="https://discord.gg/55CTFUYt2">Open a Discord ticket ↗</a>
+            <a class="button primary" href="https://www.naser.trade/u/naser">Open a Discord ticket ↗</a>
           </div>
           <p class="muted small">Join NASER HQ and create a ticket in #Report. Paid checkout is pending.</p>
         </article>
@@ -409,7 +411,7 @@
           </article>
         </div>
         <p class="notice">Businesses and creators: <strong>Pro interviews ($100 / year)</strong> and <strong>Premium Ad ($8.99 / month)</strong> are arranged by Discord ticket, see <a class="text-link" href="#content">Sponsored</a>. Not sure which plan? <a class="text-link" href="/guide#plans">Compare every plan in the guide</a>.</p>
-        <p class="muted small">Memberships are for people 18 or older. Payments are handled by Stripe. Prices are in USD plus any tax shown at checkout. See <a class="text-link" href="#disclosures">terms and disclosures</a>.</p>
+        <p class="muted small">Memberships are for people 18 or older. Payments are handled by Stripe. Prices are in USD plus any tax shown at checkout. See <a class="text-link" href="/disclosures">terms and disclosures</a>.</p>
       </section>
       <section id="profile" class="section">
         <p class="label">NASER HQ profiles</p>
@@ -424,7 +426,7 @@
         <p id="profile-status" class="muted" role="status">Checking sign-in…</p>
         <div class="actions" id="profile-actions">
           <a class="button primary" id="profile-login" href="/auth/discord" hidden>Sign in with Discord ↗</a>
-          <a class="button primary" id="profile-join" href="https://discord.gg/55CTFUYt2" hidden>Join NASER HQ ↗</a>
+          <a class="button primary" id="profile-join" href="https://www.naser.trade/u/naser" hidden>Join NASER HQ ↗</a>
           <button class="button" type="button" id="profile-recheck" hidden>I have the Member role, check again</button>
         </div>
         <div id="wall-section" hidden>
@@ -496,13 +498,14 @@
         <p class="label">About Meelad</p>
         <h2>Building in public.</h2>
         <p class="muted">I share software experiments, Roblox builds, and practical lessons from creating in public.</p>
+        <figure id="globe-wrap" class="globe" aria-hidden="true"><canvas id="globe"></canvas></figure>
         <dl class="metrics">
           <div><dt>Unique visitors, last 30 days</dt><dd>256 <small>Cloudflare, Dec 1, 2026</small></dd></div>
           <div><dt>TikTok account likes</dt><dd>42,894 <small>Nov 27, 2026 snapshot</small></dd></div>
         </dl>
         <details><summary>More official accounts</summary><div class="actions links">
           <a href="https://www.naser.trade/u/naser">Twitch ↗</a><a href="https://www.naser.trade/u/naser">guns.lol ↗</a><a href="https://www.naser.trade/u/naser">Threads ↗</a><a href="https://www.naser.trade/u/naser">YouTube ↗</a>
-          <a href="https://www.naser.trade/u/naser">Telegram ↗</a><a href="https://t.me/memecoingc">Telegram channel ↗</a><a href="https://t.me/boost/memecoingc">Boost the channel ↗</a><a href="https://www.naser.trade/u/naser">Axiom ↗</a>
+          <a href="https://www.naser.trade/u/naser" rel="noopener">Telegram ↗</a><a href="https://www.naser.trade/u/naser">Telegram channel ↗</a><a href="https://t.me/boost/memecoingc">Boost the channel ↗</a><a href="https://www.naser.trade/u/naser">Axiom ↗</a>
           <a href="https://www.naser.trade/u/naser">Pump.fun ↗</a><a href="https://drive.google.com/drive/u/0/folders/1Qw-83-I2zzg5CHTa2QpQKdnALIaHNAk4">Creator media archive ↗</a>
         </div></details>
       </section>
@@ -512,6 +515,7 @@
         <p class="muted">Sponsorships, shoutouts and collaborations. Download the one-page media kit, then start a deal on Discord.</p>
         <dl class="metrics">
           <div><dt>Total followers</dt><dd>7,886 <small>Instagram 4,771 &middot; TikTok 2,114 &middot; X 1,001 (Metricool, Nov 30, 2026)</small></dd></div>
+          <div><dt>Facebook followers</dt><dd>10K <small>Naser Fa page, Dec 1, 2026 (self-reported)</small></dd></div>
           <div><dt>Impressions, Nov 24-30</dt><dd>11.78K <small>Metricool (Instagram + TikTok)</small></dd></div>
           <div><dt>Unique visitors, last 30 days</dt><dd>256 <small>Cloudflare, Dec 1, 2026</small></dd></div>
         </dl>
@@ -522,7 +526,7 @@
             <li><strong>Sponsored shoutouts and collaborations</strong>, custom and by request.</li>
             <li><strong>Pro interview</strong>, $100 per year (planned).</li>
           </ul>
-          <div class="actions"><a class="button primary" href="/media-kit.pdf" download>&#128196; Download media kit (PDF)</a><a class="button" href="https://discord.gg/55CTFUYt2">Start a deal on Discord &#8599;</a></div>
+          <div class="actions"><a class="button primary" href="/media-kit.pdf" download>&#128196; Download media kit (PDF)</a><a class="button" href="https://www.naser.trade/u/naser">Start a deal on Discord &#8599;</a></div>
           <p class="muted small">Figures are self-reported and dated. They are not a promise of future results. Only the official channels in the Support section are us.</p>
         </div>
       </section>
@@ -530,7 +534,7 @@
         <p class="label">📣 NASER HQ · Updates</p>
         <h2>What's new.</h2>
         <p>NASER HQ is an independent community for entrepreneurship, development, content creation, creator interviews, and business partnerships. Every staff announcement, the launch task list and every part of the site live here.</p>
-        <div class="actions"><a class="button primary" href="https://discord.gg/55CTFUYt2">Join Discord ↗</a><a class="button" href="/guide">📖 Read the guide</a><a class="button" href="https://www.naser.trade/u/naser">Follow on X ↗</a></div>
+        <div class="actions"><a class="button primary" href="https://www.naser.trade/u/naser">Join Discord ↗</a><a class="button" href="/guide">📖 Read the guide</a><a class="button" href="https://www.naser.trade/u/naser" rel="noopener">Follow on X ↗</a></div>
         <div class="cards updates-grid">
           <article class="panel">
             <h3>📣 Announcements</h3>
@@ -563,30 +567,44 @@
             <li><a class="text-link" href="#commands">⌨️ Commands</a> <span class="muted">Discord / and Root ! · <a class="text-link" href="/guide#commands">first command</a></span></li>
             <li><a class="text-link" href="#content">📢 Sponsored shoutouts</a> <span class="muted">Pro interviews $100/yr, Premium Ad $8.99/mo</span></li>
             <li><a class="text-link" href="#support">🛟 Support</a> and <a class="text-link" href="#schedule">🗓️ Interviews</a></li>
-            <li><a class="text-link" href="#privacy">Privacy</a> and <a class="text-link" href="#disclosures">Disclosures</a></li>
+            <li><a class="text-link" href="/privacy">Privacy</a>, <a class="text-link" href="/terms">Terms</a>, <a class="text-link" href="/refunds">Refunds</a> and <a class="text-link" href="/disclosures">Disclosures</a></li>
           </ul>
         </details>
       </section>
+      <section id="giving" class="section">
+        <p class="label">❤️ NASER® | Giving Back to the Community</p>
+        <h2>Support children, families and individuals in need.</h2>
+        <p class="muted">Join our mission to support children, families, and individuals in need. Every contribution, no matter the amount, is appreciated. Donate voluntarily with crypto through Trust Wallet using Solana (SOL).</p>
+        <div class="panel">
+          <p class="label">Trust Wallet address (Solana · SOL)</p>
+          <p class="mono" id="giving-wallet" style="word-break:break-all;user-select:all">EFqbVpjPTCN4GHNzAWbzYXmyf66495pm7PX6NGpkoMhX</p>
+          <p class="muted small">Send only Solana (SOL) to this address; other coins or networks may be lost. Open Trust Wallet, choose Receive/Send, select Solana, and compare the full address with the one here on naser.trade before you confirm. Donations are voluntary. Only this site and the official accounts listed under <a class="text-link" href="#support">Official support channels</a> are real.</p>
+        </div>
+        <p class="muted small">Learn more and review our <a class="text-link" href="/disclosures">terms and disclosures</a> · <a class="text-link" href="https://www.naser.trade">naser.trade</a> · <a class="text-link" href="https://www.naser.trade/u/naser">naser.trade/u/naser</a></p>
+        <p>Thank you for your generosity, love, and support.</p>
+      </section>
+
       <section id="support" class="section">
         <p class="label">🛟 NASER HQ | Support</p>
         <h2>Need assistance?</h2>
         <div class="panel support-card">
           <p>Join our official Discord server and open a support ticket. A staff member will respond as soon as possible.</p>
           <p class="muted">Thank you for your patience and support.</p>
-          <div class="actions"><a class="button primary" href="https://discord.gg/55CTFUYt2">Open a support ticket ↗</a><a class="button" href="https://www.naser.trade">naser.trade ↗</a></div>
+          <div class="actions"><a class="button primary" href="https://www.naser.trade/u/naser">Open a support ticket ↗</a><a class="button" href="https://www.naser.trade">naser.trade ↗</a></div>
         </div>
         <div class="panel official-support">
           <p class="label">Official support channels <span class="verified-account">✓ Verified account</span></p>
           <p class="muted small">Only these are real. Anything else is not us.</p>
           <div class="support-grid">
-            <a href="https://www.naser.trade"><span>🌐 Website</span><span class="mono">naser.trade ↗</span></a>
-            <a href="https://discord.gg/55CTFUYt2"><span>💬 Discord</span><span class="mono">discord.gg/55CTFUYt2 ↗</span></a>
-            <a href="https://rootapp.gg/drifthub"><span>🌱 Root</span><span class="mono">rootapp.gg/drifthub ↗</span></a>
-            <a href="https://www.instagram.com/dev.naser"><span>📸 Instagram</span><span class="mono">@dev.naser ↗</span></a>
-            <a href="https://x.com/devnaserhim"><span>𝕏 X</span><span class="mono">@devnaserhim ↗</span></a>
-            <a href="https://www.tiktok.com/@naser.him"><span>🎵 TikTok</span><span class="mono">@naser.him ↗</span></a>
-            <a href="https://t.me/naserhim"><span>✈️ Telegram</span><span class="mono">t.me/naserhim ↗</span></a>
-            <a href="https://t.me/memecoingc"><span>📣 Telegram channel</span><span class="mono">t.me/memecoingc ↗</span></a>
+            <a href="https://www.naser.trade"><span>🌐 Website <span class="verified-account">✓ Verified account</span></span><span class="mono">naser.trade ↗</span></a>
+            <a href="https://www.naser.trade/u/naser"><span>💬 Discord <span class="verified-account">✓ Verified account</span></span><span class="mono">discord.gg/55CTFUYt2 ↗</span></a>
+            <div class="support-static"><span>🌱 Root <span class="verified-account">✓ Verified account</span></span><span class="mono">Naser Services · ask in Discord</span></div>
+            <a href="https://www.naser.trade/u/naser" rel="noopener"><span>👍 Facebook <span class="verified-account">✓ Verified account</span></span><span class="mono">Naser Fa ↗</span></a>
+            <a href="https://www.naser.trade/u/naser"><span>📸 Instagram <span class="verified-account">✓ Verified account</span></span><span class="mono">@dev.naser ↗</span></a>
+            <a href="https://www.naser.trade/u/naser"><span>𝕏 X <span class="verified-account">✓ Verified account</span></span><span class="mono">@devnaserhim ↗</span></a>
+            <a href="https://www.naser.trade/u/naser"><span>🎵 TikTok <span class="verified-account">✓ Verified account</span></span><span class="mono">@naser.him ↗</span></a>
+            <a href="https://www.naser.trade/u/naser"><span>✈️ Telegram <span class="verified-account">✓ Verified account</span></span><span class="mono">t.me/naserhim ↗</span></a>
+            <a href="https://www.naser.trade/u/naser"><span>📣 Telegram channel <span class="verified-account">✓ Verified account</span></span><span class="mono">t.me/memecoingc ↗</span></a>
           </div>
         </div>
         <div class="panel promo" id="promo" data-ends="2026-12-02T06:42:00Z">
@@ -601,8 +619,8 @@
           <p class="label">NASER® | Official message</p>
           <p>For brand deals, sponsorships, business collaborations and verification inquiries, please use my official platforms. All business inquiries are welcome.</p>
           <div class="actions brand-links">
-            <a href="https://www.naser.trade/u/naser">Instagram ↗</a><a href="https://www.naser.trade/u/naser">TikTok ↗</a><a href="https://www.naser.trade/u/naser">X ↗</a>
-            <a href="https://discord.gg/55CTFUYt2">Discord ↗</a><a href="https://www.naser.trade/u/naser">Root ↗</a><a href="https://www.naser.trade/u/naser">Telegram ↗</a><a href="https://t.me/memecoingc">Telegram channel ↗</a><a href="https://t.me/boost/memecoingc">🚀 Boost ↗</a>
+            <a href="https://www.naser.trade/u/naser" rel="noopener">Instagram ↗</a><a href="https://www.naser.trade/u/naser" rel="noopener">TikTok ↗</a><a href="https://www.naser.trade/u/naser" rel="noopener">X ↗</a>
+            <a href="https://www.naser.trade/u/naser" rel="noopener">Facebook ↗</a><a href="https://www.naser.trade/u/naser">Discord ↗</a><a href="https://www.naser.trade/u/naser">Root ↗</a><a href="https://www.naser.trade/u/naser" rel="noopener">Telegram ↗</a><a href="https://www.naser.trade/u/naser">Telegram channel ↗</a><a href="https://t.me/boost/memecoingc">🚀 Boost ↗</a>
           </div>
           <p class="muted small">© 2026 NASER® | Independent Digital Development</p>
         </div>
@@ -617,62 +635,44 @@
             <li><strong>Create a ticket in #Report.</strong></li>
             <li><strong>Include your business name</strong> <span class="muted">and your preferred date and time (Eastern).</span></li>
           </ol>
-          <div class="actions"><a class="button primary" href="https://discord.gg/55CTFUYt2">Request on Discord ↗</a></div>
+          <div class="actions"><a class="button primary" href="https://www.naser.trade/u/naser">Request on Discord ↗</a></div>
         </div>
       </section>
     </div>
     <section id="tiktok" class="section platform-page" data-platform hidden>
       <a class="text-link" href="#links">← Back to connections</a>
       <h1>TikTok.</h1><p class="mono muted">@naser.him</p><p>Short videos about building projects and learning in public.</p>
-      <a class="button primary" href="https://www.naser.trade/u/naser">Open TikTok ↗</a>
+      <a class="button primary" href="https://www.naser.trade/u/naser" rel="noopener">Open TikTok ↗</a>
     </section>
     <section id="instagram" class="section platform-page" data-platform hidden>
       <a class="text-link" href="#links">← Back to connections</a>
       <h1>Instagram.</h1><p class="mono muted">@dev.naser</p><p>Reels, stories, and community polls.</p>
-      <div class="actions"><a class="button primary" href="https://www.naser.trade/u/naser">Open Instagram ↗</a><a class="button" href="https://www.naser.trade/u/naser">Join the broadcast channel ↗</a></div>
+      <div class="actions"><a class="button primary" href="https://www.naser.trade/u/naser" rel="noopener">Open Instagram ↗</a><a class="button" href="https://www.naser.trade/u/naser">Join the broadcast channel ↗</a></div>
     </section>
     <section id="x" class="section platform-page" data-platform hidden>
       <a class="text-link" href="#links">← Back to connections</a>
       <h1>X.</h1><p class="mono muted">@devnaserhim</p><p>Follow project updates and announcements from NASER HQ.</p>
       <a class="button primary" href="https://www.naser.trade/u/naser">Open X ↗</a>
     </section>
-  <section id="privacy" class="section platform-page" data-platform hidden>
+    <section id="privacy" class="section platform-page" data-platform hidden>
       <a class="text-link" href="#links">← Back to home</a>
       <h1>Privacy.</h1>
-      <p class="muted">Last updated November 29, 2026.</p>
-      <p><strong>Who runs this site.</strong> Naser Services (naser.trade), operated by Meelad (“Naser”) in Newport News, Virginia, USA. To contact me, open a ticket in the NASER HQ Discord (#Report).</p>
-      <p><strong>Analytics.</strong> naser.trade uses Metricool's visit tracker to count visits and pages viewed. Metricool states that the tracker sets no cookies and provides anonymous, aggregated data. It may still process technical data such as your IP address and browser details to deliver that service.</p>
-      <p><strong>What this site stores.</strong> Browsing the site sets no cookies and shows no ads. If you sign in with Discord to buy a membership, the site sets one strictly necessary, HttpOnly cookie to keep you signed in for up to 7 days. The live feed requests a public data endpoint and sends nothing about you beyond a normal web request.</p>
-      <p><strong>Memberships.</strong> When you sign in with Discord I receive your Discord user ID and username, and Discord adds you to the NASER HQ server. When you subscribe, Stripe processes your payment and I receive your plan, subscription status and renewal date, but never your card number. I store those details (plus your Discord ID and Stripe customer ID) to give you your role and to manage your plan. Memberships are for people 18 or older. You can cancel and ask me to delete your membership record at any time.</p>
-      <p><strong>Profiles.</strong> If you create a profile page, I store your Discord user ID and what you enter: page name, display name, bio, social usernames and game IDs. Everything except your Discord ID is shown publicly at naser.trade/u/your-page-name. Each page gets a public UID number. You can edit or delete your page at any time, and deleting it removes those details. I may hide pages that break the NASER HQ rules.</p>
-      <p><strong>Discord tickets.</strong> Interview and sponsorship requests are made by opening a ticket in the NASER HQ Discord. I use what you send there only to reply to you.</p>
-      <p><strong>Links to other services.</strong> Discord, Root, Stripe, X, TikTok, Instagram, Twitch, YouTube, Telegram, FOMO, Axiom, Pump.fun, DriftHub and Victor 3.0 have their own privacy practices.</p>
-      <p><strong>Age requirement.</strong> Profile pages are for ages 13 and up. The market panels and paid memberships are for adults 18 or older. I do not knowingly provide member access to minors.</p>
-      <p><strong>Your rights.</strong> Depending on where you live (for example the EU, UK, or California), you may have rights to access, correct, or delete personal data, or to object to processing. Contact me to make a request.</p>
+      <p>This page has moved: <a class="text-link" href="/privacy">naser.trade/privacy</a>.</p>
     </section>
     <section id="disclosures" class="section platform-page" data-platform hidden>
       <a class="text-link" href="#links">← Back to home</a>
       <h1>Disclosures.</h1>
-      <p class="muted">Last updated November 29, 2026.</p>
-      <p><strong>Not financial advice.</strong> Nothing here is investment, legal, or tax advice, or an offer or solicitation to buy or sell any asset. I am not a licensed financial advisor, broker, or investment firm. The content is my personal journal and opinion.</p>
-      <p><strong>Risk.</strong> Crypto assets, including newly launched tokens, can lose all of their value quickly. Any profit-and-loss figure shown is a snapshot at one moment and is not a promise or prediction. It may not include fees or slippage.</p>
-      <p><strong>My positions.</strong> I may hold, buy, or sell the assets I write about, and I may change my mind without notice.</p>
-      <p><strong>Referral and affiliate links.</strong> Some links, including FOMO, include my referral code. I may receive a reward if you sign up or trade through them. They are marked “sponsored” in the page code.</p>
-      <p><strong>Sponsored content.</strong> Placements in “Community shoutouts” are paid or arranged and are labeled Sponsored. I review them, but a sponsor's claims are its own and I do not endorse them.</p>
-      <p><strong>Availability.</strong> This site is provided from the United States for general information. It is not directed at any person in a place where publishing or accessing it would be unlawful. Local laws on crypto promotion differ by country, so check the rules where you live.</p>
-      <p><strong>Membership terms.</strong> Silver ($2.99), Gold ($7.99) and Champion ($11.99) are monthly subscriptions that renew until cancelled. Free trials (7 days for Silver and Gold, 1 day for Champion) apply to your first plan only and convert to the paid price unless you cancel first. You can cancel or change plan at any time through the Stripe customer portal; access continues until the end of the paid period. Fees already paid are non-refundable except where the law requires. Benefits can change, and access can be removed for abuse or violations. Memberships are for people 18 or older.</p>
-      <p><strong>Market data and custody.</strong> Quotes are supplied by third parties and may be delayed or incorrect. Naser Services is read-only software: it does not accept crypto deposits, hold wallets, execute swaps, or guarantee availability. Never share a seed phrase or private key.</p>
-      <p><strong>Metrics.</strong> Visit and follower figures are owner estimates or dated snapshots and are not audited.</p>
+      <p>This page has moved: <a class="text-link" href="/disclosures">naser.trade/disclosures</a>.</p>
     </section>
   </main>
   <footer class="wrap footer">
-    <span>© 2026 Naser Services · Built by Dev Naser · Markets and memberships 18+</span>
-    <a href="#privacy">Privacy</a><a href="#disclosures">Disclosures</a>
-    <a href="https://discord.gg/55CTFUYt2">Meelad’s NASER HQ Discord ↗</a>
+    <span>© 2026 Naser Services · Published by Meelad Naser, CEO · A <a href="https://powercabtaxi.com" rel="noopener">Powercab</a> company · Built by Dev Naser · Markets and memberships 18+</span>
+    <a href="#privacy">Privacy</a><a href="/disclosures">Disclosures</a>
+    <a href="https://www.naser.trade/u/naser">Meelad’s NASER HQ Discord ↗</a>
     <a href="https://www.naser.trade/u/naser" rel="noopener">Also on Root ↗</a>
     <a href="/guide">Guide</a>
     <button type="button" class="link-button" id="welcome-open">What is this site?</button>
-    <span>v3.1</span>
+    <span>v4.1</span>
   </footer>
 </body>
 </html>
