@@ -161,7 +161,7 @@ ok(!/mailto:/i.test(html), 'no email links');
   const scripts = body.match(/<script[^>]*>/gi) || [];
   ok(scripts.length === 1 && /^<script src="\/updates\.js\?v=[0-9a-f]{10}" defer>$/.test(scripts[0]) && !/<script[^>]*>[^<]/i.test(body) &&
     !/\son[a-z]+="|mailto:/i.test(body), 'guide has only the updates.js script, no inline scripts, handlers or email links');
-  ok(/discord\.gg\/55CTFUYt2/.test(body) && !/KPvVC7GCtz/.test(body), 'guide uses only the main Discord invite');
+  ok(/\/u\/naser/.test(body) && !/KPvVC7GCtz/.test(body) && !/discord\.gg\//.test(body), 'guide sends every outbound link through the NASER Hub');
   ok((await (await call('/sitemap.xml')).text()).includes('https://www.naser.trade/guide'), 'guide is in the sitemap');
 }
 
@@ -182,7 +182,7 @@ ok(!/mailto:/i.test(html), 'no email links');
 
 // v3 welcome popup: present, CSP-safe, explains the site, only one Discord invite
 {
-  const home = await (await call('/')).text();
+  const home = await (await call('/home')).text();
   ok(/<dialog id="welcome"/.test(home) && /Welcome to Naser Services/.test(home), 'homepage has the v3 welcome popup');
   ok(/id="welcome-open"/.test(home), 'footer can reopen the welcome popup');
   ok(!/<script>|\son[a-z]+="/i.test(home), 'welcome popup adds no inline script');
@@ -198,7 +198,7 @@ ok(!/mailto:/i.test(html), 'no email links');
   ok((await check('N a s e r')).valid === false, 'name check: invalid names rejected');
   const fresh = await check('brand_new_42');
   ok(fresh.valid === true && fresh.available === true, 'name check: free name available (200, no 404)');
-  ok((await (await call('/')).text()).includes('id="claim-form"'), 'homepage opens with the claim-your-name box');
+  ok((await (await call('/home')).text()).includes('id="claim-form"'), 'homepage opens with the claim-your-name box');
 }
 
 // Profile link previews (Discord/X unfurls)
@@ -212,13 +212,13 @@ ok(!/mailto:/i.test(html), 'no email links');
   const evil = await (await call('/u/naser')).text();
   ok(!/<script>alert|<img src=x/.test(evil) && /&lt;script&gt;/.test(evil), 'profile unfurl escapes HTML in names and bios');
   ok(!/og:title/.test(await (await call('/u/nobody_here_1')).text()), 'unknown profile gets the generic card');
-  const home = await (await call('/')).text();
+  const home = await (await call('/home')).text();
   ok(/og:title" content="Naser Services · Your own page. One link.">/.test(home) && /theme-color" content="#7868ff"/.test(home), 'homepage link card updated');
 }
 
 // Cache-busting: pages reference versioned CSS/JS, and versioned URLs still resolve
 {
-  const home = await (await call('/')).text();
+  const home = await (await call('/home')).text();
   const css = home.match(/href="(\/styles\.css\?v=[0-9a-f]{10})"/);
   const js = home.match(/src="(\/site\.js\?v=[0-9a-f]{10})"/);
   ok(css && js, 'homepage links versioned styles.css and site.js');

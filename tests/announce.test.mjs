@@ -34,7 +34,7 @@ const r = await post('Again\n\n' + FOOT);
 ok(r.status === 429 && (await r.json()).nextAllowedAt > Date.now(), '1 per hour');
 sqlite.exec('UPDATE announcements SET created_at = created_at - 3700000');
 ok((await post('Later\n\n' + FOOT)).status === 200, 'allowed after an hour');
-const page = await (await call('/')).text();
+const page = await (await call('/home')).text();
 ok(page.includes('id="announce"') && page.includes('staff-announce-form'), 'page has banner and staff form');
 
 // v4 Updates hub: public history, newest first, old ones drop off after 90 days.

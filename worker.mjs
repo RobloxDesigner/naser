@@ -71,10 +71,33 @@ async function readFeed(request, env, ctx) {
 }
 
 /* MARKET_QUOTE_SOURCE */
-async function readMarkets() {
-  const snapshot = await fetchMarketQuotes();
-  if (!snapshot.markets.length) return json({ error: "Market quotes temporarily unavailable" }, 503);
-  return json(snapshot, 200, "public, max-age=10, s-maxage=15");
+// DexScreener rate-limits shared Worker IPs (HTTP 429), so quotes are cached 30 seconds per edge location and a
+// one-hour backup copy is served when the live lookup fails, instead of an error. Markets that fail while others
+// succeed are filled in from the backup copy.
+async function readMarkets(request, ctx) {
+  const cache = globalThis.caches?.default;
+  const freshKey = new Request(new URL("/__cache/markets-fresh", request.url));
+  const backupKey = new Request(new URL("/__cache/markets-backup", request.url));
+  const keep = (response, seconds) => new Response(response.clone().body, { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${seconds}` } });
+  const hit = await cache?.match(freshKey);
+  if (hit) return new Response(hit.body, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=10, s-maxage=15" } });
+  let snapshot = { markets: [] };
+  try { snapshot = await fetchMarketQuotes(); } catch { /* fall back to the backup copy */ }
+  const why = snapshot.debug || [];
+  const backup = cache ? await cache.match(backupKey).then((r) => r?.json()).catch(() => null) : null;
+  const known = new Set(snapshot.markets.map((market) => market.id));
+  const merged = backup?.markets ? [...snapshot.markets, ...backup.markets.filter((market) => !known.has(market.id))] : snapshot.markets;
+  if (!merged.length) return json({ error: "Market quotes temporarily unavailable", why }, 503);
+  const complete = snapshot.markets.length >= 5;
+  const result = { ...snapshot, markets: merged, stale: !snapshot.markets.length || undefined };
+  const response = json(result, 200, "public, max-age=10, s-maxage=15");
+  if (cache && snapshot.markets.length) {
+    ctx.waitUntil(Promise.all([
+      complete ? cache.put(freshKey, keep(response, 30)) : Promise.resolve(),
+      cache.put(backupKey, keep(response, 3600))
+    ]).catch(() => {}));
+  }
+  return response;
 }
 
 async function upsertThesis(db, item) {
@@ -118,7 +141,7 @@ async function upsertSponsor(db, item) {
 const TIERS = {
   silver: { name: "Silver", trialDays: 7 },
   gold: { name: "Gold", trialDays: 7 },
-  champion: { name: "Champion", trialDays: 1 }
+  champion: { name: "Champion", trialDays: 7 }
 };
 const tierEnv = (tier, kind) => `${kind}_${tier.toUpperCase()}`;
 const GRANTING = new Set(["trialing", "active", "past_due"]);
@@ -303,7 +326,7 @@ async function membershipRoute(request, env, path) {
       await syncProfileRoles(env, user.id, true).catch(() => {});
     }
     const staff = isOwner(env, user.id) || Boolean(await discordMember(env, user.id).then((info) => info.staff).catch(() => false));
-    return redirect(`${origin}/${staff ? "#staff" : "#membership"}`, [clear, setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
+    return redirect(`${origin}${staff ? "/home#staff" : "/#membership"}`, [clear, setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
   }
 
   if (path === "/api/membership/logout" && request.method === "POST") {
@@ -356,7 +379,10 @@ async function membershipRoute(request, env, path) {
   if (path === "/api/stripe/webhook" && request.method === "POST") {
     if (Number(request.headers.get("Content-Length") || 0) > 1048576) return json({ error: "Too large" }, 413);
     const raw = await request.text();
-    if (!(await verifyStripeSignature(request.headers.get("Stripe-Signature"), raw, env.STRIPE_WEBHOOK_SECRET))) return json({ error: "Bad signature" }, 400);
+    if (!(await verifyStripeSignature(request.headers.get("Stripe-Signature"), raw, env.STRIPE_WEBHOOK_SECRET))) {
+      await securityEvent(env, "webhook-bad-signature", `A request to the Stripe webhook failed signature check (from ${request.headers.get("CF-Connecting-IP") || "unknown IP"}, country ${request.headers.get("CF-IPCountry") || "?"}). Someone may be probing the payment endpoint.`);
+      return json({ error: "Bad signature" }, 400);
+    }
     let event;
     try { event = JSON.parse(raw); } catch { return json({ error: "Bad payload" }, 400); }
     try {
@@ -1162,9 +1188,125 @@ async function hideProfile(request, env) {
   return json({ ok: true });
 }
 
-export default {
+
+/* ---------- 24/7 monitoring and security alerts ----------
+   A cron trigger (every 5 minutes) checks the site, database, Stripe and Discord, and posts to a Discord channel when
+   something breaks, keeps failing, or recovers. Security events (bad webhook signatures, server errors) alert at most
+   once every 10 minutes per type. Optional secrets: ALERT_WEBHOOK_URL (a Discord webhook) and HEARTBEAT_URL (a
+   healthchecks.io style ping URL that also alerts you if this Worker stops running altogether). */
+const MONITOR_COOLDOWN_MS = 600000;
+const MONITOR_REMIND_MS = 3600000;
+async function ensureMonitorTable(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS monitor_state (key TEXT PRIMARY KEY, status TEXT NOT NULL, since INTEGER NOT NULL, last_alert INTEGER NOT NULL DEFAULT 0, detail TEXT)").run();
+}
+async function sendAlert(env, level, title, detail) {
+  console.error(`[${level}] ${title}: ${detail}`);
+  const url = env.ALERT_WEBHOOK_URL || "";
+  if (!/^https:\/\/(?:discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(url)) return;
+  const colors = { critical: 0xff3b3b, warning: 0xf5c95c, ok: 0x5fe3a1 };
+  await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "NASER Monitor", allowed_mentions: { parse: [] },
+      embeds: [{ title: String(title).slice(0, 200), description: String(detail).slice(0, 1500), color: colors[level] ?? colors.warning, timestamp: new Date().toISOString() }] }),
+    signal: AbortSignal.timeout(5000) }).catch(() => {});
+}
+async function securityEvent(env, type, detail) {
+  try {
+    if (!env.DB) return;
+    await ensureMonitorTable(env);
+    const key = `sec:${type}`, now = Date.now();
+    const row = await env.DB.prepare("SELECT last_alert FROM monitor_state WHERE key = ?").bind(key).first();
+    if (row && now - row.last_alert < MONITOR_COOLDOWN_MS) return;
+    await env.DB.prepare("INSERT INTO monitor_state (key, status, since, last_alert, detail) VALUES (?, 'event', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET last_alert = excluded.last_alert, detail = excluded.detail")
+      .bind(key, now, now, String(detail).slice(0, 300)).run();
+    await sendAlert(env, "warning", `Security alert: ${type}`, detail);
+  } catch { /* alerting must never break a request */ }
+}
+// Stripe's error type/code/message without any key material, so an alert says why a call was refused.
+const stripeWhy = (body) => body?.error ? ` (${[body.error.type, body.error.code, String(body.error.message || "").replace(/\b[rs]k_(?:live|test)_\w+/g, "[key]").slice(0, 110)].filter(Boolean).join(": ")})` : "";
+async function monitorChecks(env, ctx) {
+  const origin = env.SITE_ORIGIN || "https://www.naser.trade";
+  const results = [];
+  const check = async (name, fn) => {
+    try { const detail = await fn(); results.push({ name, ok: true, detail: detail || "ok" }); }
+    catch (error) { results.push({ name, ok: false, detail: String(error?.message || error).slice(0, 300) }); }
+  };
+  const page = async (path, needle) => {
+    const response = await app.fetch(new Request(origin + path), env, ctx);
+    if (response.status !== 200) throw new Error(`${path} returned ${response.status}`);
+    if (needle && !(await response.text()).includes(needle)) throw new Error(`${path} is missing "${needle}"`);
+    return `${path} 200`;
+  };
+  await check("Front page", () => page("/", "Naser"));
+  await check("Full site", () => page("/home", "Naser"));
+  await check("Guide", () => page("/guide"));
+  await check("Memberships API", async () => {
+    const response = await app.fetch(new Request(origin + "/api/me"), env, ctx);
+    const data = await response.json().catch(() => ({}));
+    if (response.status !== 200 || data.enabled !== true) throw new Error(`/api/me status ${response.status}, enabled=${data.enabled}`);
+    return "enabled";
+  });
+  await check("Database", async () => { await env.DB.prepare("SELECT 1 AS ok").first(); });
+  await check("Stripe", async () => {
+    const response = await fetch("https://api.stripe.com/v1/prices/" + encodeURIComponent(env.STRIPE_PRICE_SILVER), { headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}` }, signal: AbortSignal.timeout(8000) });
+    const price = await response.json().catch(() => ({}));
+    if (!response.ok || price.active !== true) throw new Error(`price check ${response.status}${stripeWhy(price)}`);
+    if (price.livemode !== true) throw new Error("Stripe key is not in live mode");
+  });
+  await check("Stripe webhook", async () => {
+    const response = await fetch("https://api.stripe.com/v1/webhook_endpoints?limit=20", { headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}` }, signal: AbortSignal.timeout(8000) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(`webhook list ${response.status}${stripeWhy(data)}`);
+    const live = (data.data || []).filter((endpoint) => endpoint.status === "enabled" && /\/api\/stripe\/webhook$/.test(endpoint.url));
+    if (!live.length) throw new Error("no enabled Stripe webhook points at /api/stripe/webhook");
+    const events = new Set(live.flatMap((endpoint) => endpoint.enabled_events || []));
+    const missing = ["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"].filter((type) => !events.has(type) && !events.has("*"));
+    if (missing.length) throw new Error(`webhook is missing events: ${missing.join(", ")}`);
+  });
+  await check("Discord bot", async () => {
+    const response = await fetch(`https://discord.com/api/v10/guilds/${env.DISCORD_GUILD_ID}`, { headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` }, signal: AbortSignal.timeout(8000) });
+    if (!response.ok) throw new Error(`Discord returned ${response.status}`);
+  });
+  return results;
+}
+async function runMonitor(env, ctx) {
+  if (!env.DB) return;
+  await ensureMonitorTable(env);
+  const now = Date.now();
+  const results = await monitorChecks(env, ctx);
+  for (const result of results) {
+    const key = `check:${result.name}`;
+    const row = await env.DB.prepare("SELECT status, since, last_alert, detail FROM monitor_state WHERE key = ?").bind(key).first();
+    const status = result.ok ? "ok" : "fail";
+    if (!row) {
+      await env.DB.prepare("INSERT INTO monitor_state (key, status, since, last_alert, detail) VALUES (?, ?, ?, ?, ?)").bind(key, status, now, status === "fail" ? now : 0, result.detail).run();
+      if (status === "fail") await sendAlert(env, "critical", `DOWN: ${result.name}`, result.detail);
+      continue;
+    }
+    if (row.status !== status) {
+      await env.DB.prepare("UPDATE monitor_state SET status = ?, since = ?, last_alert = ?, detail = ? WHERE key = ?").bind(status, now, now, result.detail, key).run();
+      if (status === "fail") await sendAlert(env, "critical", `DOWN: ${result.name}`, result.detail);
+      else await sendAlert(env, "ok", `Recovered: ${result.name}`, `Back to normal after ${Math.max(1, Math.round((now - row.since) / 60000))} min.`);
+    } else if (status === "fail" && row.detail !== result.detail && now - row.last_alert <= MONITOR_REMIND_MS) {
+      // Same outage, newer detail (no extra alert): keep the stored reason current.
+      await env.DB.prepare("UPDATE monitor_state SET detail = ? WHERE key = ?").bind(result.detail, key).run();
+    } else if (status === "fail" && now - row.last_alert > MONITOR_REMIND_MS) {
+      await env.DB.prepare("UPDATE monitor_state SET last_alert = ?, detail = ? WHERE key = ?").bind(now, result.detail, key).run();
+      await sendAlert(env, "critical", `Still down: ${result.name}`, `${result.detail} (down for ${Math.round((now - row.since) / 60000)} min)`);
+    }
+  }
+  const allOk = results.every((result) => result.ok);
+  const heartbeat = env.HEARTBEAT_URL || "";
+  if (/^https:\/\/[\w.-]+\/[\w\/-]+$/.test(heartbeat)) {
+    await fetch(allOk ? heartbeat : `${heartbeat.replace(/\/$/, "")}/fail`, { signal: AbortSignal.timeout(5000) }).catch(() => {});
+  }
+  return results;
+}
+
+const app = {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(snapshotAllWallets(env));
+    // Every 5 minutes: health checks + alerts. Daily: refresh Verified PnL wallet snapshots.
+    if (event.cron === "*/5 * * * *") ctx.waitUntil(runMonitor(env, ctx));
+    else ctx.waitUntil(snapshotAllWallets(env));
   },
 
   async fetch(request, env, ctx) {
@@ -1229,7 +1371,8 @@ export default {
     if (path === "/api/me" || path === "/api/stripe/webhook" || path.startsWith("/auth/") || path.startsWith("/api/membership/")) {
       try {
         return await membershipRoute(request, env, path);
-      } catch {
+      } catch (error) {
+        ctx.waitUntil(securityEvent(env, "memberships-error", `Memberships route ${path} threw: ${String(error?.message || error).slice(0, 200)}`));
         return json({ error: "Memberships unavailable" }, 503);
       }
     }
@@ -1237,13 +1380,16 @@ export default {
     if (path === "/api/profile" || path.startsWith("/api/profiles/") || path === "/api/profiles-wall" || path === "/api/profiles-available" || path.startsWith("/api/avatars/") || path === "/api/admin/profiles") {
       try {
         return path === "/api/admin/profiles" ? await hideProfile(request, env) : await profileRoute(request, env, path, ctx);
-      } catch {
+      } catch (error) {
+        ctx.waitUntil(securityEvent(env, "profiles-error", `Profiles route ${path} threw: ${String(error?.message || error).slice(0, 200)}`));
         return json({ error: "Profiles unavailable" }, 503);
       }
     }
 
     const profilePage = /^\/u\/[A-Za-z0-9_]{3,20}\/?$/.test(path);
-    const asset = profilePage ? pages["/profile.html"] : Object.hasOwn(pages, path) ? pages[path] : null;
+    // The front page is the NASER Hub (the /u/naser profile with plans, buy and manage). The full old site lives at /home.
+    const hubPage = path === "/";
+    const asset = profilePage || hubPage ? pages["/profile.html"] : Object.hasOwn(pages, path) ? pages[path] : null;
     // Static files (CSS, JS, images, robots, sitemap) live in Workers Assets and are normally answered before this
     // Worker runs; this fallback only covers a request that reaches the Worker for one of them.
     if (!asset) return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Page not found", { status: 404 });
@@ -1251,10 +1397,18 @@ export default {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
     // Profile links unfurl with that person's name, bio, avatar and color (Discord, X, iMessage…).
-    const body = profilePage ? await withProfileCard(asset.body, path, env) : asset.body;
+    let body = profilePage || hubPage ? await withProfileCard(asset.body, hubPage ? "/u/naser" : path, env) : asset.body;
+    if (hubPage) {
+      const origin = env.SITE_ORIGIN || "https://www.naser.trade";
+      body = body.replace('<meta name="robots" content="noindex">', '<meta name="robots" content="index, follow">')
+        .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${origin}/">`)
+        .replace(/(<meta property="og:url" content=")[^"]*(">)/, `$1${origin}/$2`);
+      // When the profile card could not be built (no database, hidden profile) there is no canonical tag yet: add it.
+      if (!/rel="canonical"/.test(body)) body = body.replace("</head>", `  <link rel="canonical" href="${origin}/">\n</head>`);
+    }
     return new Response(request.method === "HEAD" ? null : body, { headers: {
       "Content-Type": asset.type,
-      "Cache-Control": path === "/" || profilePage ? "no-cache" : "public, max-age=300",
+      "Cache-Control": hubPage || profilePage ? "no-cache" : "public, max-age=300",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "Strict-Transport-Security": "max-age=31536000",
@@ -1270,3 +1424,4 @@ export default {
     } });
   }
 };
+export default app;

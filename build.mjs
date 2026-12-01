@@ -5,6 +5,7 @@ const read = (name, encoding) => readFile(new URL(name, root), encoding);
 const write = (name, contents) => writeFile(new URL(name, root), contents);
 // Contact is Discord only, so no email address is needed to build. Just run: node build.mjs
 const profitsHtml = await readFile(new URL("profits.html", root), "utf8");
+const verifyHtml = await readFile(new URL("verify.html", root), "utf8");
 const [html, css, rawScript, image, rawWorker, profileHtml, profileScript, guideHtml, updatesScript] = await Promise.all([
   read("index.html", "utf8"), read("styles.css", "utf8"), read("site.js", "utf8"),
   read("hero.jpg"), read("worker.mjs", "utf8"), read("profile.html", "utf8"), read("profile.js", "utf8"), read("guide.html", "utf8"),
@@ -17,10 +18,17 @@ const marketQuotes = await read("market-quotes.js", "utf8");
 const withQuotes = (source) => source.replace("/* MARKET_QUOTE_SOURCE */", () => marketQuotes);
 const script = withQuotes(rawScript);
 const worker = withQuotes(rawWorker);
-if (/mailto:|__CONTACT_EMAIL__/.test(html + script + profileHtml + profileScript + guideHtml + updatesScript)) {
+if (/mailto:|__CONTACT_EMAIL__/.test(verifyHtml + html + script + profileHtml + profileScript + guideHtml + updatesScript)) {
   console.error("Found an email link. Contact is Discord only: remove it before building.");
   process.exit(1);
 }
+
+// COBE globe (MIT, https://github.com/shuding/cobe, vendored in vendor/cobe.js). The package is an ES module, so its default
+// export becomes a local `createGlobe` and the module is put in front of globe.js: one plain same-origin script like the others.
+const cobeSource = await read("vendor/cobe.js", "utf8");
+const cobeLocal = cobeSource.replace(/export\s*\{\s*(\w+)\s+as\s+default\s*\}\s*;?\s*$/, "const createGlobe = $1;");
+if (cobeLocal === cobeSource) { console.error("vendor/cobe.js should end with `export{X as default}`. Update build.mjs for the new COBE format."); process.exit(1); }
+const globeScript = `(() => {\n${cobeLocal}\n${await read("globe.js", "utf8")}\n})();\n`;
 
 // Cache-busting: each page links its CSS/JS with a short content hash (?v=…), so after a publish
 // browsers fetch the new files at once instead of mixing new pages with a cached old stylesheet.
@@ -30,27 +38,29 @@ const versioned = (page) => page
   .replace(/(href=")(\/?)styles\.css"/g, `$1/styles.css?v=${stamp(css)}"`)
   .replace(/(src=")(\/?)site\.js"/g, `$1/site.js?v=${stamp(script)}"`)
   .replace(/(src=")(\/?)profile\.js"/g, `$1/profile.js?v=${stamp(profileScript)}"`)
-  .replace(/(src=")(\/?)updates\.js"/g, `$1/updates.js?v=${stamp(updatesScript)}"`);
+  .replace(/(src=")(\/?)updates\.js"/g, `$1/updates.js?v=${stamp(updatesScript)}"`)
+  .replace(/(src=")(\/?)globe\.js"/g, `$1/globe.js?v=${stamp(globeScript)}"`);
 
 await mkdir(new URL("dist/server/", root), { recursive: true });
 await write("dist/server/index.js", worker.replace(
   'import pages from "./assets.mjs";',
   () => `const pages = {
-  "/": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(html))} },
+  "/home": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(html))} },
   "/profile.html": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(profileHtml))} },
   "/profits": { type: "text/html; charset=utf-8", body: ${JSON.stringify(profitsHtml)} },
-  "/guide": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(guideHtml))} }
+  "/guide": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(guideHtml))} },
+  "/verify": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(verifyHtml))} }
 };`
 ));
 
 // Static files are served by Workers Assets (binding ASSETS, directory dist/public): Cloudflare answers them
 // from its edge without running the Worker. Only the HTML pages (CSP headers, profile cards) and /api stay in code.
 const ROBOTS = "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /profits\nSitemap: https://www.naser.trade/sitemap.xml\n";
-const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/guide</loc></url></urlset>';
+const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/home</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/verify</loc></url></urlset>';
 await mkdir(new URL("dist/public/", root), { recursive: true });
 const asset = (name, contents) => writeFile(new URL(`dist/public/${name}`, root), contents);
 await Promise.all([
-  asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript),
+  asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript), asset("globe.js", globeScript),
   asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image),
   // CSS and JS are linked with a content hash (?v=…), so a long immutable cache is safe; images get a day.
   asset("_headers", [
@@ -59,6 +69,7 @@ await Promise.all([
     "/site.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/profile.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/updates.js", "  Cache-Control: public, max-age=31536000, immutable",
+    "/globe.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/hero.jpg", "  Cache-Control: public, max-age=86400",
     "/naser-x-proof.png", "  Cache-Control: public, max-age=86400",
     "/media-kit.pdf", "  Cache-Control: public, max-age=3600",
@@ -70,5 +81,6 @@ await Promise.all([
 const preview = html
   .replace('<link rel="stylesheet" href="styles.css">', () => `<style>\n${css.replace('url("hero.jpg")', `url("data:image/jpeg;base64,${image.toString("base64")}")`)}\n</style>`)
   .replace('<script src="site.js" defer></script>', "")
-  .replace("</body>", () => `<script>\n${script}\n</script>\n</body>`);
+  .replace('<script src="globe.js" defer></script>', "")
+  .replace("</body>", () => `<script>\n${script}\n</script>\n<script>\n${globeScript}\n</script>\n</body>`);
 await write("preview.html", preview);

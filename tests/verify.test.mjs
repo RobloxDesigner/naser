@@ -1,0 +1,25 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('..', import.meta.url));
+const src = readFileSync(root + '/dist/server/index.js', 'utf8');
+const worker = (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default;
+let failed = 0;
+const ok = (cond, name) => { console.log(`${cond ? 'ok' : 'FAIL'} ${name}`); if (!cond) failed++; };
+const env = { SITE_ORIGIN: 'https://www.naser.trade' };
+const call = (path, host = 'www.naser.trade', init = {}) => worker.fetch(new Request(`https://${host}${path}`, init), env, { waitUntil() {} });
+
+let r = await call('/verify');
+const page = await r.text();
+ok(r.status === 200 && /text\/html/.test(r.headers.get('Content-Type')), '/verify is a real page');
+ok(/<link rel="canonical" href="https:\/\/www\.naser\.trade\/verify">/.test(page) && !/noindex/.test(page), '/verify is canonical and indexable');
+ok(page.includes('id="official"') && page.includes('id="pnl"') && page.includes('id="brands"'), '/verify covers official channels, Verified PnL and brand deals');
+ok(page.includes('/media-kit.pdf') && page.includes('/naser-x-proof.png'), '/verify links the media kit and the X proof');
+ok((page.match(/self-reported/gi) || []).length >= 2, 'self-reported figures stay labeled');
+ok(!/mailto:/.test(page), '/verify has no email link (contact is Discord only)');
+ok(!/href="https:\/\/(discord\.gg|t\.me|x\.com|www\.(tiktok|instagram|facebook)\.com)/.test(page), '/verify sends social links through the hub');
+ok(/Content-Security-Policy/i.test([...r.headers.keys()].join(',')) && r.headers.get('Content-Security-Policy').includes("default-src 'self'"), '/verify keeps the security headers');
+r = await call('/verify', 'www.naser.trade', { method: 'POST', body: '{}' });
+ok(r.status === 405, '/verify is read-only');
+r = await call('/', 'naser.trade');
+ok(r.status === 308, 'bare domain still redirects');
+if (failed) process.exit(1);
