@@ -223,10 +223,11 @@ async function syncRoles(env, userId, tier) {
   return "ok";
 }
 
-async function stripeApi(env, path, params) {
+async function stripeApi(env, path, params, idempotencyKey) {
   const response = await fetch(`https://api.stripe.com/v1/${path}`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "Content-Type": "application/x-www-form-urlencoded" },
+    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "Content-Type": "application/x-www-form-urlencoded",
+      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) },
     body: new URLSearchParams(params)
   });
   const data = await response.json();
@@ -268,6 +269,7 @@ async function handleSubscriptionEvent(env, event) {
     .bind(userId, tier, sub.status, String(sub.customer), sub.id, periodEnd, sub.trial_end ? 1 : 0, event.created * 1000).run();
   const row = await env.DB.prepare("SELECT * FROM memberships WHERE discord_id = ?").bind(userId).first();
   await syncRoles(env, userId, grantedTier(row));
+  await applyReferralCredits(env, userId).catch(() => {});
 }
 
 async function membershipRoute(request, env, path) {
@@ -296,7 +298,9 @@ async function membershipRoute(request, env, path) {
     const url = new URL("https://discord.com/oauth2/authorize");
     url.search = new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, response_type: "code", scope: "identify guilds.join",
       redirect_uri: `${origin}/auth/discord/callback`, state, prompt: "none" }).toString();
-    const next = new URL(request.url).searchParams.get("next") === "staff" ? [setCookie("naser_next", "staff", 600)] : [];
+    // Where to land after sign-in: only these fixed pages are accepted (no open redirect). v25 adds the dashboard.
+    const nextPage = new URL(request.url).searchParams.get("next");
+    const next = nextPage === "staff" || nextPage === "dashboard" || nextPage === "report" ? [setCookie("naser_next", nextPage, 600)] : [];
     return redirect(url.toString(), [setCookie("naser_oauth", state, 600), ...next]);
   }
 
@@ -327,8 +331,8 @@ async function membershipRoute(request, env, path) {
       await syncProfileRoles(env, user.id, true).catch(() => {});
     }
     const staff = isOwner(env, user.id) || Boolean(await discordMember(env, user.id).then((info) => info.staff).catch(() => false));
-    const goStaffPage = readCookies(request).naser_next === "staff";
-    return redirect(goStaffPage ? `${origin}/staff` : `${origin}${staff ? "/home#staff" : "/#membership"}`, [clear, setCookie("naser_next", "", 0), setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
+    const goStaffPage = readCookies(request).naser_next === "staff", goDashboard = readCookies(request).naser_next === "dashboard", goReport = readCookies(request).naser_next === "report";
+    return redirect(goStaffPage ? `${origin}/staff` : goDashboard ? `${origin}/dashboard` : goReport ? `${origin}/report` : `${origin}${staff ? "/home#staff" : "/#membership"}`, [clear, setCookie("naser_next", "", 0), setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
   }
 
   if (path === "/api/membership/logout" && request.method === "POST") {
@@ -371,6 +375,12 @@ async function membershipRoute(request, env, path) {
       if (!row?.trial_used) params["subscription_data[trial_period_days]"] = String(TIERS[tier].trialDays);
       if (row?.stripe_customer_id) params.customer = row.stripe_customer_id;
       if (env.STRIPE_AUTOMATIC_TAX === "true") params["automatic_tax[enabled]"] = "true";
+      // v25 referrals: a first-time buyer who came through someone's invite link (cookie set by /i/<UID>).
+      const refUid = Number(readCookies(request).naser_ref);
+      if (!row && Number.isSafeInteger(refUid) && refUid > 0) {
+        const ref = await env.DB.prepare("SELECT discord_id FROM profiles WHERE uid = ? AND hidden = 0 AND eligible = 1").bind(refUid).first().catch(() => null);
+        if (ref && ref.discord_id !== session.uid) params["subscription_data[metadata][referrer_id]"] = ref.discord_id;
+      }
       const checkout = await stripeApi(env, "checkout/sessions", params);
       return json({ url: checkout.url });
     } catch {
@@ -567,6 +577,34 @@ async function recordSale(env, sale) {
       sale.grossCents, fee, cost, sale.createdAt ?? Date.now()).run();
 }
 
+// ---- v25 referrals: $10 credit per invited friend who pays their first real bill ----
+const REFERRAL_CENTS = 1000;
+async function applyReferralCredits(env, referrerId) {
+  const member = await env.DB.prepare("SELECT stripe_customer_id FROM memberships WHERE discord_id = ?").bind(referrerId).first();
+  const customer = member?.stripe_customer_id;
+  if (!customer) return 0; // stays "earned" until the inviter has a Stripe customer, then applies on their next subscription event
+  const { results } = await env.DB.prepare("SELECT referred_id, amount_cents FROM referrals WHERE referrer_id = ? AND status = 'earned'").bind(referrerId).all();
+  let applied = 0;
+  for (const r of results || []) {
+    // A negative customer balance is a credit: Stripe takes it off the inviter's next invoice automatically.
+    await stripeApi(env, `customers/${encodeURIComponent(customer)}/balance_transactions`, {
+      amount: String(-r.amount_cents), currency: "usd", description: "NASER referral credit: a friend you invited subscribed",
+      "metadata[referred_id]": r.referred_id, "metadata[type]": "naser_referral"
+    }, `naser-referral-${r.referred_id}`);
+    await env.DB.prepare("UPDATE referrals SET status = 'credited', credited_at = ? WHERE referred_id = ? AND status = 'earned'").bind(Date.now(), r.referred_id).run();
+    applied++;
+  }
+  return applied;
+}
+async function recordReferral(env, inv, discordId, meta) {
+  const referrerId = /^[0-9]{15,25}$/.test(meta.referrer_id || "") ? meta.referrer_id : null;
+  if (!referrerId || !discordId || referrerId === discordId) return;
+  // One credit per invited person, ever: referred_id is the primary key.
+  await env.DB.prepare("INSERT OR IGNORE INTO referrals (referred_id, referrer_id, invoice_id, amount_cents, created_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(discordId, referrerId, String(inv.id), REFERRAL_CENTS, Date.now()).run();
+  await applyReferralCredits(env, referrerId);
+}
+
 async function handleInvoicePaid(env, event) {
   const inv = event.data.object;
   const gross = Number(inv.amount_paid || 0);
@@ -581,12 +619,15 @@ async function handleInvoicePaid(env, event) {
   const sponsor = idValid(meta.sponsor_id) ? await env.DB.prepare("SELECT id FROM sponsors WHERE id = ?").bind(meta.sponsor_id).first() : null;
   await recordSale(env, { id: inv.id, plan, grossCents: gross, customer: String(inv.customer ?? ""),
     discordId: member?.discord_id ?? null, sponsorId: sponsor?.id ?? null, createdAt: (event.created ?? 0) * 1000 || Date.now() });
+  await recordReferral(env, inv, discordId, meta);
 }
 
 async function handleRefund(env, event) {
   const ch = event.data.object;
   if (!ch.invoice) return;
   await env.DB.prepare("UPDATE sales SET refunded = 1 WHERE id = ?").bind(String(ch.invoice)).run();
+  // A refunded first bill before the credit was applied earns nothing.
+  await env.DB.prepare("UPDATE referrals SET status = 'void' WHERE invoice_id = ? AND status = 'earned'").bind(String(ch.invoice)).run().catch(() => {});
 }
 
 async function profitsRoute(request, env, path, origin) {
@@ -639,7 +680,42 @@ async function readAnnouncements(env) {
   return json({ announcements: results ?? [] }, 200, "public, max-age=30, s-maxage=60");
 }
 
-async function announceRoute(request, env, path, session, origin) {
+// v25: post a site announcement to the NASER HQ Discord announcements channel through the site's bot.
+// Only the owner may ping @everyone; otherwise mentions are switched off. Discord messages max out at 2000 characters.
+async function postAnnouncementToDiscord(env, body, ping) {
+  const channel = env.ANNOUNCE_DISCORD_CHANNEL_ID;
+  if (!/^[0-9]{15,25}$/.test(channel || "") || !env.DISCORD_BOT_TOKEN) return { ok: false, error: "Discord announcements channel is not set up" };
+  const content = ((ping ? "@everyone\n" : "") + body).slice(0, 2000);
+  const response = await discordApi(env, `/channels/${channel}/messages`, { method: "POST",
+    body: JSON.stringify({ content, allowed_mentions: { parse: ping ? ["everyone"] : [] }, flags: 4 }) }).catch(() => null);
+  if (!response?.ok) {
+    const why = response ? (response.status === 403 ? "the bot can't post there (give it View Channel, Send Messages and Mention Everyone)" : `Discord said ${response.status}`) : "Discord could not be reached";
+    return { ok: false, error: `Not posted to Discord: ${why}.` };
+  }
+  return { ok: true };
+}
+
+async function announceRoute(request, env, path, session, origin, level) {
+  if (path === "/api/staff/announcement/share") {
+    // Owner only: send the banner that is live now to Discord, once.
+    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+    if (request.headers.get("Origin") !== origin) return json({ error: "Forbidden" }, 403);
+    if (level !== "owner") return json({ error: "Sharing to Discord is owner only" }, 403);
+    const input = await boundedJson(request).catch(() => ({}));
+    const row = await env.DB.prepare("SELECT id, body, discord_posted_at AS posted FROM announcements WHERE created_at > ? ORDER BY created_at DESC LIMIT 1")
+      .bind(Date.now() - ANNOUNCE_VISIBLE).first();
+    if (!row) return json({ error: "There is no live announcement to share." }, 404);
+    if (row.posted) return json({ error: "This announcement is already on Discord." }, 409);
+    // Claim it first so a double click can't post twice; release the claim if Discord refuses.
+    const claim = await env.DB.prepare("UPDATE announcements SET discord_posted_at = ? WHERE id = ? AND discord_posted_at = 0").bind(Date.now(), row.id).run();
+    if (!claim.meta?.changes) return json({ error: "This announcement is already on Discord." }, 409);
+    const sent = await postAnnouncementToDiscord(env, row.body, input?.ping === true);
+    if (!sent.ok) {
+      await env.DB.prepare("UPDATE announcements SET discord_posted_at = 0 WHERE id = ?").bind(row.id).run();
+      return json({ error: sent.error }, 502);
+    }
+    return json({ ok: true });
+  }
   const last = await env.DB.prepare("SELECT MAX(created_at) AS at FROM announcements").first();
   const nextAllowedAt = last?.at ? last.at + ANNOUNCE_COOLDOWN : 0;
   if (request.method === "GET") return json({ footer: ANNOUNCE_FOOTER, nextAllowedAt, max: ANNOUNCE_MAX });
@@ -661,7 +737,13 @@ async function announceRoute(request, env, path, session, origin) {
     const again = await env.DB.prepare("SELECT MAX(created_at) AS at FROM announcements").first();
     return json({ error: "Only one announcement per hour.", nextAllowedAt: (again?.at ?? now) + ANNOUNCE_COOLDOWN }, 429);
   }
-  return json({ ok: true, nextAllowedAt: now + ANNOUNCE_COOLDOWN });
+  // v25: optionally also post it to the Discord announcements channel (ping @everyone: owner only).
+  let discord = null;
+  if (input.discord === true) {
+    discord = await postAnnouncementToDiscord(env, message, input.ping === true && level === "owner");
+    if (discord.ok) await env.DB.prepare("UPDATE announcements SET discord_posted_at = ? WHERE created_at = ? AND author_id = ?").bind(now, now, session.uid).run().catch(() => {});
+  }
+  return json({ ok: true, nextAllowedAt: now + ANNOUNCE_COOLDOWN, discord });
 }
 
 /* ---------- Staff dashboard: Naser (owner) and @Staff roles ---------- */
@@ -705,11 +787,43 @@ async function staffRoute(request, env, path) {
     await env.DB.prepare("UPDATE profiles SET hidden = ? WHERE handle = ?").bind(Number(item.hidden), handle).run();
     return json({ ok: true, handle, hidden: item.hidden });
   }
+  // V30.5: reports queue. "hide" hides the page (same rules as the Hide button) and closes every open report on it.
+  if (path === "/api/staff/reports" && request.method === "GET") {
+    const { results } = await env.DB.prepare(`SELECT r.id, r.handle, r.reason, r.details, r.evidence_url AS evidence, r.reporter_name AS reporter,
+      r.created_at AS createdAt, p.hidden, p.display_name AS displayName,
+      (SELECT COUNT(*) FROM reports o WHERE o.handle = r.handle AND o.status = 'open') AS openOnPage
+      FROM reports r LEFT JOIN profiles p ON p.handle = r.handle WHERE r.status = 'open' ORDER BY r.created_at DESC LIMIT 50`).all();
+    return json({ reports: results || [] });
+  }
+  if (path === "/api/staff/reports" && request.method === "POST") {
+    if (request.headers.get("Origin") !== origin) return json({ error: "Forbidden" }, 403);
+    const item = await boundedJson(request).catch(() => null);
+    const action = item?.action;
+    if (typeof item?.id !== "string" || !/^[0-9a-f-]{36}$/.test(item.id) || !["hide", "dismiss"].includes(action)) return json({ error: "Give a report id and hide or dismiss" }, 400);
+    const report = await env.DB.prepare("SELECT handle, status FROM reports WHERE id = ?").bind(item.id).first();
+    if (!report) return json({ error: "No such report" }, 404);
+    if (report.status !== "open") return json({ error: "This report is already closed" }, 409);
+    const now = Date.now();
+    if (action === "hide") {
+      const target = await env.DB.prepare("SELECT discord_id FROM profiles WHERE handle = ?").bind(report.handle).first();
+      if (target) {
+        if (level !== "owner" && (isOwner(env, target.discord_id) || await staffFromProfile(env, target.discord_id))) {
+          return json({ error: "Only Naser can hide a staff or owner page" }, 403);
+        }
+        await env.DB.prepare("UPDATE profiles SET hidden = 1 WHERE handle = ?").bind(report.handle).run();
+      }
+      await env.DB.prepare("UPDATE reports SET status = 'hidden', resolved_at = ?, resolved_by = ? WHERE handle = ? AND status = 'open'")
+        .bind(now, session.name, report.handle).run();
+    } else {
+      await env.DB.prepare("UPDATE reports SET status = 'dismissed', resolved_at = ?, resolved_by = ? WHERE id = ?").bind(now, session.name, item.id).run();
+    }
+    return json({ ok: true, action, handle: report.handle });
+  }
   if (path === "/api/staff/profits" || path === "/api/staff/costs" || path === "/api/staff/sale") {
     if (level !== "owner") return json({ error: "Profits are owner only" }, 403);
     return profitsRoute(request, env, path, origin);
   }
-  if (path === "/api/staff/announcement") return announceRoute(request, env, path, session, origin);
+  if (path === "/api/staff/announcement" || path === "/api/staff/announcement/share") return announceRoute(request, env, path, session, origin, level);
   if (path === "/api/staff/applications") return staffApplicationsRoute(request, env, level, session, origin);
   return json({ error: "Not found" }, 404);
 }
@@ -814,6 +928,43 @@ const PERKS = {
   silver: { links: 16, ids: 8, minHandle: 5, avatar: true, accent: true, banner: false, views: false, wall: false, pin: false },
   gold: { links: 16, ids: 8, minHandle: 3, avatar: true, accent: true, banner: true, views: true, wall: true, pin: false },
   champion: { links: 16, ids: 8, minHandle: 3, avatar: true, accent: true, banner: true, views: true, wall: true, pin: true }
+};
+// V30.5: page media perks. Custom background (image or video) is Silver and up; music is Gold and up.
+for (const [name, perks] of Object.entries(PERKS)) { perks.background = name !== "free"; perks.music = name === "gold" || name === "champion"; }
+const MEDIA_URL = /^https:\/\/[^\s"'<>()\\]{4,300}$/;
+// Background: a direct https link to an image or a video file. Returns { kind, url } or null.
+function backgroundOf(value) {
+  if (typeof value !== "string" || !MEDIA_URL.test(value)) return null;
+  let path;
+  try { path = new URL(value).pathname.toLowerCase(); } catch { return null; }
+  if (/\.(mp4|webm)$/.test(path)) return { kind: "video", url: value };
+  if (/\.(jpe?g|png|webp|gif|avif)$/.test(path)) return { kind: "image", url: value };
+  return null;
+}
+// Music: Spotify, YouTube and SoundCloud links become their official embed players; direct audio files play in <audio>.
+function musicOf(value) {
+  if (typeof value !== "string" || !MEDIA_URL.test(value)) return null;
+  let url;
+  try { url = new URL(value); } catch { return null; }
+  const host = url.hostname.replace(/^(www|m)\./, "");
+  if (host === "open.spotify.com") {
+    const m = url.pathname.match(/^\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{10,40})\/?$/);
+    return m ? { kind: "spotify", src: `https://open.spotify.com/embed/${m[1]}/${m[2]}` } : null;
+  }
+  if (host === "youtube.com" || host === "music.youtube.com" || host === "youtu.be") {
+    let id = host === "youtu.be" ? url.pathname.slice(1) : url.pathname === "/watch" ? url.searchParams.get("v") : (url.pathname.match(/^\/shorts\/([^/]+)/) || [])[1];
+    return /^[A-Za-z0-9_-]{11}$/.test(id || "") ? { kind: "youtube", src: `https://www.youtube-nocookie.com/embed/${id}` } : null;
+  }
+  if (host === "soundcloud.com") {
+    if (!/^\/[A-Za-z0-9_-]+\/(sets\/)?[A-Za-z0-9_-]+\/?$/.test(url.pathname)) return null;
+    return { kind: "soundcloud", src: `https://w.soundcloud.com/player/?url=${encodeURIComponent("https://soundcloud.com" + url.pathname)}&auto_play=false&visual=false&show_comments=false` };
+  }
+  if (/\.(mp3|m4a|ogg|wav)$/i.test(url.pathname)) return { kind: "audio", src: url.href };
+  return null;
+}
+const validTimeZone = (tz) => {
+  if (typeof tz !== "string" || !/^[A-Za-z][A-Za-z0-9_+\-]*(\/[A-Za-z0-9_+\-]+){0,2}$/.test(tz) || tz.length > 50) return false;
+  try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true; } catch { return false; }
 };
 const ACCENTS = new Set(["green", "gold", "red", "blue", "purple", "pink", "white"]);
 const BANNERS = new Set(["none", "hero", "aurora", "ember", "ocean", "midnight"]);
@@ -929,6 +1080,7 @@ async function countView(request, env, uid) {
   const day = Math.floor(Date.now() / 86400000);
   const ip = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Real-IP") || "unknown";
   const visitor = (await hmacHex(env.SESSION_SECRET || "views", `${ip}|${day}`)).slice(0, 32);
+  await env.DB.prepare("UPDATE profiles SET impressions = impressions + 1 WHERE uid = ?").bind(uid).run().catch(() => {});
   const inserted = await env.DB.prepare("INSERT OR IGNORE INTO profile_views (uid, visitor, day) VALUES (?, ?, ?)").bind(uid, visitor, day).run();
   if ((inserted?.meta?.changes ?? 0) > 0) {
     await env.DB.prepare("UPDATE profiles SET views = views + 1 WHERE uid = ?").bind(uid).run();
@@ -989,7 +1141,20 @@ function parseProfile(body, env, discordId, perks, currentHandle) {
     if (!ID_VALUE.test(value)) return { error: `The ${label} value can use letters, numbers, spaces and # . _ : - (up to 40).` };
     ids.push({ label, value });
   }
-  return { value: { handle, displayName, bio, accent, banner, links, ids } };
+  const oneLine = (value, max) => typeof value === "string" ? stripControl(value, false).trim().replace(/\s+/g, " ").slice(0, max + 1) : "";
+  const callOut = oneLine(body.callOut, 120);
+  if (callOut.length > 120) return { error: "Keep your call-out to 120 characters." };
+  const location = oneLine(body.location, 40);
+  if (location.length > 40) return { error: "Keep your location to 40 characters." };
+  if (/https?:|www\.|[<>]/i.test(location)) return { error: "Your location can't contain links." };
+  const timezone = typeof body.timezone === "string" ? body.timezone.trim() : "";
+  if (timezone && !validTimeZone(timezone)) return { error: "Pick your time zone from the list." };
+  const backgroundRaw = typeof body.background === "string" ? body.background.trim() : "";
+  const background = backgroundRaw ? backgroundOf(backgroundRaw) : { kind: "none", url: "" };
+  if (!background) return { error: "Background must be a direct https link to an image (.jpg .png .webp .gif) or a video (.mp4 .webm)." };
+  const musicRaw = typeof body.music === "string" ? body.music.trim() : "";
+  if (musicRaw && !musicOf(musicRaw)) return { error: "Music must be a Spotify, YouTube or SoundCloud link, or a direct .mp3 / .m4a / .ogg file." };
+  return { value: { handle, displayName, bio, accent, banner, links, ids, callOut, location, timezone, background, music: musicRaw } };
 }
 
 const parseList = (value) => { try { const list = JSON.parse(value); return Array.isArray(list) ? list : []; } catch { return []; } };
@@ -1004,7 +1169,12 @@ const profileView = (row, plan) => {
   return {
     lastActive: row.last_active || row.updated_at || null,
     verified: (row.views || 0) >= VERIFIED_VIEWS, subscriber: plan !== "free",
-    callOut: row.call_out || "", bgVideo: /^https:\/\/[^\s"'<>]{4,300}$/.test(row.bg_video || "") ? row.bg_video : null,
+    callOut: row.call_out || "",
+    // V30.5: backgrounds (Silver+) and music (Gold+) only show while the plan is active; location and clock are free.
+    bgVideo: perks.background && backgroundOf(row.bg_video || "")?.kind === "video" ? row.bg_video : null,
+    bgImage: perks.background && backgroundOf(row.bg_image || "")?.kind === "image" ? row.bg_image : null,
+    music: perks.music ? musicOf(row.music_url || "") : null,
+    location: row.location || "", timezone: validTimeZone(row.timezone || "") ? row.timezone : "",
     uid: row.uid, handle: row.handle, displayName: row.display_name, bio: row.bio, plan,
     links: publicLinks(row.links).slice(0, perks.links), ids: parseList(row.ids).slice(0, perks.ids),
     roles: parseList(row.roles), since: row.created_at,
@@ -1016,7 +1186,14 @@ const profileView = (row, plan) => {
 // The owner's view: everything they saved (even perks their plan doesn't cover right now) plus their limits.
 const ownView = (row, plan) => ({
   ...profileView(row, plan), links: publicLinks(row.links), ids: parseList(row.ids),
-  accent: row.accent, banner: row.banner, hidden: row.hidden === 1, eligible: row.eligible === 1
+  accent: row.accent, banner: row.banner, hidden: row.hidden === 1, eligible: row.eligible === 1,
+  background: row.bg_video || row.bg_image || "", musicUrl: row.music_url || "",
+  stats: { views: row.views || 0, impressions: row.impressions || 0, clicks: row.clicks || 0,
+    linkClicks: (() => { try { const o = JSON.parse(row.link_clicks || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch { return {}; } })() },
+  brand: (() => {
+    const has = (p) => publicLinks(row.links).some((l) => l.platform === p);
+    return { tiktok: has("tiktok"), x: has("x"), root: has("root"), verified: (row.views || 0) >= VERIFIED_VIEWS, clicks: row.clicks || 0, paid: plan !== "free" };
+  })()
 });
 
 async function profileRoute(request, env, path, ctx) {
@@ -1053,6 +1230,29 @@ async function profileRoute(request, env, path, ctx) {
     return new Response(image.body, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff" } });
   }
 
+  const clickPath = path.match(/^\/api\/profiles\/([a-z0-9_]{3,20})\/click$/);
+  if (clickPath) {
+    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+    const row = await env.DB.prepare("SELECT uid, links FROM profiles WHERE handle = ? AND hidden = 0 AND eligible = 1").bind(clickPath[1]).first();
+    if (!row) return json({ error: "Not found" }, 404);
+    const item = await boundedJson(request, 1024).catch(() => null);
+    // Only links that are really on the page count, so the stats can't be filled with made-up keys.
+    const link = parseList(row.links).find((l) => l?.platform === item?.platform && l?.value === item?.value);
+    if (!link) return json({ error: "Unknown link" }, 400);
+    const key = `${link.platform}:${String(link.value).toLowerCase()}`.replace(/[^a-z0-9_.@:/-]/g, "").slice(0, 120);
+    const day = Math.floor(Date.now() / 86400000);
+    const ip = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Real-IP") || "unknown";
+    const visitor = (await hmacHex(env.SESSION_SECRET || "views", `${ip}|${day}`)).slice(0, 32);
+    const inserted = await env.DB.prepare("INSERT OR IGNORE INTO profile_clicks (uid, visitor, day, link) VALUES (?, ?, ?, ?)").bind(row.uid, visitor, day, key).run();
+    if ((inserted?.meta?.changes ?? 0) > 0) {
+      await env.DB.prepare(`UPDATE profiles SET clicks = clicks + 1,
+        link_clicks = json_set(CASE WHEN json_valid(link_clicks) THEN link_clicks ELSE '{}' END, '$."' || ? || '"',
+          COALESCE(json_extract(CASE WHEN json_valid(link_clicks) THEN link_clicks ELSE '{}' END, '$."' || ? || '"'), 0) + 1) WHERE uid = ?`)
+        .bind(key, key, row.uid).run();
+      if (Math.random() < 0.02) await env.DB.prepare("DELETE FROM profile_clicks WHERE day < ?").bind(day - 2).run();
+    }
+    return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+  }
   if (path.startsWith("/api/profiles/")) {
     if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
     let handle = "";
@@ -1116,11 +1316,20 @@ async function profileRoute(request, env, path, ctx) {
   if (!info.eligible) return json({ error: requirementMessage(info) }, 403);
 
   const plan = await planOf(env, session.uid);
-  const existing = await env.DB.prepare("SELECT uid, handle FROM profiles WHERE discord_id = ?").bind(session.uid).first();
+  const existing = await env.DB.prepare("SELECT uid, handle, bg_video, bg_image, music_url FROM profiles WHERE discord_id = ?").bind(session.uid).first();
   const body = await boundedJson(request, 16384).catch(() => null);
   const parsed = parseProfile(body, env, session.uid, PERKS[plan], existing?.handle);
   if (parsed.error) return json({ error: parsed.error }, 400);
-  const { handle, displayName, bio, accent, banner, links, ids } = parsed.value;
+  const { handle, displayName, bio, accent, banner, links, ids, callOut, location, timezone, background, music } = parsed.value;
+  const perksNow = PERKS[plan];
+  if (background.url && !perksNow.background && background.url !== existing?.bg_video && background.url !== existing?.bg_image) {
+    return json({ error: "Custom backgrounds are a Silver perk. Upgrade to use your own image or video." }, 403);
+  }
+  if (music && !perksNow.music && music !== existing?.music_url) return json({ error: "Music on your page is a Gold perk." }, 403);
+  const media = perksNow.background
+    ? { video: background.kind === "video" ? background.url : "", image: background.kind === "image" ? background.url : "" }
+    : { video: existing?.bg_video || "", image: existing?.bg_image || "" };
+  const musicUrl = perksNow.music ? music : existing?.music_url || "";
   const taken = await env.DB.prepare("SELECT discord_id FROM profiles WHERE handle = ?").bind(handle).first();
   if (taken && taken.discord_id !== session.uid) return json({ error: "That page name is taken." }, 409);
   const now = Date.now();
@@ -1141,6 +1350,8 @@ async function profileRoute(request, env, path, ctx) {
   } catch {
     return json({ error: "That page name is taken." }, 409); // lost a race for the same handle
   }
+  await env.DB.prepare("UPDATE profiles SET call_out = ?, location = ?, timezone = ?, bg_video = ?, bg_image = ?, music_url = ? WHERE discord_id = ?")
+    .bind(callOut, location, timezone, media.video, media.image, musicUrl, session.uid).run();
   await env.DB.prepare("UPDATE profiles SET last_active = ? WHERE discord_id = ?").bind(Date.now(), session.uid).run().catch(() => {});
   const row = await env.DB.prepare("SELECT * FROM profiles WHERE discord_id = ?").bind(session.uid).first();
   return json(ownView(row, plan));
@@ -1643,6 +1854,23 @@ const app = {
       }
     }
 
+    if (path === "/api/referrals/me") {
+      if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+      try {
+        const session = env.DB ? await sessionOf(request, env) : null;
+        if (!session) return json({ error: "Sign in with Discord first" }, 401);
+        const profile = await env.DB.prepare("SELECT uid FROM profiles WHERE discord_id = ?").bind(session.uid).first();
+        const s = await env.DB.prepare(`SELECT COUNT(*) AS friends,
+          COALESCE(SUM(CASE WHEN status = 'credited' THEN amount_cents END), 0) AS credited,
+          COALESCE(SUM(CASE WHEN status = 'earned' THEN amount_cents END), 0) AS pending
+          FROM referrals WHERE referrer_id = ? AND status != 'void'`).bind(session.uid).first();
+        return json({ link: profile ? `${siteOrigin(request, env)}/i/${profile.uid}` : null, rewardCents: REFERRAL_CENTS,
+          friends: s?.friends || 0, creditedCents: s?.credited || 0, pendingCents: s?.pending || 0 });
+      } catch {
+        return json({ error: "Referrals unavailable" }, 503);
+      }
+    }
+
     if (path === "/api/announcement") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       try { return await readAnnouncement(env); } catch { return json({ announcement: null }); }
@@ -1697,7 +1925,48 @@ const app = {
       }
     }
 
+    // V30.5: members report a page. Sign-in is required (no anonymous spam); 5 reports a day, one open report per page each.
+    if (path === "/api/reports") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      if (request.headers.get("Origin") !== siteOrigin(request, env)) return json({ error: "Forbidden" }, 403);
+      try {
+        const session = env.DB ? await sessionOf(request, env) : null;
+        if (!session) return json({ error: "Sign in with Discord to send a report." }, 401);
+        const item = await boundedJson(request, 4096).catch(() => null);
+        const handle = typeof item?.handle === "string" ? item.handle.trim().replace(/^@/, "").replace(/^.*\/u\//, "").replace(/\/$/, "").toLowerCase() : "";
+        const reasons = ["impersonation", "scam", "harassment", "adult", "spam", "other"];
+        if (!HANDLE.test(handle)) return json({ error: "Type the page name, like naser.trade/u/name." }, 400);
+        if (!reasons.includes(item.reason)) return json({ error: "Pick what's wrong with the page." }, 400);
+        const details = typeof item.details === "string" ? stripControl(item.details, true).trim().slice(0, 501) : "";
+        if (details.length > 500) return json({ error: "Keep the details to 500 characters." }, 400);
+        if (item.reason === "other" && details.length < 10) return json({ error: "Tell staff what's wrong (at least a short sentence)." }, 400);
+        const evidence = typeof item.evidence === "string" ? item.evidence.trim() : "";
+        if (evidence && !isHttps(evidence)) return json({ error: "Evidence must be a full https:// link." }, 400);
+        const page = await env.DB.prepare("SELECT discord_id FROM profiles WHERE handle = ?").bind(handle).first();
+        if (!page) return json({ error: `There's no page called ${handle}.` }, 404);
+        if (page.discord_id === session.uid) return json({ error: "You can't report your own page." }, 400);
+        const since = Date.now() - 86400000;
+        const mine = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN handle = ? AND status = 'open' THEN 1 ELSE 0 END) AS same FROM reports WHERE reporter_id = ? AND created_at > ?")
+          .bind(handle, session.uid, since).first();
+        if ((mine?.same || 0) > 0) return json({ error: "You already reported this page. Staff will look at it." }, 409);
+        if ((mine?.n || 0) >= 5) return json({ error: "You can send 5 reports a day. Open a ticket in the Discord for more." }, 429);
+        await env.DB.prepare("INSERT INTO reports (id, handle, reason, details, evidence_url, reporter_id, reporter_name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+          .bind(crypto.randomUUID(), handle, item.reason, details, evidence, session.uid, session.name, Date.now()).run();
+        return json({ ok: true });
+      } catch {
+        return json({ error: "Reports are unavailable right now. Open a ticket in the Discord." }, 503);
+      }
+    }
+
     const profilePage = /^\/u\/[A-Za-z0-9_]{3,20}\/?$/.test(path);
+    // v25 invite links: naser.trade/i/<UID> remembers the inviter for 30 days and opens the hub's plans.
+    const invite = /^[/]i[/]([0-9]{1,9})[/]?$/.exec(path);
+    if (invite) {
+      const uid = Number(invite[1]);
+      const known = env.DB ? await env.DB.prepare("SELECT 1 AS one FROM profiles WHERE uid = ? AND hidden = 0 AND eligible = 1").bind(uid).first().catch(() => null) : null;
+      return redirect(`${siteOrigin(request, env)}/u/naser${known ? "?invited=1" : ""}#membership`, known ? [setCookie("naser_ref", String(uid), 30 * 86400)] : []);
+    }
+
     // The front page is the NASER Hub (the /u/naser profile with plans, buy and manage). The full old site lives at /home.
     const hubPage = path === "/";
     const asset = profilePage || hubPage ? pages["/profile.html"] : Object.hasOwn(pages, path) ? pages[path] : null;
@@ -1743,7 +2012,7 @@ const app = {
       // Only this site's scripts (plus the Metricool tracker) run; no inline script, plugins or framing.
       // Inline styles are allowed because the page builder uses style attributes for its color swatches.
       "Content-Security-Policy": "default-src 'self'; script-src 'self' https://tracker.metricool.com; style-src 'self' 'unsafe-inline'; " +
-        "img-src 'self' data: https://tracker.metricool.com; connect-src 'self' https://tracker.metricool.com https://api.geckoterminal.com https://api.dexscreener.com; font-src 'self'; " +
+        "img-src 'self' data: https:; media-src 'self' https:; frame-src https://open.spotify.com https://w.soundcloud.com https://www.youtube-nocookie.com; connect-src 'self' https://tracker.metricool.com https://api.geckoterminal.com https://api.dexscreener.com; font-src 'self'; " +
         "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
       "Cross-Origin-Opener-Policy": "same-origin",
       "X-Permitted-Cross-Domain-Policies": "none",

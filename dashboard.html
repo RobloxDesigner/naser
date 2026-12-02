@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#070a09">
+  <title>Dashboard | Naser Services</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/dashboard.js" defer></script>
+</head>
+<body class="glass dash">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="fx" aria-hidden="true"><div class="fx-glow"></div><div class="fx-dots" id="dots"></div></div>
+  <nav class="dz-nav" aria-label="Member menu">
+    <a id="nav-page" href="/home#profile">My page</a>
+    <a class="on" href="/dashboard" aria-current="page">Dashboard</a>
+    <a href="/#membership">Plans</a>
+    <a id="nav-profits" href="/profits" hidden>Profits</a>
+    <a href="/home#profile">+ Create</a>
+  </nav>
+
+  <main id="main" class="dz-page">
+    <p class="dz-mono">Your account</p>
+    <p id="dz-state" class="dz-state" role="status">Loading your dashboard…</p>
+
+    <section id="dz-signin" class="dz-box dz-signin" hidden>
+      <h1>Sign in to see your dashboard</h1>
+      <p>Your page, UID, plan, views and setup steps in one place. Sign in with the Discord account you use in NASER HQ.</p>
+      <a class="dz-btn dz-discord" href="/auth/discord?next=dashboard">Continue with Discord</a>
+      <p class="dz-fine">No page yet? <a href="/home#profile">Make your own page</a> in about a minute.</p>
+    </section>
+
+    <div id="dz-app" hidden>
+      <div class="dz-grid">
+        <div class="dz-box"><span class="dz-mono">Name</span><b id="dz-name">—</b></div>
+        <div class="dz-box"><span class="dz-mono">UID</span><b id="dz-uid">—</b></div>
+        <div class="dz-box"><span class="dz-mono">Plan</span><b id="dz-plan">Free</b></div>
+        <div class="dz-box"><span class="dz-mono">Views</span><b id="dz-views">—</b><small id="dz-views-note" class="dz-fine"></small></div>
+      </div>
+      <div class="dz-grid dz-stats">
+        <div class="dz-box"><span class="dz-mono">Impressions</span><b id="dz-impr">0</b><small class="dz-fine">Every page load</small></div>
+        <div class="dz-box"><span class="dz-mono">Unique views</span><b id="dz-uviews">0</b><small class="dz-fine">One per visitor a day</small></div>
+        <div class="dz-box"><span class="dz-mono">Link clicks</span><b id="dz-clicks">0</b><small class="dz-fine">Taps on your socials</small></div>
+        <div class="dz-box"><span class="dz-mono">Click rate</span><b id="dz-ctr">—</b><small class="dz-fine">Clicks ÷ views</small></div>
+      </div>
+
+      <div class="dz-two">
+        <div class="dz-box">
+          <span class="dz-mono">Your page</span>
+          <p class="dz-url" id="dz-url">You don't have a page yet.</p>
+          <p class="dz-act"><span class="dz-dot" aria-hidden="true"></span><span id="dz-active">—</span></p>
+          <div class="dz-row">
+            <a class="dz-btn" id="dz-open" href="/home#profile">✨ Make your page</a>
+            <a class="dz-btn dz-ghost" href="/home#profile">Edit page</a>
+          </div>
+          <p id="dz-hidden" class="dz-warn" hidden></p>
+        </div>
+        <div class="dz-box">
+          <span class="dz-mono">Page setup · <span id="dz-pct">0</span>%</span>
+          <div class="dz-bar"><i id="dz-bar"></i></div>
+          <ul class="dz-check" id="dz-check"></ul>
+        </div>
+      </div>
+
+      <div class="dz-two">
+        <div class="dz-box">
+          <span class="dz-mono">Membership</span>
+          <p id="dz-member" class="dz-member">Free plan</p>
+          <div class="dz-row">
+            <a class="dz-btn" id="dz-upgrade" href="/#membership">See plans</a>
+            <a class="dz-btn dz-ghost" href="/#membership">Manage or cancel</a>
+          </div>
+        </div>
+        <div class="dz-box dz-feed">
+          <span class="dz-mono">Last activity</span>
+          <ul id="dz-feed"></ul>
+        </div>
+      </div>
+
+      <div class="dz-box dz-links">
+        <span class="dz-mono">Links on your page · <span id="dz-linkcount">0</span></span>
+        <div class="dz-ig" id="dz-links"></div>
+      </div>
+
+      <section class="dz-box dz-brand" id="brand" aria-labelledby="dz-brand-title">
+        <span class="dz-mono">Brand deals · <span id="dz-brand-score">0</span>/6</span>
+        <h2 id="dz-brand-title">Brand-ready checklist</h2>
+        <p>Brands on NASER HQ look for these. Finish all 6, then apply.</p>
+        <ul class="dz-check" id="dz-brand-list"></ul>
+        <div class="dz-row">
+          <a class="dz-btn" id="dz-brand-apply" href="https://www.naser.trade/u/naser" data-hub="Discord">Apply for brand deals</a>
+          <a class="dz-btn dz-ghost" href="/verify#brands">How brand deals work</a>
+        </div>
+        <p class="dz-fine">Based on your naser.trade page only. Follower counts on TikTok, X and Root aren't checked here; staff confirm them when you apply (open a ticket in #brand-deals).</p>
+      </section>
+
+      <section class="dz-box dz-invite" id="invite" aria-labelledby="dz-invite-title">
+        <span class="dz-mono">Invite friends · earn $10</span>
+        <h2 id="dz-invite-title">Share naser.trade, get $10 off</h2>
+        <p>Send your invite link. When a friend subscribes through it and pays their first bill, you get a <b>$10 credit</b> off your next NASER bill.</p>
+        <div class="dz-share">
+          <input id="dz-ref-link" readonly aria-label="Your invite link" value="Loading your link…">
+          <button type="button" class="dz-btn" id="dz-ref-copy" disabled>Copy</button>
+          <button type="button" class="dz-btn dz-ghost" id="dz-ref-share" hidden>Share</button>
+        </div>
+        <div class="dz-grid dz-ref-stats">
+          <div><span class="dz-mono">Friends joined</span><b id="dz-ref-friends">0</b></div>
+          <div><span class="dz-mono">Credited</span><b id="dz-ref-credited">$0</b></div>
+          <div><span class="dz-mono">Waiting</span><b id="dz-ref-pending">$0</b></div>
+        </div>
+        <p class="dz-fine">Credit, not cash: it comes off your next bill on Stripe, so it applies once you're on a plan. One credit per friend, after their first paid bill (free trials don't count). New subscribers only, no self-invites, 18+. A refunded first bill earns nothing.</p>
+      </section>
+
+      <div class="dz-gate">
+        <b>Get the free $100 role for 30 days</b>
+        <p>Join the Discord and Telegram, then open a ticket with <code>/ticket open</code>. No card needed.</p>
+        <div class="dz-row">
+          <a class="dz-btn dz-ghost" href="https://www.naser.trade/u/naser" data-hub="Discord">Join Discord</a>
+          <a class="dz-btn dz-ghost" href="https://www.naser.trade/u/naser" data-hub="Telegram">Join Telegram</a>
+          <a class="dz-btn dz-ghost" href="https://www.naser.trade/u/naser" data-hub="Facebook">Follow Facebook</a>
+        </div>
+      </div>
+
+      <div id="dz-staff" class="dz-box dz-staff" hidden>
+        <span class="dz-mono">Staff tools</span>
+        <div class="dz-row">
+          <a class="dz-btn dz-ghost" href="/home#staff">🛡️ Staff panel</a>
+          <a class="dz-btn dz-ghost" id="dz-profits" href="/profits" hidden>💰 Profits</a>
+        </div>
+      </div>
+    </div>
+
+    <p class="dz-foot dz-fine">Naser Services · v30.5 · <a href="/guide">How it works</a> · <a href="/home#privacy">Privacy</a> · <button type="button" class="dz-link" id="dz-logout" hidden>Sign out</button></p>
+  </main>
+</body>
+</html>

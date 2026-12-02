@@ -7,7 +7,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const src = readFileSync(root + '/dist/server/index.js', 'utf8');
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default;
 const sqlite = new DatabaseSync(':memory:');
-for (const file of ['0001_memberships.sql', '0002_wallets.sql', '0003_profiles.sql', '0004_profile_perks.sql', '0005_profile_views.sql']) sqlite.exec(readFileSync(root + '/migrations/' + file, 'utf8'));
+for (const file of ['0001_memberships.sql', '0002_wallets.sql', '0003_profiles.sql', '0004_profile_perks.sql', '0005_profile_views.sql', '0007_profile_activity.sql', '0014_reports_media.sql']) sqlite.exec(readFileSync(root + '/migrations/' + file, 'utf8'));
 const mk = (sql, args = []) => ({
   bind: (...a) => mk(sql, a),
   first: async () => sqlite.prepare(sql).get(...args) ?? null,

@@ -150,6 +150,8 @@ function render(profile) {
       a.title = `${link.name}: ${shown}`;
       a.setAttribute("aria-label", `${link.name} ${shown}`);
       a.style.animationDelay = delay;
+      // V30.5: count the click for the owner's dashboard (no cookies; the server counts one per visitor per link per day).
+      a.addEventListener("click", () => trackClick(profile.handle, link));
       links.append(a);
     } else {
       // Discord usernames have no public profile link: tapping the tile copies the username.
@@ -219,6 +221,72 @@ function ago(ms) {
   return d < 30 ? `Active ${d} day${d === 1 ? "" : "s"} ago` : "Active a while ago";
 }
 
+// ---- V30.5: background image, location + live local time, music player, report link, link-click stats ----
+function trackClick(handle, link) {
+  try {
+    const body = JSON.stringify({ platform: link.platform, value: link.value });
+    const url = `/api/profiles/${encodeURIComponent(handle)}/click`;
+    if (!navigator.sendBeacon?.(url, new Blob([body], { type: "application/json" }))) {
+      fetch(url, { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});
+    }
+  } catch { /* stats are best-effort */ }
+}
+
+let clockTimer = 0;
+function pageMedia(profile) {
+  // Background image (Silver+; the server only sends it while the plan is active).
+  if (profile.bgImage && !profile.bgVideo) {
+    const bg = document.querySelector(".fx");
+    if (bg) { bg.style.backgroundImage = `url("${profile.bgImage}")`; bg.classList.add("has-image"); }
+  }
+  // Location and the member's local time, updated every 30 seconds.
+  const row = get("loc-row");
+  get("loc").textContent = profile.location ? `📍 ${profile.location}` : "";
+  clearInterval(clockTimer);
+  const clock = get("clock");
+  clock.textContent = "";
+  if (profile.timezone) {
+    let format;
+    try { format = new Intl.DateTimeFormat(undefined, { timeZone: profile.timezone, hour: "numeric", minute: "2-digit", timeZoneName: "short" }); } catch { format = null; }
+    if (format) {
+      const tick = () => { clock.textContent = `🕒 ${format.format(new Date())} local time`; };
+      tick();
+      clockTimer = setInterval(tick, 30000);
+    }
+  }
+  row.hidden = !profile.location && !clock.textContent;
+  // Music (Gold+): nothing from Spotify/YouTube/SoundCloud loads until the visitor presses play.
+  const card = get("music");
+  const slot = get("music-slot");
+  slot.replaceChildren();
+  card.hidden = !profile.music;
+  if (profile.music) {
+    const button = get("music-play");
+    const names = { spotify: "Spotify", youtube: "YouTube", soundcloud: "SoundCloud", audio: "music" };
+    button.hidden = false;
+    button.textContent = `▶ Play ${names[profile.music.kind] || "music"}`;
+    button.onclick = () => {
+      button.hidden = true;
+      if (profile.music.kind === "audio") {
+        const audio = document.createElement("audio");
+        audio.controls = true; audio.autoplay = true; audio.preload = "none"; audio.src = profile.music.src;
+        slot.append(audio);
+        return;
+      }
+      const frame = document.createElement("iframe");
+      frame.src = profile.music.src + (profile.music.kind === "youtube" ? "?autoplay=1" : "");
+      frame.title = `${names[profile.music.kind]} player`;
+      frame.loading = "lazy";
+      frame.allow = "autoplay; encrypted-media; picture-in-picture";
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      frame.className = `music-frame ${profile.music.kind}`;
+      slot.append(frame);
+    };
+  }
+  const report = get("report-link");
+  if (report) report.href = `/report?u=${encodeURIComponent(profile.handle)}`;
+}
+
 function extras(profile) {
   const badges = get("badges");
   badges.replaceChildren();
@@ -243,6 +311,7 @@ function extras(profile) {
     video.hidden = false;
     video.play().catch(() => { video.hidden = true; });
   }
+  pageMedia(profile);
   const dots = get("dots");
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     for (let i = 0; i < 18; i++) {
@@ -321,3 +390,6 @@ if (["naser.trade", "www.naser.trade"].includes(location.hostname)) {
   });
   load();
 })();
+
+// V30.5 app support: register the tiny offline helper (installable app for Google Play / App Store builds).
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));

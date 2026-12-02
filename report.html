@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#070a09">
+  <title>Report a page | Naser Services</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/report.js" defer></script>
+</head>
+<body class="glass dash">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="fx" aria-hidden="true"><div class="fx-glow"></div></div>
+  <nav class="dz-nav" aria-label="Member menu">
+    <a href="/u/naser">Hub</a>
+    <a href="/dashboard">Dashboard</a>
+    <a class="on" href="/report" aria-current="page">Report</a>
+    <a href="/verify">Verify</a>
+  </nav>
+  <main id="main" class="dz-page rp-page">
+    <p class="dz-mono">Safety</p>
+    <h1 class="rp-title">Report a page</h1>
+    <p class="rp-lead">Fake staff, scams, impersonation or anything that breaks the rules. Staff review every report.</p>
+
+    <section id="rp-signin" class="dz-box" hidden>
+      <p>Sign in with Discord to send a report. Staff never see your Discord ID, only your username.</p>
+      <a class="dz-btn dz-discord" href="/auth/discord?next=report">Continue with Discord</a>
+    </section>
+
+    <form id="rp-form" class="dz-box rp-form" novalidate hidden>
+      <label class="rp-field">Page name
+        <span class="rp-handle"><span aria-hidden="true">naser.trade/u/</span><input name="handle" required maxlength="60" autocomplete="off" spellcheck="false" placeholder="name"></span>
+      </label>
+      <label class="rp-field">What's wrong?
+        <select name="reason" required>
+          <option value="">Pick one</option>
+          <option value="impersonation">Pretending to be NASER, staff or someone else</option>
+          <option value="scam">Scam, fake giveaway or phishing link</option>
+          <option value="harassment">Hate or harassment</option>
+          <option value="adult">Adult, violent or shocking content</option>
+          <option value="spam">Spam</option>
+          <option value="other">Something else</option>
+        </select>
+      </label>
+      <label class="rp-field">Details <span class="dz-fine">(optional, up to 500 characters)</span>
+        <textarea name="details" maxlength="500" rows="4"></textarea>
+      </label>
+      <label class="rp-field">Evidence link <span class="dz-fine">(optional: a screenshot or post, https:// only)</span>
+        <input name="evidence" type="url" maxlength="300" placeholder="https://">
+      </label>
+      <p id="rp-msg" class="rp-msg" role="status"></p>
+      <button class="dz-btn" type="submit">Send report</button>
+    </form>
+
+    <section id="rp-done" class="dz-box" hidden>
+      <h2>✅ Report sent</h2>
+      <p>Thanks. Staff will look at it. If it's urgent, open a ticket in the NASER HQ Discord.</p>
+      <a class="dz-btn dz-ghost" href="/dashboard">Back to your dashboard</a>
+    </section>
+
+    <p class="dz-foot dz-fine">Naser Services · v30.5 · <a href="/verify">Check official accounts</a> · <a href="/privacy">Privacy</a></p>
+  </main>
+</body>
+</html>

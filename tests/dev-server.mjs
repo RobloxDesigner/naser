@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(readFileSync(root + '/dist/server/index.js', 'utf8')).toString('base64'))).default;
 const sqlite = new DatabaseSync(':memory:');
 for (const f of ['0000_public_feed.sql', '0001_memberships.sql', '0002_wallets.sql', '0003_profiles.sql', '0004_profile_perks.sql', '0005_profile_views.sql',
-  '0006_announcements.sql', '0007_profile_activity.sql', '0008_profits.sql']) sqlite.exec(readFileSync(root + '/migrations/' + f, 'utf8'));
+  '0006_announcements.sql', '0007_profile_activity.sql', '0008_profits.sql', '0009_staff_applications.sql', '0010_naser_uid_1.sql', '0011_member_ledger_views.sql', '0012_referrals.sql', '0013_announcement_discord.sql', '0014_reports_media.sql']) sqlite.exec(readFileSync(root + '/migrations/' + f, 'utf8'));
 // Sample announcements so the v4 Updates hub has something to show locally.
 for (const [ago, body] of [[2 * 86400000, 'Welcome to NASER HQ. Profiles are live at https://naser.trade'], [3600000, 'v4 is here: Updates, the launch task list and every plan, linked to the guide.']]) {
   sqlite.prepare('INSERT INTO announcements (id, body, author_id, author_name, created_at) VALUES (?, ?, ?, ?, ?)')
@@ -27,6 +27,9 @@ const PORT = Number(process.env.PORT) || 8787, origin = `http://localhost:${PORT
 const MEMBER = '500000000000000005';
 const env = {
   DB: { prepare: (s) => mk(s), batch: async (list) => Promise.all(list.map((s) => s.all())) }, SITE_ORIGIN: origin,
+  ASSETS: { fetch: async (req) => { const p = new URL(req.url).pathname.replace(/^\/+/, ""); const types = { css: "text/css", js: "text/javascript", png: "image/png", jpg: "image/jpeg", pdf: "application/pdf", txt: "text/plain", xml: "application/xml" };
+    try { if (!/^[\w.-]+$/.test(p)) throw 0; return new Response(readFileSync(root + "/dist/public/" + p), { headers: { "Content-Type": types[p.split(".").pop()] || "application/octet-stream" } }); } catch { return new Response("Not found", { status: 404 }); } } },
+  DISCORD_CLIENT_ID: 'dev', DISCORD_CLIENT_SECRET: 'dev', DISCORD_BOT_TOKEN: 'dev', DISCORD_GUILD_ID: '999999999999999999',
   DISCORD_CLIENT_ID: 'dev', DISCORD_CLIENT_SECRET: 'dev', DISCORD_BOT_TOKEN: 'dev', DISCORD_GUILD_ID: '999999999999999999',
   SESSION_SECRET: 'dev-session', STRIPE_SECRET_KEY: 'dev', STRIPE_WEBHOOK_SECRET: 'dev', PROFILE_REQUIRED_ROLE: MEMBER,
   OWNER_DISCORD_ID: '300000000000000001' // the "naser" test user, so the reserved name can be edited here

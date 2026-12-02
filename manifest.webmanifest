@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "NASER HQ · naser.trade",
+  "short_name": "NASER",
+  "description": "Your own page, one link: socials, game IDs, NASER HQ roles, invites and memberships.",
+  "start_url": "/dashboard?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e0d19",
+  "theme_color": "#0e0d19",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["social", "lifestyle", "entertainment"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Dashboard", "url": "/dashboard?source=app", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Make your page", "url": "/home?source=app#profile", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Verify NASER", "url": "/verify?source=app", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

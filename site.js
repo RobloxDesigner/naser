@@ -808,6 +808,11 @@ function applyPerks(plan) {
   get("look-lock").hidden = perks.accent;
   get("look-lock").textContent = "Silver";
   get("banner-lock").hidden = perks.banner;
+  // V30.5: custom background is Silver+, music is Gold+ (location, clock and call-out are free).
+  profileForm.elements.background.disabled = !perks.background;
+  get("bg-lock").hidden = Boolean(perks.background);
+  profileForm.elements.music.disabled = !perks.music;
+  get("music-lock").hidden = Boolean(perks.music);
   get("handle-hint").textContent = perks.minHandle <= 3
     ? "3 to 20 lowercase letters, numbers or underscores."
     : "5 to 20 lowercase letters, numbers or underscores. Gold unlocks 3 and 4 letter names.";
@@ -899,6 +904,24 @@ function addIdRow(item = {}) {
 get("add-link").addEventListener("click", () => addLinkRow()?.focus());
 get("add-id").addEventListener("click", () => addIdRow()?.focus());
 
+// V30.5: time-zone list for the live clock (all IANA zones the browser knows), plus "Use mine".
+function fillTimeZones(current) {
+  const select = get("tz-select");
+  if (!select) return;
+  if (select.options.length <= 1) {
+    let zones = [];
+    try { zones = Intl.supportedValuesOf("timeZone"); } catch { zones = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "Europe/London", "Europe/Berlin", "Asia/Dubai", "Asia/Kolkata", "Asia/Tokyo", "Australia/Sydney", "UTC"]; }
+    for (const zone of zones) select.add(new Option(zone.replace(/_/g, " "), zone));
+    get("tz-mine")?.addEventListener("click", () => {
+      const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (mine && ![...select.options].some((o) => o.value === mine)) select.add(new Option(mine, mine));
+      select.value = mine || "";
+    });
+  }
+  if (current && ![...select.options].some((o) => o.value === current)) select.add(new Option(current, current));
+  select.value = current || "";
+}
+
 function fillProfile(user, profile) {
   profileForm.elements.handle.value = profile?.handle ?? "";
   profileForm.elements.displayName.value = profile?.displayName ?? user.name;
@@ -906,6 +929,11 @@ function fillProfile(user, profile) {
   const accent = profileForm.querySelector(`[name=accent][value="${profile?.accent ?? "green"}"]`);
   if (accent) accent.checked = true;
   profileForm.elements.banner.value = profile?.banner ?? "none";
+  profileForm.elements.callOut.value = profile?.callOut ?? "";
+  profileForm.elements.location.value = profile?.location ?? "";
+  fillTimeZones(profile?.timezone ?? "");
+  profileForm.elements.background.value = profile?.background ?? "";
+  profileForm.elements.music.value = profile?.musicUrl ?? "";
   linkRows.replaceChildren();
   idRows.replaceChildren();
   for (const link of profile?.links ?? []) addLinkRow(link);
@@ -973,6 +1001,8 @@ profileForm.addEventListener("submit", async (event) => {
   const body = {
     handle: form.handle.value, displayName: form.displayName.value, bio: form.bio.value,
     accent: profileForm.querySelector("[name=accent]:checked")?.value ?? "green", banner: form.banner.value,
+    callOut: form.callOut.value, location: form.location.value, timezone: form.timezone.value,
+    background: form.background.value.trim(), music: form.music.value.trim(),
     links: [...linkRows.children].map((row) => ({ platform: row.querySelector("select").value, value: row.querySelector("input").value }))
       .filter((link) => link.value.trim()),
     ids: [...idRows.children].map((row) => { const [label, value] = row.querySelectorAll("input"); return { label: label.value, value: value.value }; })
@@ -1179,6 +1209,52 @@ window.naserLoadProfile = loadProfile;
   await load();
   if (location.hash === "#staff") section.scrollIntoView();
 })();
+/* ===== V30.5: reports queue for staff ===== */
+(() => {
+  const panel = get("staff-reports-panel");
+  const list = get("staff-reports");
+  const note = get("staff-reports-note");
+  if (!panel || !list) return;
+  const REASONS = { impersonation: "Impersonation", scam: "Scam / fake giveaway", harassment: "Hate or harassment", adult: "Adult or violent", spam: "Spam", other: "Something else" };
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+  async function load() {
+    const r = await fetch("/api/staff/reports", { credentials: "same-origin" }).catch(() => null);
+    if (!r || !r.ok) return; // not staff (or not signed in): the panel stays hidden
+    const { reports } = await r.json();
+    panel.hidden = false;
+    list.replaceChildren();
+    note.textContent = reports.length ? `${reports.length} open report${reports.length === 1 ? "" : "s"}.` : "No open reports. 🎉";
+    for (const rep of reports) {
+      const li = el("li", null, "report-item");
+      const head = el("p", null, "report-head");
+      const link = el("a", `naser.trade/u/${rep.handle}`, "text-link");
+      link.href = `/u/${rep.handle}`; link.target = "_blank"; link.rel = "noopener";
+      head.append(link, el("span", ` · ${REASONS[rep.reason] || rep.reason}${rep.openOnPage > 1 ? ` · ${rep.openOnPage} reports` : ""}${rep.hidden ? " · already hidden" : ""}`));
+      li.append(head);
+      if (rep.details) li.append(el("p", rep.details, "report-details"));
+      if (rep.evidence) { const ev = el("a", "Evidence ↗", "text-link small"); ev.href = rep.evidence; ev.target = "_blank"; ev.rel = "noopener noreferrer ugc"; li.append(ev); }
+      li.append(el("p", `From ${rep.reporter || "a member"} · ${new Date(rep.createdAt).toLocaleString()}`, "muted small"));
+      const actions = el("div", null, "actions");
+      for (const [action, label, cls] of [["hide", "🙈 Hide page", "button primary"], ["dismiss", "Dismiss", "button"]]) {
+        const b = el("button", label, cls);
+        b.type = "button";
+        b.addEventListener("click", async () => {
+          if (action === "hide" && !confirm(`Hide naser.trade/u/${rep.handle}? It disappears from the site until restored.`)) return;
+          b.disabled = true;
+          const res = await fetch("/api/staff/reports", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: rep.id, action }) });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) { note.textContent = `⚠️ ${d.error || "Could not update the report."}`; b.disabled = false; return; }
+          load();
+        });
+        actions.append(b);
+      }
+      li.append(actions);
+      list.append(li);
+    }
+  }
+  load();
+})();
+
 /* ===== v3.2: global announcement banner + staff posting ===== */
 (function announcements() {
   if (!(location.protocol === "http:" || location.protocol === "https:")) return;
@@ -1257,17 +1333,33 @@ This is the beginning of a new chapter for NASER HQ.`;
     form.message.value = DEFAULT_MESSAGE;
     get("staff-announce-panel").hidden = false;
     tick(); setInterval(tick, 15000);
+    // v25: the owner can ping @everyone and re-share the live banner to Discord.
+    fetch("/api/staff/overview", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((o) => {
+      if (o?.level !== "owner") return;
+      get("staff-announce-ping-row").hidden = false;
+      get("staff-share-row").hidden = false;
+    }).catch(() => {});
   }).catch(() => {});
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!confirm("Post this to everyone on naser.trade? You can only post once per hour.")) return;
     send.disabled = true;
     const response = await fetch("/api/staff/announcement", { method: "POST", credentials: "same-origin",
-      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: `${form.message.value.trim()}\n\n${footer}` }) });
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: `${form.message.value.trim()}\n\n${footer}`, discord: form.discord.checked, ping: form.ping.checked }) });
     const data = await response.json().catch(() => ({}));
     if (data.nextAllowedAt) nextAllowedAt = data.nextAllowedAt;
     tick();
-    note.textContent = response.ok ? "✅ Posted. It is live on the site now." : `⚠️ ${data.error || "Could not post."}`;
+    note.textContent = response.ok
+      ? (data.discord ? (data.discord.ok ? "✅ Posted on the site and in Discord." : `✅ Posted on the site. ⚠️ ${data.discord.error}`) : "✅ Posted. It is live on the site now.")
+      : `⚠️ ${data.error || "Could not post."}`;
+  });
+  get("staff-share-discord")?.addEventListener("click", async () => {
+    const ping = get("staff-share-ping").checked;
+    if (!confirm(`Post the live banner to the NASER HQ Discord #announcements${ping ? " and ping @everyone" : ""}?`)) return;
+    const response = await fetch("/api/staff/announcement/share", { method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ping }) });
+    const data = await response.json().catch(() => ({}));
+    note.textContent = response.ok ? "✅ Shared to Discord." : `⚠️ ${data.error || "Could not share."}`;
   });
 })();
 
@@ -1409,3 +1501,6 @@ This is the beginning of a new chapter for NASER HQ.`;
   launch.addEventListener("click", open);
   if (location.hash === "#tour") open();
 })();
+
+// V30.5 app support: register the tiny offline helper (installable app for Google Play / App Store builds).
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));

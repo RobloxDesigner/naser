@@ -14,7 +14,7 @@ globalThis.caches = { default: {
 
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(readFileSync(root + '/dist/server/index.js', 'utf8')).toString('base64'))).default;
 const sqlite = new DatabaseSync(':memory:');
-for (const f of ['0001_memberships.sql', '0002_wallets.sql', '0003_profiles.sql', '0004_profile_perks.sql', '0005_profile_views.sql']) sqlite.exec(readFileSync(root + '/migrations/' + f, 'utf8'));
+for (const f of ['0001_memberships.sql', '0002_wallets.sql', '0003_profiles.sql', '0004_profile_perks.sql', '0005_profile_views.sql', '0007_profile_activity.sql', '0014_reports_media.sql']) sqlite.exec(readFileSync(root + '/migrations/' + f, 'utf8'));
 const mk = (sql, args = []) => ({
   bind: (...a) => mk(sql, a),
   first: async () => sqlite.prepare(sql).get(...args) ?? null,
