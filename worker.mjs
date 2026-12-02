@@ -2018,7 +2018,7 @@ const app = {
     // The page shells (home, guide, legal pages, /u/*) are the same for everyone, so they are kept at the edge for a few
     // minutes instead of being rebuilt (and the profile card re-read from D1) on every visit. Browsers still revalidate.
     const cache = globalThis.caches?.default;
-    const cacheable = cache && request.method === "GET" && (profilePage || hubPage || path === "/home" || path === "/guide" || path === "/verify" || LEGAL_PAGE_PATHS.has(path));
+    const cacheable = cache && request.method === "GET" && (profilePage || hubPage || path === "/home" || path === "/guide" || path === "/verify" || path === "/community" || LEGAL_PAGE_PATHS.has(path));
     const edgeKey = new Request(`https://cache.naser.internal/page/${BUILD_ID}${path.toLowerCase().replace(/\/$/, "") || "/"}`);
     let body = null;
     if (cacheable) {

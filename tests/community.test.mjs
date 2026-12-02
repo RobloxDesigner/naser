@@ -1,0 +1,25 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('..', import.meta.url));
+const src = readFileSync(root + '/dist/server/index.js', 'utf8');
+const worker = (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default;
+let failed = 0;
+const ok = (cond, name) => { console.log(`${cond ? 'ok' : 'FAIL'} ${name}`); if (!cond) failed++; };
+const env = { SITE_ORIGIN: 'https://www.naser.trade' };
+const call = (path, host = 'www.naser.trade', init = {}) => worker.fetch(new Request(`https://${host}${path}`, init), env, { waitUntil() {} });
+
+let r = await call('/community');
+const page = await r.text();
+ok(r.status === 200 && /text\/html/.test(r.headers.get('Content-Type')), '/community is a real page');
+ok(/<link rel="canonical" href="https:\/\/www\.naser\.trade\/community">/.test(page) && !/noindex/.test(page), '/community is canonical and indexable');
+ok(page.includes('id="join"') && page.includes('id="signin"') && page.includes('id="rules"'), '/community has join, sign-in and rules');
+ok(!/mailto:/.test(page), '/community has no email link (contact is Discord only)');
+ok(!/href="https:\/\/(discord\.gg|t\.me|x\.com|www\.(tiktok|instagram|facebook)\.com)/.test(page), '/community sends social links through the hub');
+ok(/not live yet/.test(page), '/community does not claim sign-in methods that are not live');
+ok(/Content-Security-Policy/i.test([...r.headers.keys()].join(',')) && r.headers.get('Content-Security-Policy').includes("default-src 'self'"), '/community keeps the security headers');
+r = await call('/community', 'www.naser.trade', { method: 'POST', body: '{}' });
+ok(r.status === 405, '/community is read-only');
+r = await call('/sitemap.xml');
+const home = await (await call('/home')).text();
+ok(/href="\/community"/.test(home), 'the full site links to /community');
+if (failed) process.exit(1);

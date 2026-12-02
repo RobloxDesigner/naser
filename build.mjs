@@ -20,6 +20,7 @@ const [dashboardHtml, dashboardScript, profitsScript] = await Promise.all([
   readFile(new URL("dashboard.html", root), "utf8"), readFile(new URL("dashboard.js", root), "utf8"), readFile(new URL("profits.js", root), "utf8")
 ]);
 const verifyHtml = swapFooter(await readFile(new URL("verify.html", root), "utf8"), false);
+const communityHtml = swapFooter(await readFile(new URL("community.html", root), "utf8"), false);
 const [rawHtml, css, rawScript, image, rawWorker, rawProfileHtml, profileScript, rawGuideHtml, updatesScript] = await Promise.all([
   read("index.html", "utf8"), read("styles.css", "utf8"), read("site.js", "utf8"),
   read("hero.jpg"), read("worker.mjs", "utf8"), read("profile.html", "utf8"), read("profile.js", "utf8"), read("guide.html", "utf8"),
@@ -36,7 +37,7 @@ const staffScript = await read("staff.js", "utf8");
 const withQuotes = (source) => source.replace("/* MARKET_QUOTE_SOURCE */", () => marketQuotes);
 const script = withQuotes(rawScript);
 const worker = withQuotes(rawWorker).replace("/* BOT_COMMANDS_SOURCE */", () => botCommands);
-if (/mailto:|__CONTACT_EMAIL__/.test(verifyHtml + staffHtml + html + script + profileHtml + profileScript + guideHtml + updatesScript)) {
+if (/mailto:|__CONTACT_EMAIL__/.test(verifyHtml + communityHtml + staffHtml + html + script + profileHtml + profileScript + guideHtml + updatesScript)) {
   console.error("Found an email link. Contact is Discord only: remove it before building.");
   process.exit(1);
 }
@@ -91,6 +92,7 @@ ${legalEntries}
   "/dashboard": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(dashboardHtml))} },
   "/guide": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(guideHtml))} },
   "/verify": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(verifyHtml))} },
+  "/community": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(communityHtml))} },
   "/staff": { type: "text/html; charset=utf-8", body: ${JSON.stringify(withAppHead(staffHtml))} },
   "/report": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(reportHtml))} },
   "/delete-account": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(deleteHtml))} }
@@ -100,7 +102,7 @@ ${legalEntries}
 // Static files are served by Workers Assets (binding ASSETS, directory dist/public): Cloudflare answers them
 // from its edge without running the Worker. Only the HTML pages (CSP headers, profile cards) and /api stay in code.
 const ROBOTS = "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /profits\nDisallow: /dashboard\nDisallow: /report\nSitemap: https://www.naser.trade/sitemap.xml\n";
-const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/home</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/verify</loc></url><url><loc>https://www.naser.trade/u/naser</loc></url><url><loc>https://www.naser.trade/delete-account</loc></url>' + LEGAL_PATHS.map((p) => `<url><loc>https://www.naser.trade${p}</loc></url>`).join("") + '</urlset>';
+const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/home</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/verify</loc></url><url><loc>https://www.naser.trade/community</loc></url><url><loc>https://www.naser.trade/u/naser</loc></url><url><loc>https://www.naser.trade/delete-account</loc></url>' + LEGAL_PATHS.map((p) => `<url><loc>https://www.naser.trade${p}</loc></url>`).join("") + '</urlset>';
 await mkdir(new URL("dist/public/", root), { recursive: true });
 const asset = (name, contents) => writeFile(new URL(`dist/public/${name}`, root), contents);
 await Promise.all([
