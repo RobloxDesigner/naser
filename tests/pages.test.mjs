@@ -37,7 +37,7 @@ for (const [path, word] of [['/privacy', 'What we collect'], ['/terms', 'Members
 const disclosures = await (await call('/disclosures')).text();
 ok(disclosures.includes(config.legalOwner) && /not yet a registered company/.test(disclosures), 'before the LLC exists the owner is named, not a company');
 ok(!/Naser Services LLC/.test(await (await call('/')).text()), 'the home page does not claim an LLC that is not formed yet');
-for (const path of ['/', '/guide', '/u/naser']) {
+for (const path of ['/', '/guide', '/u/official']) {
   const html = await (await call(path)).text();
   ok(html.includes('href="/privacy"') && html.includes('href="/terms"') && html.includes('href="/refunds"') && html.includes('href="/disclosures"'), `${path} footer links to the four legal pages`);
 }
@@ -55,8 +55,8 @@ ok(/^Contact: mailto:/m.test(sec) && /^Expires: /m.test(sec), 'security.txt has 
 
 // Edge cache: a second visit to the same page does no database work.
 store.clear(); cachePuts = 0;
-const first = await call('/u/naser'); await first.text();
-const q = queries; const second = await call('/u/naser'); await second.text();
+const first = await call('/u/official'); await first.text();
+const q = queries; const second = await call('/u/official'); await second.text();
 ok(cachePuts === 1 && queries === q, 'a repeat visit to /u/<name> is served from the edge copy (no D1 reads)');
 ok(second.headers.get('Cache-Control') === 'no-cache', 'browsers still revalidate pages');
 
@@ -93,23 +93,23 @@ ok(sqlite.prepare('SELECT COUNT(*) n FROM members').get().n === 3, 'members list
 const led = sqlite.prepare('SELECT * FROM profit_ledger WHERE plan = ?').get('gold');
 ok(led.sales === 1 && led.net_cents === 4825, 'profit_ledger: refunds are excluded and net = gross - fees');
 
-// Canonical tags: every legal page names its own www URL; /u/naser is indexable and in the sitemap, other profiles stay noindex.
+// Canonical tags: every legal page names its own www URL; /u/official is indexable and in the sitemap, other profiles stay noindex.
 for (const path of ['/privacy', '/terms', '/refunds', '/disclosures']) {
   const html = await (await call(path)).text();
   ok(html.includes(`<link rel="canonical" href="https://www.naser.trade${path}">`), `${path} has its own canonical URL`);
 }
 {
   const sitemapSource = readFileSync(root + '/dist/public/sitemap.xml', 'utf8');
-  ok(sitemapSource.includes('<loc>https://www.naser.trade/u/naser</loc>'), '/u/naser is in the sitemap');
-  ok(!/<loc>[^<]*\/u\/(?!naser<)/.test(sitemapSource), 'no other profile page is in the sitemap');
-  sqlite.exec("DELETE FROM profiles WHERE handle IN ('naser', 'someone_else')");
+  ok(sitemapSource.includes('<loc>https://www.naser.trade/u/official</loc>'), '/u/official is in the sitemap');
+  ok(!/<loc>[^<]*\/u\/(?!official<)/.test(sitemapSource), 'no other profile page is in the sitemap');
+  sqlite.exec("DELETE FROM profiles WHERE handle IN ('official', 'someone_else')");
   const insert = sqlite.prepare("INSERT INTO profiles (discord_id, handle, display_name, hidden, created_at, updated_at) VALUES (?, ?, ?, 0, 1, 1)");
   try {
-    insert.run('1', 'naser', 'Naser'); insert.run('2', 'someone_else', 'Someone');
+    insert.run('1', 'official', 'Naser'); insert.run('2', 'someone_else', 'Someone');
     store.clear();
-    const owner = await (await call('/u/naser')).text();
+    const owner = await (await call('/u/official')).text();
     const member = await (await call('/u/someone_else')).text();
-    ok(!/name="robots"/.test(owner) && /rel="canonical" href="https:\/\/www\.naser\.trade\/u\/naser"/.test(owner), '/u/naser is indexable and canonical');
+    ok(!/name="robots"/.test(owner) && /rel="canonical" href="https:\/\/www\.naser\.trade\/u\/official"/.test(owner), '/u/official is indexable and canonical');
     ok(/<meta name="robots" content="noindex">/.test(member), 'other member pages keep noindex');
   } catch (e) { ok(false, 'profile index checks could not run: ' + e.message); }
 }

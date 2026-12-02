@@ -42,7 +42,7 @@ sqlite.prepare(`INSERT INTO memberships (discord_id, tier, status, stripe_custom
 // 1. Invite link
 let r = await call('/i/7');
 const cookie = r.headers.get('set-cookie') || '';
-ok(r.status === 302 && r.headers.get('location') === 'https://www.naser.trade/u/naser?invited=1#membership', '/i/<UID> opens the hub plans');
+ok(r.status === 302 && r.headers.get('location') === 'https://www.naser.trade/u/official?invited=1#membership', '/i/<UID> opens the hub plans');
 ok(/naser_ref=7;/.test(cookie) && /HttpOnly/.test(cookie) && /Max-Age=2592000/.test(cookie), 'invite remembered for 30 days in an HttpOnly cookie');
 r = await call('/i/999');
 ok(r.status === 302 && !r.headers.get('set-cookie'), 'unknown UID sets no invite cookie');

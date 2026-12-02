@@ -14,8 +14,8 @@ ok(r.status === 200 && /<meta name="robots" content="index, follow">/.test(page)
 ok(/<link rel="canonical" href="https:\/\/www\.naser\.trade\/">/.test(page), 'front page canonical is the site root');
 ok(page.includes('id="membership"') && page.includes('data-tier="champion"') && page.includes('id="member-manage"'), 'hub has plans, subscribe and manage buttons');
 ok(page.includes('/profile.js?v='), 'hub loads the profile script');
-r = await call('/u/naser'); page = await r.text();
-ok(r.status === 200 && page.includes('id="membership"'), '/u/naser serves the same hub');
+r = await call('/u/official'); page = await r.text();
+ok(r.status === 200 && page.includes('id="membership"'), '/u/official serves the same hub');
 r = await call('/home'); page = await r.text();
 ok(r.status === 200 && page.includes('Welcome to Naser Services'), 'full site lives at /home');
 const external = [...page.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"/g)].map((m) => m[1]).filter((u) => !/^https?:\/\/(www\.)?naser\.trade(\/|$)/.test(u));

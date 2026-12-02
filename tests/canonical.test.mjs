@@ -25,8 +25,8 @@ ok(r.status === 308 && r.headers.get('location') === 'https://naser.trade/guide'
 // Alias domains (naser.com once it is bought): 308 to the canonical host, keep path and query, never touch the Stripe webhook.
 const envAlias = { SITE_ORIGIN: 'https://www.naser.trade', ALIAS_HOSTS: 'naser.com, WWW.naser.com' };
 const callAlias = (url, init = {}) => worker.fetch(new Request(url, init), envAlias, { waitUntil() {} });
-r = await callAlias('https://naser.com/u/naser?ref=x');
-ok(r.status === 308 && r.headers.get('location') === 'https://www.naser.trade/u/naser?ref=x', 'naser.com redirects to www.naser.trade with path and query');
+r = await callAlias('https://naser.com/u/official?ref=x');
+ok(r.status === 308 && r.headers.get('location') === 'https://www.naser.trade/u/official?ref=x', 'naser.com redirects to www.naser.trade with path and query');
 r = await callAlias('https://www.naser.com/guide');
 ok(r.status === 308 && r.headers.get('location') === 'https://www.naser.trade/guide', 'www.naser.com redirects to www.naser.trade');
 let aliasHook;

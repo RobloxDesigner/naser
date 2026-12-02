@@ -958,6 +958,8 @@ const PLATFORMS = {
 };
 const HANDLE = /^[a-z0-9_]{3,20}$/;
 const LEGAL_PAGE_PATHS = new Set(["/privacy", "/terms", "/refunds", "/disclosures"]);
+// The owner's page lives at /u/official. "naser" stays reserved and /u/naser redirects there.
+const OWNER_HANDLE = "official";
 const RESERVED = new Set(["admin", "administrator", "api", "auth", "help", "mod", "moderator", "naser", "naserhq",
   "naser_hq", "official", "owner", "root", "staff", "support", "system", "team"]);
 const MAX_WEBSITES = 3;
@@ -1374,8 +1376,8 @@ async function profileRoute(request, env, path, ctx) {
   const now = Date.now();
   const values = [handle, displayName, bio, accent, banner, JSON.stringify(links), JSON.stringify(ids),
     JSON.stringify(info.roles), now, info.avatar, now];
-  // @naser is always UID 1 (the owner's own page), as long as nobody else already holds it. Everyone else is numbered by AUTOINCREMENT.
-  const takeFirstUid = !existing && handle === "naser" && isOwner(env, session.uid)
+  // The owner's page (OWNER_HANDLE) is always UID 1 (the owner's own page), as long as nobody else already holds it. Everyone else is numbered by AUTOINCREMENT.
+  const takeFirstUid = !existing && handle === OWNER_HANDLE && isOwner(env, session.uid)
     && !(await env.DB.prepare("SELECT uid FROM profiles WHERE uid = 1").first());
   try {
     // A separate UPDATE keeps UIDs consecutive: an upsert would use up an AUTOINCREMENT number on every edit.
@@ -1402,7 +1404,7 @@ const ACCENT_HEX = { green: "#78f2ac", gold: "#f5c95c", red: "#ff8087", blue: "#
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // Profile pages are noindex by default (member pages stay out of search). Only the owner's official page is the public
 // face of the brand, so it alone is left indexable (and listed in the sitemap by build.mjs).
-const INDEXABLE_HANDLES = new Set(["naser"]);
+const INDEXABLE_HANDLES = new Set([OWNER_HANDLE]);
 async function withProfileCard(shell, path, env) {
   try {
     const handle = path.split("/")[2]?.toLowerCase() || "";
@@ -1997,16 +1999,18 @@ const app = {
       }
     }
 
+    // Old owner link: /u/naser now lives at /u/official (query string kept).
+    if (/^\/u\/naser\/?$/i.test(path)) return redirect(`${siteOrigin(request, env)}/u/${OWNER_HANDLE}${new URL(request.url).search}`);
     const profilePage = /^\/u\/[A-Za-z0-9_]{3,20}\/?$/.test(path);
     // v25 invite links: naser.trade/i/<UID> remembers the inviter for 30 days and opens the hub's plans.
     const invite = /^[/]i[/]([0-9]{1,9})[/]?$/.exec(path);
     if (invite) {
       const uid = Number(invite[1]);
       const known = env.DB ? await env.DB.prepare("SELECT 1 AS one FROM profiles WHERE uid = ? AND hidden = 0 AND eligible = 1").bind(uid).first().catch(() => null) : null;
-      return redirect(`${siteOrigin(request, env)}/u/naser${known ? "?invited=1" : ""}#membership`, known ? [setCookie("naser_ref", String(uid), 30 * 86400)] : []);
+      return redirect(`${siteOrigin(request, env)}/u/official${known ? "?invited=1" : ""}#membership`, known ? [setCookie("naser_ref", String(uid), 30 * 86400)] : []);
     }
 
-    // The front page is the NASER Hub (the /u/naser profile with plans, buy and manage). The full old site lives at /home.
+    // The front page is the NASER Hub (the /u/official profile with plans, buy and manage). The full old site lives at /home.
     const hubPage = path === "/";
     const asset = profilePage || hubPage ? pages["/profile.html"] : Object.hasOwn(pages, path) ? pages[path] : null;
     // Static files (CSS, JS, images, robots, sitemap) live in Workers Assets and are normally answered before this
@@ -2027,7 +2031,7 @@ const app = {
     }
     if (body === null) {
       // Profile links unfurl with that person's name, bio, avatar and color (Discord, X, iMessage…).
-      body = profilePage || hubPage ? await withProfileCard(asset.body, hubPage ? "/u/naser" : path, env) : asset.body;
+      body = profilePage || hubPage ? await withProfileCard(asset.body, hubPage ? "/u/official" : path, env) : asset.body;
       if (hubPage) {
         const origin = env.SITE_ORIGIN || "https://www.naser.trade";
         body = body.replace('<meta name="robots" content="noindex">', '<meta name="robots" content="index, follow">')

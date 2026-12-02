@@ -104,7 +104,7 @@ ok((await (await call('/api/staff/reports', { headers: { Cookie: owner } })).jso
 r = await call('/report');
 let page = await r.text();
 ok(r.status === 200 && /<script src="\/report\.js\?v=[0-9a-f]{10}"/.test(page) && page.includes('rel="manifest"'), '/report page with versioned script and app tags');
-const csp = (await call('/u/naser')).headers.get('content-security-policy') || '';
+const csp = (await call('/u/official')).headers.get('content-security-policy') || '';
 ok(/frame-src https:\/\/open\.spotify\.com https:\/\/w\.soundcloud\.com https:\/\/www\.youtube-nocookie\.com/.test(csp) && /media-src 'self' https:/.test(csp), 'CSP allows the three music players and https media only');
 const pub = (f) => existsSync(root + '/dist/public/' + f);
 ok(['manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-48.png', 'favicon.svg'].every(pub), 'app manifest, offline helper and icons are published');

@@ -16,7 +16,7 @@ const mk = (sql, args = []) => ({
   run: async () => ({ meta: { changes: sqlite.prepare(sql).run(...args).changes } }),
   all: async () => ({ results: sqlite.prepare(sql).all(...args) })
 });
-sqlite.prepare(`INSERT INTO profiles (uid, discord_id, handle, display_name, roles, created_at, updated_at) VALUES (1, '100000000000000001', 'naser', 'Naser', '[]', 0, 0)`).run();
+sqlite.prepare(`INSERT INTO profiles (uid, discord_id, handle, display_name, roles, created_at, updated_at) VALUES (1, '100000000000000001', 'official', 'Naser', '[]', 0, 0)`).run();
 
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
 const env = {
@@ -70,7 +70,7 @@ ok(res.method === 'sendMessage' && res.chat_id === 123 && res.text.includes('/pr
 ok((await (await tg('/help@OtherBot', 'group')).json()).ok === true, 'Telegram: commands for another bot are ignored');
 ok((await (await tg('/nonsense', 'group')).json()).method === undefined, 'Telegram: unknown commands are ignored in groups');
 ok((await (await tg('/nonsense')).json()).text.includes('Unknown command'), 'Telegram: unknown commands get a hint in private chat');
-ok((await (await tg('/profile naser')).json()).text.includes('/u/naser'), 'Telegram: /profile finds a public page');
+ok((await (await tg('/profile official')).json()).text.includes('/u/official'), 'Telegram: /profile finds a public page');
 ok((await (await tg('/profile nobody9')).json()).text.includes('No public page'), 'Telegram: /profile says when a page does not exist');
 ok((await post('/api/bot/telegram', { message: { text: '/help', chat: { id: 5, type: 'private' } } }, { 'X-Telegram-Bot-Api-Secret-Token': 'tg-secret' }, 'https://naser.trade')).status === 200, 'Telegram: the bare domain is not redirected (a redirected POST is lost)');
 
@@ -126,8 +126,8 @@ const dc = (data, signed = true) => {
 ok((await dc({ name: 'help' }, false)).status === 401, 'Discord: an unsigned request is refused');
 res = await (await dc({ name: 'help' })).json();
 ok(res.type === 4 && res.data.content.includes('/profile') && res.data.flags === 4 && res.data.allowed_mentions.parse.length === 0, 'Discord: /help replies publicly with previews off and no pings');
-res = await (await dc({ name: 'profile', options: [{ name: 'handle', value: 'naser' }] })).json();
-ok(res.data.content.includes('/u/naser'), 'Discord: /profile handle:naser finds the page');
+res = await (await dc({ name: 'profile', options: [{ name: 'handle', value: 'official' }] })).json();
+ok(res.data.content.includes('/u/official'), 'Discord: /profile handle:official finds the page');
 res = await (await dc({ name: 'staffapps' })).json();
 ok(res.data.content === 'Staff only.' && res.data.flags === 64, 'Discord: /staffapps is still staff-only and private');
 res = await (await dc({ name: 'bogus' })).json();

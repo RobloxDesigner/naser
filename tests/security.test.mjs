@@ -66,7 +66,7 @@ ok((await put(alice, { handle: 'naser_fan', displayName: 'Fan' })).status === 40
 let r = await put(alice, { handle: 'alice', displayName: 'Ali​ce ‮evil', bio: 'safe‮ txet ⁦x⁩ ​' });
 let p = await r.json();
 ok(r.status === 200 && p.displayName === 'Alice evil' && !/[​‮⁦⁩]/.test(p.bio), 'invisible and direction characters stripped');
-ok((await put(owner, { handle: 'naser', displayName: 'Naser' })).status === 200, 'owner can still use their own name');
+ok((await put(owner, { handle: 'official', displayName: 'Naser' })).status === 200, 'owner can still use their own name');
 
 // Views: one per visitor per day
 const view = (ip) => call('/api/profiles/alice', { headers: { 'CF-Connecting-IP': ip } });
@@ -161,7 +161,7 @@ ok(!/mailto:/i.test(html), 'no email links');
   const scripts = body.match(/<script[^>]*>/gi) || [];
   ok(scripts.length === 1 && /^<script src="\/updates\.js\?v=[0-9a-f]{10}" defer>$/.test(scripts[0]) && !/<script[^>]*>[^<]/i.test(body) &&
     !/\son[a-z]+="|mailto:/i.test(body), 'guide has only the updates.js script, no inline scripts, handlers or email links');
-  ok(/\/u\/naser/.test(body) && !/KPvVC7GCtz/.test(body) && !/discord\.gg\//.test(body), 'guide sends every outbound link through the NASER Hub');
+  ok(/\/u\/official/.test(body) && !/KPvVC7GCtz/.test(body) && !/discord\.gg\//.test(body), 'guide sends every outbound link through the NASER Hub');
   ok((await (await call('/sitemap.xml')).text()).includes('https://www.naser.trade/guide'), 'guide is in the sitemap');
 }
 
@@ -203,16 +203,16 @@ ok(!/mailto:/i.test(html), 'no email links');
 
 // Profile link previews (Discord/X unfurls)
 {
-  sqlite.exec("DELETE FROM profiles WHERE handle = 'naser'; UPDATE profiles SET uid = 9999 WHERE uid = 1"); // a fresh database: no owner page yet, UID 1 free
-  await put(owner, { handle: 'naser', displayName: 'Naser', bio: 'Builder & trader' });
-  ok(sqlite.prepare("SELECT uid FROM profiles WHERE handle = 'naser'").get()?.uid === 1, '@naser gets UID 1 when the owner creates the page and UID 1 is free');
-  const page = await (await call('/u/naser')).text();
-  ok(/<meta property="og:title" content="Naser \(@naser\) · UID \d+">/.test(page), 'profile link unfurls with name, handle and UID');
+  sqlite.exec("DELETE FROM profiles WHERE handle = 'official'; UPDATE profiles SET uid = 9999 WHERE uid = 1"); // a fresh database: no owner page yet, UID 1 free
+  await put(owner, { handle: 'official', displayName: 'Naser', bio: 'Builder & trader' });
+  ok(sqlite.prepare("SELECT uid FROM profiles WHERE handle = 'official'").get()?.uid === 1, '@official gets UID 1 when the owner creates the page and UID 1 is free');
+  const page = await (await call('/u/official')).text();
+  ok(/<meta property="og:title" content="Naser \(@official\) · UID \d+">/.test(page), 'profile link unfurls with name, handle and UID');
   ok(/og:description" content="Builder &amp; trader/.test(page), 'profile unfurl uses the bio (escaped)');
-  ok(/<link rel="canonical" href="https:\/\/naser.trade\/u\/naser">/.test(page), 'profile unfurl has canonical URL');
-  sqlite.exec(`UPDATE profiles SET display_name = '"><script>alert(1)</script>', bio = '<img src=x onerror=alert(1)>' WHERE handle = 'naser'`);
+  ok(/<link rel="canonical" href="https:\/\/naser.trade\/u\/official">/.test(page), 'profile unfurl has canonical URL');
+  sqlite.exec(`UPDATE profiles SET display_name = '"><script>alert(1)</script>', bio = '<img src=x onerror=alert(1)>' WHERE handle = 'official'`);
   store.clear(); // direct database edits show up once the 60-second edge copy of the page has expired
-  const evil = await (await call('/u/naser')).text();
+  const evil = await (await call('/u/official')).text();
   ok(!/<script>alert|<img src=x/.test(evil) && /&lt;script&gt;/.test(evil), 'profile unfurl escapes HTML in names and bios');
   ok(!/og:title/.test(await (await call('/u/nobody_here_1')).text()), 'unknown profile gets the generic card');
   const home = await (await call('/home')).text();
@@ -226,6 +226,6 @@ ok(!/mailto:/i.test(html), 'no email links');
   const js = home.match(/src="(\/site\.js\?v=[0-9a-f]{10})"/);
   ok(css && js, 'homepage links versioned styles.css and site.js');
   ok(css && (await call(css[1])).status === 200 && js && (await call(js[1])).status === 200, 'versioned asset URLs are served');
-  const prof = await (await call('/u/naser')).text();
+  const prof = await (await call('/u/official')).text();
   ok(/\/profile\.js\?v=[0-9a-f]{10}/.test(prof) && /\/styles\.css\?v=/.test(prof), 'profile page links versioned assets');
 }

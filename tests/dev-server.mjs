@@ -82,7 +82,7 @@ for (const user of Object.values(users)) if (user.plan) setPlan(user.id, user.pl
 const now = Date.now();
 sqlite.prepare(`INSERT INTO profiles (discord_id, handle, display_name, bio, links, ids, accent, banner, avatar, roles, roles_at, views, created_at, updated_at)
   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-  users.naser.id, 'naser', 'Naser', 'Developer & Trader · Technology, Software, Crypto.\nBuilding in public from Newport News, Virginia.',
+  users.naser.id, 'official', 'Naser', 'Developer & Trader · Technology, Software, Crypto.\nBuilding in public from Newport News, Virginia.',
   JSON.stringify([{ platform: 'website', value: 'https://naser.trade' }, { platform: 'x', value: 'devnaserhim' }, { platform: 'tiktok', value: 'naser.him' },
     { platform: 'instagram', value: 'dev.naser' }, { platform: 'twitch', value: 'devnaser' }, { platform: 'youtube', value: 'DevNaser' },
     { platform: 'telegram', value: 'naserhim' }, { platform: 'discord', value: 'dev.naser' }]),
@@ -121,6 +121,6 @@ createServer(async (req, res) => {
   throw error;
 }).listen(PORT, async () => {
   // Build Naser's badges from the fake Discord once at startup (the same refresh production runs).
-  await realFetch(`${origin}/api/profiles/naser`).catch(() => {});
+  await realFetch(`${origin}/api/profiles/official`).catch(() => {});
   console.log(`Preview on ${origin}  (sign in: ${origin}/dev/login?as=naser|staff|free|silver|gold|champion|norole|outside)`);
 });

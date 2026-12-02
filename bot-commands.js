@@ -70,9 +70,9 @@ async function runBotCommand(raw, ctx = {}) {
     case "help":
       return reply(`NASER HQ commands\n${BOT_COMMANDS.map((c) => `${p}${c.name}${c.arg ? ` <${c.arg}>` : ""} · ${c.about}`).join("\n")}\nOfficial site: ${site}\n\n${botProjectNote(site, ctx.now)}`);
     case "site":
-      return reply(`naser.trade\nSite: ${site}\nGuide: ${site}/guide\nUpdates: ${site}/#updates\nOwner page: ${site}/u/naser\nClaim your own page: ${site}/#claim\n\n${botProjectNote(site, ctx.now)}`);
+      return reply(`naser.trade\nSite: ${site}\nGuide: ${site}/guide\nUpdates: ${site}/#updates\nOwner page: ${site}/u/official\nClaim your own page: ${site}/#claim\n\n${botProjectNote(site, ctx.now)}`);
     case "links":
-      return reply(["Official channels (only these are us):", `Site: ${site}`, `Profile: ${site}/u/naser`, `Discord: ${discord}`, root ? `Root: ${root}` : "Root: Naser Services (invite-only, ask in the Discord)",
+      return reply(["Official channels (only these are us):", `Site: ${site}`, `Profile: ${site}/u/official`, `Discord: ${discord}`, root ? `Root: ${root}` : "Root: Naser Services (invite-only, ask in the Discord)",
         "X: https://x.com/devnaserhim", "Instagram: https://www.instagram.com/dev.naser", "TikTok: https://www.tiktok.com/@naser.him",
         "Telegram: https://t.me/naserhim", "Twitch: https://www.twitch.tv/naserhim", "Facebook: https://www.facebook.com/profile.php?id=61584451554254",
         "If someone else claims to be staff, it is not us."].join("\n"));

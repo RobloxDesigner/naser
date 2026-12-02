@@ -19,7 +19,7 @@ for (const [path, word] of [['/privacy', 'What we collect'], ['/terms', 'Members
 }
 const refunds = await (await call('/refunds')).text();
 ok(!/Champion 1 day/i.test(refunds) && /all three plans 7 days/.test(refunds), 'refund page matches the 1-week Champion trial');
-for (const path of ['/', '/guide', '/verify', '/u/naser']) {
+for (const path of ['/', '/guide', '/verify', '/u/official']) {
   const html = await (await call(path)).text();
   ok(html.includes('href="/privacy"') && html.includes('href="/terms"') && html.includes('href="/refunds"') && html.includes('href="/disclosures"'), `${path} footer links to the four legal pages`);
   ok(config.formed || !/Naser Services LLC/.test(html), `${path} does not claim an LLC that is not formed yet`);

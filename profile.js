@@ -1,6 +1,6 @@
 const get = (id) => document.getElementById(id);
 const onHub = location.pathname === "/" || /^\/u\/naser\/?$/i.test(location.pathname);
-// The front page (/) is the NASER Hub: the /u/naser profile plus plans, buy and manage.
+// The front page (/) is the NASER Hub: the /u/official profile plus plans, buy and manage.
 const handle = location.pathname === "/" ? "naser" : (location.pathname.match(/^\/u\/([A-Za-z0-9_]{3,20})\/?$/) || [])[1];
 
 async function copy(button, value) {

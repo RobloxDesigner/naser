@@ -5,7 +5,7 @@
 
 export const LEGAL_PATHS = ["/privacy", "/terms", "/refunds", "/disclosures"];
 const SITE = "https://www.naser.trade"; // the one canonical host (the Worker redirects naser.trade to it)
-const DISCORD = `${SITE}/u/naser`;
+const DISCORD = `${SITE}/u/official`;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // "we" in the policies: the company once it exists, otherwise the project and its owner.
@@ -135,7 +135,7 @@ const disclosures = (c) => `
       <p><strong>Availability.</strong> This site is provided from the United States for general information. It is not directed at any person in a place where publishing or accessing it would be unlawful. Local laws on crypto promotion differ by country.</p>
       <p><strong>Market data and custody.</strong> Quotes are supplied by third parties and may be delayed or incorrect. The site is read-only software: it does not process crypto payments, hold wallets, execute swaps or guarantee availability. Voluntary donations go directly from your own wallet to the address in the giving section; they are not processed by this site, are not a purchase or investment, and are generally non-refundable. Never share a seed phrase or private key.</p>
       <p><strong>Metrics.</strong> Visit and follower figures are owner estimates or dated snapshots and are not audited.</p>
-      <p><strong>Official channels (only these are us).</strong> Website, <a class="text-link" href="${DISCORD}">naser.trade/u/naser</a>, and the accounts listed there. Beware of impersonators: any other account, server or website claiming to be NASER HQ is not affiliated with us. Staff will never DM you first for money, wallet keys or passwords.</p>`;
+      <p><strong>Official channels (only these are us).</strong> Website, <a class="text-link" href="${DISCORD}">naser.trade/u/official</a>, and the accounts listed there. Beware of impersonators: any other account, server or website claiming to be NASER HQ is not affiliated with us. Staff will never DM you first for money, wallet keys or passwords.</p>`;
 
 export const LEGAL_PAGES = {
   "/privacy": { title: "Privacy", description: "How naser.trade collects, uses and protects your information.", body: privacy },
