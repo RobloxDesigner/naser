@@ -335,6 +335,63 @@ async function membershipRoute(request, env, path) {
     return redirect(goStaffPage ? `${origin}/staff` : goDashboard ? `${origin}/dashboard` : goReport ? `${origin}/report` : goDelete ? `${origin}/delete-account` : `${origin}${staff ? "/home#staff" : "/#membership"}`, [clear, setCookie("naser_next", "", 0), setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
   }
 
+  // Google sign-in. Google only proves who the person is; the account itself stays keyed on the Discord id.
+  // A Google login works once it is linked: a signed-in member visits /auth/google?link=1 (the dashboard "Connect Google" button).
+  if (path === "/auth/google" && request.method === "GET") {
+    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return redirect(`${origin}/#membership`);
+    const params = new URL(request.url).searchParams;
+    const link = params.get("link") === "1";
+    if (link && !(await sessionOf(request, env))) return redirect(`${origin}/#membership`);
+    const state = crypto.randomUUID(), nonce = crypto.randomUUID();
+    const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    url.search = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, response_type: "code", scope: "openid email profile",
+      redirect_uri: `${origin}/auth/google/callback`, state, nonce, prompt: "select_account" }).toString();
+    const next = params.get("next");
+    const nextCookie = next === "staff" || next === "dashboard" || next === "report" || next === "delete" ? [setCookie("naser_next", next, 600)] : [];
+    return redirect(url.toString(), [setCookie("naser_oauth", state, 600), setCookie("naser_gnonce", nonce, 600), setCookie("naser_glink", link ? "1" : "0", 600), ...nextCookie]);
+  }
+
+  if (path === "/auth/google/callback" && request.method === "GET") {
+    const params = new URL(request.url).searchParams;
+    const cookies = readCookies(request);
+    const clear = [setCookie("naser_oauth", "", 0), setCookie("naser_gnonce", "", 0), setCookie("naser_glink", "", 0)];
+    const fail = (hash = "membership") => redirect(`${origin}/#${hash}`, clear);
+    const code = params.get("code"), state = params.get("state");
+    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !code || !state || !cookies.naser_oauth || !safeEqual(state, cookies.naser_oauth)) return fail();
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
+        grant_type: "authorization_code", code, redirect_uri: `${origin}/auth/google/callback` })
+    });
+    if (!tokenResponse.ok) return fail();
+    // The ID token came straight from Google's token endpoint over TLS, so its payload can be trusted; we still check every claim.
+    let claims;
+    try { claims = JSON.parse(b64uDecode(String((await tokenResponse.json()).id_token).split(".")[1])); } catch { return fail(); }
+    const validIssuer = claims.iss === "https://accounts.google.com" || claims.iss === "accounts.google.com";
+    if (!validIssuer || claims.aud !== env.GOOGLE_CLIENT_ID || !(claims.exp * 1000 > Date.now()) || !cookies.naser_gnonce
+      || !safeEqual(String(claims.nonce || ""), cookies.naser_gnonce) || !/^\d{5,40}$/.test(String(claims.sub || ""))
+      || claims.email_verified !== true) return fail();
+    const sub = String(claims.sub), email = String(claims.email || "").slice(0, 200);
+    const existing = await sessionOf(request, env);
+    if (cookies.naser_glink === "1" && existing) {
+      // Connect Google to the signed-in account. A Google account can belong to only one NASER account.
+      const taken = await env.DB.prepare("SELECT discord_id FROM google_links WHERE google_sub = ?").bind(sub).first();
+      if (taken && taken.discord_id !== existing.uid) return fail("membership");
+      await env.DB.prepare(`INSERT INTO google_links (google_sub, discord_id, discord_name, email, created_at) VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(discord_id) DO UPDATE SET google_sub = excluded.google_sub, email = excluded.email`)
+        .bind(sub, existing.uid, existing.name, email, Date.now()).run();
+      return redirect(`${origin}/dashboard`, clear);
+    }
+    const link = await env.DB.prepare("SELECT discord_id, discord_name FROM google_links WHERE google_sub = ?").bind(sub).first();
+    // Not linked yet: they need to sign in with Discord once and connect Google (this also puts them in the server for their role).
+    if (!link) return fail();
+    const user = { id: link.discord_id, username: link.discord_name || "Member" };
+    const staff = isOwner(env, user.id) || Boolean(await discordMember(env, user.id).then((info) => info.staff).catch(() => false));
+    const pick = cookies.naser_next;
+    const dest = pick === "staff" ? "/staff" : pick === "dashboard" ? "/dashboard" : pick === "report" ? "/report" : pick === "delete" ? "/delete-account" : staff ? "/home#staff" : "/#membership";
+    return redirect(`${origin}${dest}`, [...clear, setCookie("naser_next", "", 0), setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
+  }
+
   if (path === "/api/membership/logout" && request.method === "POST") {
     if (!sameOrigin()) return json({ error: "Forbidden" }, 403);
     return new Response(null, { status: 204, headers: { "Set-Cookie": setCookie("naser_session", "", 0) } });
