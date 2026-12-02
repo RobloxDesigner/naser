@@ -10,6 +10,7 @@
   "background_color": "#0b0b1a",
   "theme_color": "#0b0b1a",
   "lang": "en",
+  "prefer_related_applications": false,
   "dir": "ltr",
   "categories": ["social", "lifestyle", "entertainment"],
   "icons": [

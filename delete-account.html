@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Delete your NASER HQ account and data from naser.trade.">
+  <meta name="theme-color" content="#0b0b1a">
+  <title>Delete your account | Naser Services</title>
+  <link rel="canonical" href="https://www.naser.trade/delete-account">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/delete-account.js" defer></script>
+</head>
+<body class="glass dash">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="fx" aria-hidden="true"><div class="fx-glow"></div></div>
+  <nav class="dz-nav" aria-label="Member menu">
+    <a href="/u/naser">Hub</a>
+    <a href="/dashboard">Dashboard</a>
+    <a href="/privacy">Privacy</a>
+    <a class="on" href="/delete-account" aria-current="page">Delete account</a>
+  </nav>
+  <main id="main" class="dz-page rp-page">
+    <p class="dz-mono">Your data</p>
+    <h1 class="rp-title">Delete your account</h1>
+    <p class="rp-lead">You can delete your NASER HQ account and data here, any time. It takes effect right away and cannot be undone.</p>
+
+    <section class="dz-box">
+      <h2>What gets deleted</h2>
+      <ul>
+        <li>Your public page (naser.trade/u/your-name), bio, links, game IDs, avatar, background and music links.</li>
+        <li>Your page stats (views and link clicks) and your linked wallet, if you added one.</li>
+        <li>Any staff application you sent.</li>
+        <li>Your plan roles in the NASER HQ Discord server. A paid subscription is cancelled immediately, so there are no further charges.</li>
+        <li>The name on any report you filed. The report itself stays so staff can finish reviewing it.</li>
+      </ul>
+      <h2>What we keep, and why</h2>
+      <ul>
+        <li>Payment and subscription records (plan, amounts, dates and Stripe IDs). We keep these for up to 7 years because tax, accounting and fraud rules require it. Card numbers are never stored by us; Stripe holds them.</li>
+        <li>Referral credit records, which are part of the same payment records.</li>
+        <li>Database backups roll off within 30 days.</li>
+      </ul>
+      <p>Your Discord account is separate and is not deleted. Leave the NASER HQ server in Discord if you also want to stop being a member there. Questions: <a class="text-link" href="mailto:rosexdev1@gmail.com">rosexdev1@gmail.com</a>. If you can't sign in, email us from the address on your account and we will delete it within 45 days.</p>
+    </section>
+
+    <section id="da-signin" class="dz-box" hidden>
+      <p>Sign in with Discord to confirm it's you. We only use it to find your account.</p>
+      <a class="dz-btn dz-discord" href="/auth/discord?next=delete">Continue with Discord</a>
+    </section>
+
+    <form id="da-form" class="dz-box rp-form" novalidate hidden>
+      <p>Signed in as <strong id="da-name"></strong>.</p>
+      <label class="rp-field">Type DELETE to confirm
+        <input name="confirm" required maxlength="10" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="DELETE">
+      </label>
+      <p class="rp-msg" id="da-msg" role="alert" aria-live="polite"></p>
+      <button class="dz-btn" type="submit">Delete my account for good</button>
+    </form>
+
+    <section id="da-done" class="dz-box" hidden>
+      <h2>Your account was deleted</h2>
+      <p>Your page, stats and roles are gone and you are signed out. Thank you for being part of NASER HQ.</p>
+      <a class="dz-btn" href="/">Back to naser.trade</a>
+    </section>
+  </main>
+</body>
+</html>

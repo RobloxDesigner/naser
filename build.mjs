@@ -53,8 +53,8 @@ const globeScript = `(() => {\n${cobeLocal}\n${await read("globe.js", "utf8")}\n
 const { createHash } = await import("node:crypto");
 const stamp = (text) => createHash("sha256").update(text).digest("hex").slice(0, 10);
 // V30.5: report page, app support (manifest, icons, offline helper) and the favicon on every page.
-const [reportHtml, reportScript, manifest, swScript, faviconSvg] = await Promise.all([
-  read("report.html", "utf8"), read("report.js", "utf8"), read("manifest.webmanifest", "utf8"), read("sw.js", "utf8"), read("favicon.svg", "utf8")
+const [reportHtml, reportScript, deleteHtml, deleteScript, manifest, swScript, faviconSvg] = await Promise.all([
+  read("report.html", "utf8"), read("report.js", "utf8"), read("delete-account.html", "utf8"), read("delete-account.js", "utf8"), read("manifest.webmanifest", "utf8"), read("sw.js", "utf8"), read("favicon.svg", "utf8")
 ]);
 const ICONS = ["favicon-48.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 const iconFiles = await Promise.all(ICONS.map((name) => read(`icons/${name}`)));
@@ -64,6 +64,7 @@ const APP_HEAD = '\n  <link rel="icon" href="/favicon-48.png" sizes="48x48" type
 const withAppHead = (page) => page.includes('rel="manifest"') ? page : page.replace("</title>", () => "</title>" + APP_HEAD);
 const versioned = (page) => withAppHead(page)
   .replace(/(src=")(\/?)report\.js"/g, `$1/report.js?v=${stamp(reportScript)}"`)
+  .replace(/(src=")(\/?)delete-account\.js"/g, `$1/delete-account.js?v=${stamp(deleteScript)}"`)
   .replace(/(href=")(\/?)styles\.css"/g, `$1/styles.css?v=${stamp(css)}"`)
   .replace(/(src=")(\/?)site\.js"/g, `$1/site.js?v=${stamp(script)}"`)
   .replace(/(src=")(\/?)profile\.js"/g, `$1/profile.js?v=${stamp(profileScript)}"`)
@@ -91,20 +92,21 @@ ${legalEntries}
   "/guide": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(guideHtml))} },
   "/verify": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(verifyHtml))} },
   "/staff": { type: "text/html; charset=utf-8", body: ${JSON.stringify(withAppHead(staffHtml))} },
-  "/report": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(reportHtml))} }
+  "/report": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(reportHtml))} },
+  "/delete-account": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(deleteHtml))} }
 };`
 ));
 
 // Static files are served by Workers Assets (binding ASSETS, directory dist/public): Cloudflare answers them
 // from its edge without running the Worker. Only the HTML pages (CSP headers, profile cards) and /api stay in code.
 const ROBOTS = "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /profits\nDisallow: /dashboard\nDisallow: /report\nSitemap: https://www.naser.trade/sitemap.xml\n";
-const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/home</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/verify</loc></url><url><loc>https://www.naser.trade/u/naser</loc></url>' + LEGAL_PATHS.map((p) => `<url><loc>https://www.naser.trade${p}</loc></url>`).join("") + '</urlset>';
+const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/home</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/verify</loc></url><url><loc>https://www.naser.trade/u/naser</loc></url><url><loc>https://www.naser.trade/delete-account</loc></url>' + LEGAL_PATHS.map((p) => `<url><loc>https://www.naser.trade${p}</loc></url>`).join("") + '</urlset>';
 await mkdir(new URL("dist/public/", root), { recursive: true });
 const asset = (name, contents) => writeFile(new URL(`dist/public/${name}`, root), contents);
 await Promise.all([
   asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript), asset("globe.js", globeScript),
   asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image), asset("staff.js", staffScript), asset("dashboard.js", dashboardScript), asset("profits.js", profitsScript),
-  asset("report.js", reportScript), asset("manifest.webmanifest", manifest), asset("sw.js", swScript), asset("favicon.svg", faviconSvg),
+  asset("report.js", reportScript), asset("delete-account.js", deleteScript), asset("manifest.webmanifest", manifest), asset("sw.js", swScript), asset("favicon.svg", faviconSvg),
   ...ICONS.map((name, i) => asset(name, iconFiles[i])),
   // CSS and JS are linked with a content hash (?v=…), so a long immutable cache is safe; images get a day.
   asset("_headers", [
@@ -117,6 +119,7 @@ await Promise.all([
     "/dashboard.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/profits.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/report.js", "  Cache-Control: public, max-age=31536000, immutable",
+    "/delete-account.js", "  Cache-Control: public, max-age=31536000, immutable",
     // The offline helper and manifest must update promptly; icons can be cached for a day.
     "/sw.js", "  Cache-Control: no-cache", "/manifest.webmanifest", "  Cache-Control: public, max-age=3600", "  Content-Type: application/manifest+json",
     ...ICONS.flatMap((name) => [`/${name}`, "  Cache-Control: public, max-age=86400"]), "/favicon.svg", "  Cache-Control: public, max-age=86400",

@@ -223,12 +223,12 @@ async function syncRoles(env, userId, tier) {
   return "ok";
 }
 
-async function stripeApi(env, path, params, idempotencyKey) {
+async function stripeApi(env, path, params, idempotencyKey, method = "POST") {
   const response = await fetch(`https://api.stripe.com/v1/${path}`, {
-    method: "POST",
+    method,
     headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "Content-Type": "application/x-www-form-urlencoded",
       ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) },
-    body: new URLSearchParams(params)
+    ...(method === "POST" ? { body: new URLSearchParams(params) } : {})
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data?.error?.message || "Stripe error");
@@ -300,7 +300,7 @@ async function membershipRoute(request, env, path) {
       redirect_uri: `${origin}/auth/discord/callback`, state, prompt: "none" }).toString();
     // Where to land after sign-in: only these fixed pages are accepted (no open redirect). v25 adds the dashboard.
     const nextPage = new URL(request.url).searchParams.get("next");
-    const next = nextPage === "staff" || nextPage === "dashboard" || nextPage === "report" ? [setCookie("naser_next", nextPage, 600)] : [];
+    const next = nextPage === "staff" || nextPage === "dashboard" || nextPage === "report" || nextPage === "delete" ? [setCookie("naser_next", nextPage, 600)] : [];
     return redirect(url.toString(), [setCookie("naser_oauth", state, 600), ...next]);
   }
 
@@ -331,13 +331,52 @@ async function membershipRoute(request, env, path) {
       await syncProfileRoles(env, user.id, true).catch(() => {});
     }
     const staff = isOwner(env, user.id) || Boolean(await discordMember(env, user.id).then((info) => info.staff).catch(() => false));
-    const goStaffPage = readCookies(request).naser_next === "staff", goDashboard = readCookies(request).naser_next === "dashboard", goReport = readCookies(request).naser_next === "report";
-    return redirect(goStaffPage ? `${origin}/staff` : goDashboard ? `${origin}/dashboard` : goReport ? `${origin}/report` : `${origin}${staff ? "/home#staff" : "/#membership"}`, [clear, setCookie("naser_next", "", 0), setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
+    const goStaffPage = readCookies(request).naser_next === "staff", goDashboard = readCookies(request).naser_next === "dashboard", goReport = readCookies(request).naser_next === "report", goDelete = readCookies(request).naser_next === "delete";
+    return redirect(goStaffPage ? `${origin}/staff` : goDashboard ? `${origin}/dashboard` : goReport ? `${origin}/report` : goDelete ? `${origin}/delete-account` : `${origin}${staff ? "/home#staff" : "/#membership"}`, [clear, setCookie("naser_next", "", 0), setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
   }
 
   if (path === "/api/membership/logout" && request.method === "POST") {
     if (!sameOrigin()) return json({ error: "Forbidden" }, 403);
     return new Response(null, { status: 204, headers: { "Set-Cookie": setCookie("naser_session", "", 0) } });
+  }
+
+  // V33.5: self-serve account deletion (App Store 5.1.1(v), Google Play account-deletion policy).
+  // Cancels any live subscription first (so nobody is billed after deleting), then removes the member's data.
+  // Payment records (memberships, sales, referrals) stay for tax and fraud rules, as the privacy policy says.
+  if (path === "/api/account/delete") {
+    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+    if (!sameOrigin()) return json({ error: "Forbidden" }, 403);
+    const session = await sessionOf(request, env);
+    if (!session) return json({ error: "Sign in with Discord first" }, 401);
+    const body = await boundedJson(request).catch(() => null);
+    if (body?.confirm !== "DELETE") return json({ error: "Type DELETE to confirm." }, 400);
+    if (isOwner(env, session.uid)) return json({ error: "The owner account can't be deleted here. Email support." }, 403);
+    const member = await env.DB.prepare("SELECT * FROM memberships WHERE discord_id = ?").bind(session.uid).first();
+    if (member?.stripe_subscription_id && env.STRIPE_SECRET_KEY && ["trialing", "active", "past_due", "unpaid", "incomplete"].includes(member.status)) {
+      try {
+        await stripeApi(env, `subscriptions/${encodeURIComponent(member.stripe_subscription_id)}`, {}, undefined, "DELETE");
+      } catch (error) {
+        // An already-cancelled subscription is fine; anything else stops here so nobody keeps paying for an account that is gone.
+        if (!/no such subscription|already.*cancel/i.test(String(error?.message))) {
+          return json({ error: "We couldn't cancel your subscription, so nothing was deleted. Try again, use Manage subscription, or email support." }, 502);
+        }
+      }
+    }
+    const page = await env.DB.prepare("SELECT uid FROM profiles WHERE discord_id = ?").bind(session.uid).first();
+    const wallet = await env.DB.prepare("SELECT address FROM wallets WHERE discord_id = ?").bind(session.uid).first();
+    const statements = [];
+    if (page) {
+      statements.push(env.DB.prepare("DELETE FROM profile_views WHERE uid = ?").bind(page.uid));
+      statements.push(env.DB.prepare("DELETE FROM profile_clicks WHERE uid = ?").bind(page.uid));
+    }
+    if (wallet) statements.push(env.DB.prepare("DELETE FROM wallet_snapshots WHERE address = ?").bind(wallet.address));
+    statements.push(env.DB.prepare("DELETE FROM profiles WHERE discord_id = ?").bind(session.uid));
+    statements.push(env.DB.prepare("DELETE FROM wallets WHERE discord_id = ?").bind(session.uid));
+    statements.push(env.DB.prepare("DELETE FROM staff_applications WHERE discord_id = ?").bind(session.uid));
+    statements.push(env.DB.prepare("UPDATE reports SET reporter_id = 'deleted', reporter_name = '' WHERE reporter_id = ?").bind(session.uid));
+    await env.DB.batch(statements);
+    await syncRoles(env, session.uid, null).catch(() => {});
+    return new Response(null, { status: 204, headers: { "Cache-Control": "no-store", "Set-Cookie": setCookie("naser_session", "", 0) } });
   }
 
   if (path === "/api/membership/checkout" || path === "/api/membership/portal") {
@@ -1907,7 +1946,7 @@ const app = {
       }
     }
 
-    if (path === "/api/me" || path === "/api/stripe/webhook" || path.startsWith("/auth/") || path.startsWith("/api/membership/")) {
+    if (path === "/api/me" || path === "/api/stripe/webhook" || path.startsWith("/auth/") || path.startsWith("/api/membership/") || path === "/api/account/delete") {
       try {
         return await membershipRoute(request, env, path);
       } catch (error) {

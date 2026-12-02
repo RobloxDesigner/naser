@@ -19,7 +19,7 @@ export function footer(c, { home = false } = {}) {
   return `<footer class="wrap footer">
     <span>${line}</span>
     <span>Paid plans and market features are for people 18 or older. Not financial advice. Not affiliated with FOMO, Axiom, Discord, Stripe or any wallet.</span>
-    <a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a><a href="/disclosures">Disclosures</a>
+    <a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a><a href="/disclosures">Disclosures</a><a href="/delete-account">Delete account</a>
     <a href="${DISCORD}">NASER HQ on Discord ↗</a>
     <a href="/guide">Guide</a>${home ? `
     <button type="button" class="link-button" id="welcome-open">What is this site?</button>` : ""}
@@ -76,7 +76,9 @@ const privacy = (c) => `
       <p><strong>How we use it.</strong> To give you a membership and a profile page, assign Discord roles, process payments, answer support requests, prevent abuse, and understand how the site is used.</p>
       <p><strong>Who we share it with.</strong> Service providers that run the site: Stripe (payments), Discord (sign-in and roles), Cloudflare (hosting and security) and analytics tools. We do not sell your personal information.</p>
       <p><strong>Public information.</strong> Anything you put on your public profile page is visible to anyone at naser.trade/u/your-page-name. Each page gets a public UID number. Your Discord ID is not shown.</p>
-      <p><strong>How long we keep it.</strong> For as long as your account or membership is active, plus the time needed for tax, accounting and fraud records. Deleting your page removes what you entered on it.</p>
+      <p><strong>How long we keep it.</strong> Your page, links, game IDs, avatar, page stats and linked wallet stay until you delete them or delete your account. Visit counters that stop repeat counting are cleared after about 2 days. Payment and subscription records (plan, amounts, dates and Stripe IDs) are kept for up to 7 years for tax, accounting and fraud rules. Support requests are kept only as long as needed to help you and to prevent abuse. Database backups roll off within 30 days.</p>
+      <p><strong>Delete your account.</strong> Sign in and use <a class="text-link" href="/delete-account">naser.trade/delete-account</a> (also linked at the bottom of every page). It removes your page, stats, linked wallet, staff application and plan roles, and cancels any paid subscription right away. It keeps only the payment records described above. It does not delete your Discord account. You can also email ${esc(c.supportEmail)} and we will delete your account within ${esc(c.responseDays)} days.</p>
+      <p><strong>The NASER app.</strong> The app is naser.trade installed on your phone. It collects nothing beyond what this page lists and uses the same sign-in and the same account deletion.</p>
       <p><strong>Your choices.</strong> You can ask us to see, correct or delete your information, or cancel your subscription, by opening a Discord ticket or emailing ${esc(c.supportEmail)}. We will answer within ${esc(c.responseDays)} days. You can also cancel with the Manage subscription link in Stripe. Depending on where you live (for example the EU, UK or California) you may have further rights to access, correct or delete personal data, or to object to processing; contact us to make a request.</p>
       <p><strong>Age.</strong> Profile pages are for ages 13 and up. Paid plans and market features are for people 18 or older. We do not knowingly collect data from children under 13. If you think we have, tell us and we will delete it.</p>
       <p><strong>Security.</strong> We use reputable providers and limit access, but no system is perfectly secure.</p>
