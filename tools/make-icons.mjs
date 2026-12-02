@@ -3,7 +3,7 @@
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
 
-const BG = [14, 13, 25], RING = [120, 104, 255], INK = [167, 157, 255];
+const BG = [11, 11, 26], RING = [120, 104, 255], INK = [167, 157, 255], MINT = [120, 242, 172];
 // The N, in a 96x96 design grid (same shape as favicon.svg).
 const N = [[28, 72], [28, 24], [37, 24], [59, 55], [59, 24], [68, 24], [68, 72], [59, 72], [37, 41], [37, 72]];
 const inside = (x, y, poly) => {
@@ -35,6 +35,7 @@ function draw(px, { maskable = false } = {}) {
         if (!maskable && !inRounded(u, v, 5, 5, 86, 18)) c = RING;
         const gu = 48 + (u - 48) / glyphScale, gv = 48 + (v - 48) / glyphScale;
         if (inside(gu, gv, N)) c = INK;
+        if ((gu - 77) ** 2 + (gv - 19) ** 2 <= 5.5 * 5.5) c = MINT;
       }
       if (c) { r += c[0]; g += c[1]; b += c[2]; a += 255; }
     }
