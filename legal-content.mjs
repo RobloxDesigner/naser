@@ -43,7 +43,7 @@ const SHELL = (c, title, description, body, path) => `<!doctype html>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
     <div class="wrap header-row">
-      <a class="brand" href="/"><span aria-hidden="true">N</span> Naser Services</a>
+      <a class="brand" href="/"><img class="brand-mark" src="/favicon.svg" alt="" width="32" height="32"> Naser Services</a>
       <nav aria-label="Legal pages"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a><a href="/disclosures">Disclosures</a><a href="/guide">Guide</a></nav>
     </div>
   </header>
