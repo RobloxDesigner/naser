@@ -1,8 +1,8 @@
 # NASER Services v5
 
-Source for **[www.naser.trade](https://www.naser.trade)**, the website of NASER HQ (independent digital development, Newport News, VA).
+Source for **[https://naser.trade](https://naser.trade)**, the website of NASER HQ (independent digital development, Newport News, VA).
 
-naser.trade gives every community member their own page ("your own page, one link"), live Solana market panels, a PnL card builder, a leaderboard, a command list for the NASER Discord and Root bots, and membership tiers.
+https://naser.trade gives every community member their own page ("your own page, one link"), live Solana market panels, a PnL card builder, a leaderboard, a command list for the NASER Discord and Root bots, and membership tiers.
 
 ## What's new in v4.2 (LLC ready)
 
@@ -19,7 +19,7 @@ naser.trade gives every community member their own page ("your own page, one lin
 - **Updates hub** (`/#updates`): every staff announcement from the last 90 days, a launch checklist, and a map of everything on the site. Announcements come from a public, read-only endpoint (`GET /api/announcements`, latest 10, no author details).
 - **Guide refresh** (`/guide`): new Updates section, Free trial and Updates links, trial lengths spelled out, and the sponsor plans next to Free / Silver / Gold / Champion.
 - **Brand deals** section with a downloadable one-page media kit (`/media-kit.pdf`). Every figure in it is dated and comes from platform analytics.
-- **www is the main address**: `naser.trade` redirects to `www.naser.trade`.
+- **Domain routing (v4 historical behavior):** `naser.trade` redirected to `www.naser.trade`. The official public link is now `https://naser.trade`; production routing must be verified separately before changing authentication or checkout configuration.
 - **One Discord invite** used everywhere on the site.
 - Welcome popup says v4, and the limited-offer countdown stops when the offer ends.
 - No database changes were needed for v4.
@@ -54,8 +54,8 @@ Only these are NASER HQ. Anything else is not us.
 
 | Platform | Handle |
 | --- | --- |
-| Website | [www.naser.trade](https://www.naser.trade) |
-| Profile | [www.naser.trade/u/naser](https://www.naser.trade/u/naser) |
+| Website | [https://naser.trade](https://naser.trade) |
+| Profile | [https://naser.trade/u/naser](https://naser.trade/u/naser) |
 | Discord | [discord.gg/55CTFUYt2](https://discord.gg/55CTFUYt2) |
 | Root | Naser Services (invite-only; ask in the Discord) |
 | TikTok | [@naser.him](https://www.tiktok.com/@naser.him) |
@@ -65,7 +65,7 @@ Only these are NASER HQ. Anything else is not us.
 
 ## Brand deals and sponsorships
 
-Download the [media kit](https://www.naser.trade/media-kit.pdf), then join the Discord and open a ticket.
+Download the [media kit](https://naser.trade/media-kit.pdf), then join the Discord and open a ticket.
 
 ## Security
 
