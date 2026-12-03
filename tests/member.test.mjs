@@ -73,6 +73,22 @@ const cb = await call('/auth/discord/callback?code=c&state=' + st, { headers: { 
 const sc = cb.headers.getSetCookie();
 const sess = sc.find((x) => x.startsWith('naser_session=')).split(';')[0];
 ok(cb.status === 302 && /HttpOnly/.test(sc.join()) && /Secure/.test(sc.join()), 'callback sets HttpOnly Secure session');
+const offMe = await (await call('/api/me', { headers: { Cookie: sess } })).json();
+ok(offMe.user.id === '123456789012345678' && offMe.membership?.tier === 'silver' && offMe.tiers.gold === false, 'default-off checkout does not disable an existing membership');
+const beforeOff = calls.length;
+for (const value of [undefined, 'false', 'TRUE']) {
+  if (value === undefined) delete env.NASER_ENABLE_CHECKOUT;
+  else env.NASER_ENABLE_CHECKOUT = value;
+  const off = await call('/api/membership/checkout', {
+    method: 'POST',
+    body: '{"tier":"gold"}',
+    headers: { Origin: 'https://naser.trade', Cookie: sess, 'Content-Type': 'application/json' }
+  });
+  ok(off.status === 503 && /currently unavailable/.test((await off.json()).error), `checkout is off with flag ${String(value)}`);
+}
+ok(!calls.slice(beforeOff).some((c) => c.url.includes('checkout/sessions')), 'default-off checkout never reaches the provider');
+ok((await call('/api/membership/portal', { method: 'POST', headers: { Origin: 'https://naser.trade', Cookie: sess } })).status === 200, 'existing subscriber portal still works with checkout off');
+env.NASER_ENABLE_CHECKOUT = 'true';
 const me = await (await call('/api/me', { headers: { Cookie: sess } })).json();
 ok(me.user.id === '123456789012345678' && me.membership?.tier === 'silver' && me.tiers.gold, '/api/me shows user and active plan');
 const tampered = sess.replace(/.$/, (c) => (c === 'a' ? 'b' : 'a'));

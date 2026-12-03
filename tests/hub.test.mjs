@@ -10,19 +10,20 @@ const call = (path, host = 'www.naser.trade', init = {}) => worker.fetch(new Req
 
 let r = await call('/');
 let page = await r.text();
-ok(r.status === 200 && /<meta name="robots" content="index, follow">/.test(page) && !/noindex/.test(page), 'front page is the hub and is indexable');
+const landing = page;
+ok(r.status === 200 && /<meta name="robots" content="index,\s*follow(?:,[^"]*)?">/.test(page) && !/noindex/.test(page) && page.includes('Welcome to Naser Services'), 'front page is the indexable marketing homepage');
 ok(/<link rel="canonical" href="https:\/\/www\.naser\.trade\/">/.test(page), 'front page canonical is the site root');
-ok(page.includes('id="membership"') && page.includes('data-tier="champion"') && page.includes('id="member-manage"'), 'hub has plans, subscribe and manage buttons');
-ok(page.includes('/profile.js?v='), 'hub loads the profile script');
+ok(!page.includes('/profile.js?v='), 'front page does not load the profile script');
 r = await call('/u/naser'); page = await r.text();
-ok(r.status === 200 && page.includes('id="membership"'), '/u/naser serves the same hub');
+ok(r.status === 200 && page.includes('id="membership"') && page.includes('data-tier="champion"') && page.includes('id="member-manage"'), '/u/naser serves the hub with plan and management controls');
+ok(page.includes('/profile.js?v='), '/u/naser loads the profile script');
 r = await call('/home'); page = await r.text();
-ok(r.status === 200 && page.includes('Welcome to Naser Services'), 'full site lives at /home');
+ok(r.status === 200 && page === landing, '/home is a marketing homepage alias');
 const external = [...page.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"/g)].map((m) => m[1]).filter((u) => !/^https?:\/\/(www\.)?naser\.trade(\/|$)/.test(u));
 const officialFallbacks = new Set(["https://discord.gg/qdCMRwNpa8","https://t.me/naserhim","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://www.instagram.com/dev.naser","https://www.facebook.com/profile.php?id=61584451554254","https://fomo.family/profile/devnaserhim"]);
 ok(external.every((u) => officialFallbacks.has(u) || /^https:\/\/(dexscreener\.com\/|powercabtaxi\.com(\/|$))/.test(u)), '/home outbound links use approved official destinations');
 r = await call('/', 'naser.trade');
-ok(r.status === 308 && r.headers.get('location') === 'https://www.naser.trade/', 'bare domain goes to the hub');
+ok(r.status === 308 && r.headers.get('location') === 'https://www.naser.trade/', 'bare domain redirects to the canonical homepage');
 let threw = false;
 try { await worker.scheduled({ cron: '*/5 * * * *' }, env, { waitUntil: (p) => p.catch(() => { threw = true; }) }); } catch { threw = true; }
 ok(!threw, 'monitor cron runs without crashing when the database is missing');

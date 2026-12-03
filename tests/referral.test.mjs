@@ -16,7 +16,7 @@ const mk = (sql, args = []) => ({
 });
 const env = { DB: { prepare: (s) => mk(s) }, SITE_ORIGIN: 'https://www.naser.trade', SESSION_SECRET: 'sess', STRIPE_WEBHOOK_SECRET: 'whsec',
   DISCORD_CLIENT_ID: '1', DISCORD_CLIENT_SECRET: 's', DISCORD_BOT_TOKEN: 'b', DISCORD_GUILD_ID: '999999999999999999',
-  STRIPE_SECRET_KEY: 'sk', STRIPE_PRICE_GOLD: 'price_g', STRIPE_PRICE_SILVER: 'price_s', STRIPE_PRICE_CHAMPION: 'price_c', DISCORD_ROLE_GOLD: '111111111111111111' };
+  NASER_ENABLE_CHECKOUT: 'true', STRIPE_SECRET_KEY: 'sk', STRIPE_PRICE_GOLD: 'price_g', STRIPE_PRICE_SILVER: 'price_s', STRIPE_PRICE_CHAMPION: 'price_c', DISCORD_ROLE_GOLD: '111111111111111111' };
 const stripeCalls = [];
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url);
