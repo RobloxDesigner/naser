@@ -16,7 +16,9 @@ ok(page.includes('id="official"') && page.includes('id="pnl"') && page.includes(
 ok(page.includes('/media-kit.pdf') && page.includes('/naser-x-proof.png'), '/verify links the media kit and the X proof');
 ok((page.match(/self-reported/gi) || []).length >= 2, 'self-reported figures stay labeled');
 ok(!/mailto:/.test(page), '/verify has no email link (contact is Discord only)');
-ok(!/href="https:\/\/(discord\.gg|t\.me|x\.com|www\.(tiktok|instagram|facebook)\.com)/.test(page), '/verify sends social links through the hub');
+const officialFallbacks = new Set(["https://discord.gg/qdCMRwNpa8","https://t.me/naserhim","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://www.instagram.com/dev.naser","https://www.facebook.com/profile.php?id=61584451554254","https://fomo.family/profile/devnaserhim"]);
+const socialFallbacks = [...page.matchAll(/href="(https:\/\/(?:discord\.gg|t\.me|x\.com|www\.(?:tiktok|instagram|facebook)\.com|fomo\.family)[^"\s]*)"/g)].map((m) => m[1]);
+ok(socialFallbacks.every((url) => officialFallbacks.has(url)) && page.includes('href="https://fomo.family/profile/devnaserhim"'), '/verify only links to approved official social destinations');
 ok(/Content-Security-Policy/i.test([...r.headers.keys()].join(',')) && r.headers.get('Content-Security-Policy').includes("default-src 'self'"), '/verify keeps the security headers');
 r = await call('/verify', 'www.naser.trade', { method: 'POST', body: '{}' });
 ok(r.status === 405, '/verify is read-only');
