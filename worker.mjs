@@ -277,10 +277,13 @@ async function membershipRoute(request, env, path) {
   const json = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
   const sameOrigin = () => request.headers.get("Origin") === origin;
 
+  // New checkout sessions require explicit opt-in; existing billing management is unaffected.
+  const checkoutEnabled = env.NASER_ENABLE_CHECKOUT === "true";
+
   if (path === "/api/me") {
     if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
     const enabled = membershipReady(env);
-    const tiers = Object.fromEntries(Object.keys(TIERS).map((name) => [name, enabled && tierAvailable(env, name)]));
+    const tiers = Object.fromEntries(Object.keys(TIERS).map((name) => [name, enabled && checkoutEnabled && tierAvailable(env, name)]));
     const session = enabled ? await sessionOf(request, env) : null;
     let membership = null;
     if (session) {
@@ -382,6 +385,9 @@ async function membershipRoute(request, env, path) {
   if (path === "/api/membership/checkout" || path === "/api/membership/portal") {
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
     if (!sameOrigin()) return json({ error: "Forbidden" }, 403);
+    if (path === "/api/membership/checkout" && !checkoutEnabled) {
+      return json({ error: "New subscriptions are currently unavailable" }, 503);
+    }
     const session = await sessionOf(request, env);
     if (!session) return json({ error: "Sign in with Discord first" }, 401);
     const row = await env.DB.prepare("SELECT * FROM memberships WHERE discord_id = ?").bind(session.uid).first();
@@ -2006,9 +2012,10 @@ const app = {
       return redirect(`${siteOrigin(request, env)}/u/naser${known ? "?invited=1" : ""}#membership`, known ? [setCookie("naser_ref", String(uid), 30 * 86400)] : []);
     }
 
-    // The front page is the NASER Hub (the /u/naser profile with plans, buy and manage). The full old site lives at /home.
-    const hubPage = path === "/";
-    const asset = profilePage || hubPage ? pages["/profile.html"] : Object.hasOwn(pages, path) ? pages[path] : null;
+    // Keep the marketing homepage at /; /home is an alias and /u/<handle> remains a public profile.
+    const homePage = path === "/";
+    const assetPath = profilePage ? "/profile.html" : homePage ? "/home" : path;
+    const asset = Object.hasOwn(pages, assetPath) ? pages[assetPath] : null;
     // Static files (CSS, JS, images, robots, sitemap) live in Workers Assets and are normally answered before this
     // Worker runs; this fallback only covers a request that reaches the Worker for one of them.
     if (!asset) return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Page not found", { status: 404 });
@@ -2018,7 +2025,7 @@ const app = {
     // The page shells (home, guide, legal pages, /u/*) are the same for everyone, so they are kept at the edge for a few
     // minutes instead of being rebuilt (and the profile card re-read from D1) on every visit. Browsers still revalidate.
     const cache = globalThis.caches?.default;
-    const cacheable = cache && request.method === "GET" && (profilePage || hubPage || path === "/home" || path === "/guide" || path === "/verify" || LEGAL_PAGE_PATHS.has(path));
+    const cacheable = cache && request.method === "GET" && (profilePage || homePage || path === "/home" || path === "/guide" || path === "/verify" || LEGAL_PAGE_PATHS.has(path));
     const edgeKey = new Request(`https://cache.naser.internal/page/${BUILD_ID}${path.toLowerCase().replace(/\/$/, "") || "/"}`);
     let body = null;
     if (cacheable) {
@@ -2027,23 +2034,15 @@ const app = {
     }
     if (body === null) {
       // Profile links unfurl with that person's name, bio, avatar and color (Discord, X, iMessage…).
-      body = profilePage || hubPage ? await withProfileCard(asset.body, hubPage ? "/u/naser" : path, env) : asset.body;
-      if (hubPage) {
-        const origin = env.SITE_ORIGIN || "https://www.naser.trade";
-        body = body.replace('<meta name="robots" content="noindex">', '<meta name="robots" content="index, follow">')
-          .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${origin}/">`)
-          .replace(/(<meta property="og:url" content=")[^"]*(">)/, `$1${origin}/$2`);
-        // When the profile card could not be built (no database, hidden profile) there is no canonical tag yet: add it.
-        if (!/rel="canonical"/.test(body)) body = body.replace("</head>", `  <link rel="canonical" href="${origin}/">\n</head>`);
-      }
+      body = profilePage ? await withProfileCard(asset.body, path, env) : asset.body;
       if (cacheable) {
-        const store = cache.put(edgeKey, new Response(body, { headers: { "Content-Type": asset.type, "Cache-Control": `public, max-age=${profilePage || hubPage ? PROFILE_TTL : PAGE_TTL}` } })).catch(() => {});
+        const store = cache.put(edgeKey, new Response(body, { headers: { "Content-Type": asset.type, "Cache-Control": `public, max-age=${profilePage ? PROFILE_TTL : PAGE_TTL}` } })).catch(() => {});
         if (ctx?.waitUntil) ctx.waitUntil(store); else await store;
       }
     }
     return new Response(request.method === "HEAD" ? null : body, { headers: {
       "Content-Type": asset.type,
-      "Cache-Control": hubPage || profilePage ? "no-cache" : "public, max-age=300",
+      "Cache-Control": homePage || profilePage ? "no-cache" : "public, max-age=300",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "Strict-Transport-Security": "max-age=31536000",
