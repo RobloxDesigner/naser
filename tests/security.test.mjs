@@ -187,7 +187,7 @@ ok(!/mailto:/i.test(html), 'no email links');
   ok(/id="welcome-open"/.test(home), 'footer can reopen the welcome popup');
   ok(!/<script>|\son[a-z]+="/i.test(home), 'welcome popup adds no inline script');
   const invites = home.match(/discord\.gg\/[A-Za-z0-9]+/g) || [];
-  ok(invites.every((i) => i === 'discord.gg/55CTFUYt2'), 'every Discord link is the main invite');
+  ok(invites.every((i) => i === 'discord.gg/6q2w4ks72c'), 'every Discord link is the main invite');
 }
 
 // Claim-your-name check
@@ -216,7 +216,9 @@ ok(!/mailto:/i.test(html), 'no email links');
   ok(!/<script>alert|<img src=x/.test(evil) && /&lt;script&gt;/.test(evil), 'profile unfurl escapes HTML in names and bios');
   ok(!/og:title/.test(await (await call('/u/nobody_here_1')).text()), 'unknown profile gets the generic card');
   const home = await (await call('/home')).text();
-  ok(/og:title" content="Naser Services · Your own page. One link.">/.test(home) && /theme-color" content="#7868ff"/.test(home), 'homepage link card updated');
+  ok(home.includes("og:title\" content=\"Naser Services (NASER HQ) | Your own page, one link\"") && /theme-color" content="#7868ff"/.test(home), "homepage link card updated");
+  const schema = JSON.parse(home.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+  ok(schema["@graph"].length === 2 && schema["@graph"].every((v) => v.name === "Naser Services" && v.alternateName === "NASER HQ" && v.url === "https://www.naser.trade/"), "homepage schema identifies Naser Services and its canonical domain");
 }
 
 // Cache-busting: pages reference versioned CSS/JS, and versioned URLs still resolve
