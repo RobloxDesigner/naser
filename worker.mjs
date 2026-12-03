@@ -1858,6 +1858,11 @@ const app = {
     if (env.SITE_ORIGIN && path !== "/api/stripe/webhook" && path !== "/api/discord/interactions" && !path.startsWith("/api/bot/")) {
       const canonical = new URL(env.SITE_ORIGIN);
       const bare = canonical.hostname.replace(/^www\./, "");
+      // The bare NASER address is a management shortcut; keep OAuth, cookies and APIs on www.
+      // Use a temporary redirect so this navigation choice is reversible and not cached permanently.
+      if (canonical.origin === "https://www.naser.trade" && url.hostname === "naser.trade" && path === "/" && ["GET", "HEAD"].includes(request.method)) {
+        return redirect(`${canonical.origin}/dashboard${url.search}`);
+      }
       const aliases = String(env.ALIAS_HOSTS || "").toLowerCase().split(",").map((h) => h.trim()).filter(Boolean);
       if (url.hostname !== canonical.hostname && (url.hostname === bare || url.hostname === `www.${bare}` || aliases.includes(url.hostname))) {
         return new Response(null, { status: 308, headers: { Location: `${canonical.origin}${path}${url.search}` } });
@@ -2029,6 +2034,8 @@ const app = {
       // Profile links unfurl with that person's name, bio, avatar and color (Discord, X, iMessage…).
       body = profilePage || hubPage ? await withProfileCard(asset.body, hubPage ? "/u/naser" : path, env) : asset.body;
       if (hubPage) {
+        // Only the public home page shows the beginner entrance; member profile pages stay unchanged.
+        body = body.replace('id="creator-start" hidden', 'id="creator-start"');
         const origin = env.SITE_ORIGIN || "https://www.naser.trade";
         body = body.replace('<meta name="robots" content="noindex">', '<meta name="robots" content="index, follow">')
           .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${origin}/">`)
