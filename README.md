@@ -56,7 +56,7 @@ Only these are NASER HQ. Anything else is not us.
 | --- | --- |
 | Website | [https://naser.trade](https://naser.trade) |
 | Profile | [https://naser.trade/u/naser](https://naser.trade/u/naser) |
-| Discord | [discord.gg/55CTFUYt2](https://discord.gg/55CTFUYt2) |
+| Discord | [discord.gg/6q2w4ks72c](https://discord.gg/6q2w4ks72c) |
 | Root | Naser Services (invite-only; ask in the Discord) |
 | TikTok | [@naser.him](https://www.tiktok.com/@naser.him) |
 | Instagram | [@dev.naser](https://www.instagram.com/dev.naser) |
