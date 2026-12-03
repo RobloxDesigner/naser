@@ -19,7 +19,7 @@ naser.trade gives every community member their own page ("your own page, one lin
 - **Updates hub** (`/#updates`): every staff announcement from the last 90 days, a launch checklist, and a map of everything on the site. Announcements come from a public, read-only endpoint (`GET /api/announcements`, latest 10, no author details).
 - **Guide refresh** (`/guide`): new Updates section, Free trial and Updates links, trial lengths spelled out, and the sponsor plans next to Free / Silver / Gold / Champion.
 - **Brand deals** section with a downloadable one-page media kit (`/media-kit.pdf`). Every figure in it is dated and comes from platform analytics.
-- **www is the main address**: `naser.trade` redirects to `www.naser.trade`.
+- **Public creation and private management**: `www.naser.trade/` opens the beginner guide and creator entrance. `naser.trade/` is a temporary redirect to `www.naser.trade/dashboard`. Existing non-root links retain their canonical paths. Authentication, cookies, Stripe and APIs stay on the configured canonical origin.
 - **One Discord invite** used everywhere on the site.
 - Welcome popup says v4, and the limited-offer countdown stops when the offer ends.
 - No database changes were needed for v4.
