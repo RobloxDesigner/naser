@@ -935,3 +935,15 @@ body.dash { --dz-ac: #78f2ac; --dz-ac2: #4fd1ff; --dz-tx: #eef4f0; --dz-mut: #8f
 .dz-brand p { color: #cdd6d0; margin: 6px 0; }
 
 .brand-mark { display: block; width: 2rem; height: 2rem; border-radius: .45rem; }
+
+/* Homepage introduction: keep the first action visible on narrow screens. */
+.bio-intro { max-width: 31ch; margin: .85rem auto 0; color: var(--ink); font-size: clamp(.95rem, 3.8vw, 1.06rem); line-height: 1.55; text-wrap: balance; }
+.bio-card .bio-link:focus-visible, .bio-card .bio-socials a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+@media (max-width: 650px) {
+  .bio-card .bio-link { min-height: 44px; }
+  .bio-card .bio-socials a { width: 44px; height: 44px; }
+  .footer { justify-content: flex-start; gap: .1rem 1rem; padding-bottom: 4.5rem; }
+  .footer span { flex: 0 0 100%; }
+  .footer a, .footer .link-button { display: inline-flex; align-items: center; min-height: 44px; }
+}

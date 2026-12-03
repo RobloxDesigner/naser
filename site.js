@@ -323,9 +323,9 @@ async function refreshMarkets() {
     renderMarkets(); renderSelected();
   } catch {
     get("market-clock").textContent = markets.length ? "Showing last available quotes" : "Market data unavailable";
-    get("chart-status").textContent = markets.length ? "STALE" : "OFFLINE";
-    if (!markets.length) get("token-list").textContent = "No quotes available. Retrying automatically.";
-    get("chart-history").textContent = "Waiting for fresh quotes…";
+    get("chart-status").textContent = markets.length ? "STALE" : "UNAVAILABLE";
+    if (!markets.length) get("token-list").textContent = "No current quotes. Use the external chart to check the provider.";
+    get("chart-history").textContent = markets.length ? "Last available data, not a live price." : "No live chart data available.";
   } finally {
     refreshingMarkets = false;
   }
@@ -339,7 +339,7 @@ get("copy-mint").addEventListener("click", async (event) => {
 });
 get("share-market").addEventListener("click", async () => {
   const market = markets.find((item) => item.id === selectedMarket);
-  const data = { title: `${market?.name || "Solana"} on Naser Services`, text: "Live Solana market data on Naser Services", url: location.href.split("#")[0] + "#panels" };
+  const data = { title: `${market?.name || "Solana"} on Naser Services`, text: "Live Solana market data on Naser Services", url: "https://naser.trade/#panels" };
   if (navigator.share) await navigator.share(data).catch(() => {});
   else await navigator.clipboard.writeText(data.url).catch(() => {});
 });
@@ -362,8 +362,7 @@ const PNL = {
   positions: [
     { token: "Christmax", value: 31.88, change: -4.23 },
     { token: "Fortnite2", value: 2.46, change: 0.11 }
-  ],
-  lastCall: { token: "$CHRISTMAX", text: "Down now. Holding, should be up in a few days." }
+  ]
 };
 
 // 2) Leaderboard (points from the NASER HQ bot). Leave a list empty to show "season starting".
@@ -1398,13 +1397,10 @@ This is the beginning of a new chapter for NASER HQ.`;
   const markSeen = () => { try { localStorage.setItem(KEY, "1"); } catch { /* private mode: the cue just shows again */ } };
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const STEPS = [
-    { sel: ".bio-link.primary", title: "Start here: join the Discord", text: "The main community. Announcements, support tickets and your free-trial claim all happen here." },
-    { sel: '.bio-link[href="#trial"]', title: "Free 30-day trial", text: "Open a support ticket in Discord to claim it. Subject to eligibility." },
-    { sel: '.bio-link[href="#claim"]', title: "Claim your own page", text: "One link for all your accounts, at naser.trade/u/you." },
-    { sel: ".bio-socials", title: "Official accounts", text: "Only these are us. If someone else claims to be staff, it is not us." },
-    { sel: '.bio-link[href="#support"]', title: "Need help?", text: "Open a support ticket and the team will reply in Discord." },
-    { sel: 'header nav a[href="#membership"]', title: "Plans", text: "Compare Free, Silver, Gold and Champion." },
-    { sel: 'header nav a[href="/guide"]', title: "The full guide", text: "Every feature, step by step. Type /help on Discord or !help on Root to try the bot." }
+    { sel: ".bio-link.primary", title: "Start with the guide", text: "See what a NASER page looks like and learn the steps to set up your own." },
+    { sel: '.bio-link[href="https://discord.gg/qdCMRwNpa8"]', title: "Join NASER HQ", text: "Discord is where the community meets and where you can open a private support ticket." },
+    { sel: '.bio-link[href="/verify"]', title: "Check official accounts", text: "Check the official list before trusting someone who says they represent NASER." },
+    { sel: '.bio-link[href="#support"]', title: "Need help?", text: "Find the NASER support channel and open a ticket instead of messaging staff directly." }
   ];
   const make = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text) el.textContent = text; return el; };
 

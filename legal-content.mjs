@@ -5,7 +5,7 @@
 
 export const LEGAL_PATHS = ["/privacy", "/terms", "/refunds", "/disclosures"];
 const SITE = "https://www.naser.trade"; // the one canonical host (the Worker redirects naser.trade to it)
-const DISCORD = `${SITE}/u/naser`;
+const DISCORD = "https://discord.gg/qdCMRwNpa8";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // "we" in the policies: the company once it exists, otherwise the project and its owner.
@@ -19,6 +19,7 @@ export function footer(c, { home = false } = {}) {
   return `<footer class="wrap footer">
     <span>${line}</span>
     <span>Paid plans and market features are for people 18 or older. Not financial advice. Not affiliated with FOMO, Axiom, Discord, Stripe or any wallet.</span>
+    <a href="https://naser.trade/">Official site</a>
     <a href="https://www.instagram.com/dev.naser">Instagram</a><a href="https://x.com/devnaserhim">X</a><a href="https://www.youtube.com/@DevNaser">YouTube</a>
     <a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="/refunds">Refunds</a><a href="/disclosures">Disclosures</a><a href="/delete-account">Delete account</a>
     <a href="${DISCORD}">NASER HQ on Discord ↗</a>
