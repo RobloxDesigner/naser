@@ -1863,6 +1863,13 @@ const app = {
         return new Response(null, { status: 308, headers: { Location: `${canonical.origin}${path}${url.search}` } });
       }
     }
+    // Public community link. Never forward query parameters or request bodies to Discord.
+    if (path === "/join" || path === "/join/") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" } });
+      }
+      return new Response(null, { status: 302, headers: { Location: "https://discord.gg/6q2w4ks72c", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+    }
     if (path === "/api/markets") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       try { return await readMarkets(request, ctx); }
@@ -2033,6 +2040,22 @@ const app = {
         body = body.replace('<meta name="robots" content="noindex">', '<meta name="robots" content="index, follow">')
           .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${origin}/">`)
           .replace(/(<meta property="og:url" content=")[^"]*(">)/, `$1${origin}/$2`);
+        // The public homepage represents the service, not the owner's individual profile.
+        const brandTitle = "Naser Services (NASER HQ) | Your own page. One link.";
+        const brandDescription = "Naser Services (NASER HQ) is an online service for creating shareable profile pages with social links, gaming profiles and community roles.";
+        const brandTags = [
+          ["name", "description", brandDescription],
+          ["property", "og:type", "website"], ["property", "og:site_name", "Naser Services"],
+          ["property", "og:title", brandTitle], ["property", "og:description", brandDescription],
+          ["property", "og:url", origin + "/"], ["property", "og:image", origin + "/hero.jpg"],
+          ["name", "twitter:card", "summary_large_image"], ["name", "twitter:title", brandTitle],
+          ["name", "twitter:description", brandDescription], ["name", "twitter:image", origin + "/hero.jpg"]
+        ];
+        for (const [attr, key] of brandTags) {
+          body = body.replace(new RegExp('<meta\\s+' + attr + '="' + key + '"[^>]*>\\s*', "g"), "");
+        }
+        body = body.replace(/<title>[^<]*<\/title>/, "<title>" + escapeHtml(brandTitle) + "</title>")
+          .replace("</head>", brandTags.map(([attr, key, value]) => '  <meta ' + attr + '="' + key + '" content="' + escapeHtml(value) + '">').join("\n") + "\n</head>");
         // When the profile card could not be built (no database, hidden profile) there is no canonical tag yet: add it.
         if (!/rel="canonical"/.test(body)) body = body.replace("</head>", `  <link rel="canonical" href="${origin}/">\n</head>`);
       }
