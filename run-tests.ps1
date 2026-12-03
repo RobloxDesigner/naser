@@ -1,5 +1,8 @@
 Set-Location $PSScriptRoot
-foreach ($t in Get-ChildItem tests -Filter *.test.mjs) {
+$totalFailures = 0
+$tests = @(Get-ChildItem tests -Filter *.test.mjs)
+if ($tests.Count -eq 0) { throw 'No test files found.' }
+foreach ($t in $tests) {
   $out = node --no-warnings $t.FullName 2>&1 | Out-String
   $code = $LASTEXITCODE
   # Real failures only: "FAIL ..." lines, node:test "✖" lines, and thrown errors. (Not test names like "fails closed".)
@@ -11,5 +14,8 @@ foreach ($t in Get-ChildItem tests -Filter *.test.mjs) {
   # The exit code is the reliable signal: the console code page can garble the test marks above (wallet.test.mjs counted ok=0).
   if ($code -ne 0 -and $fail -eq 0) { $fail = 1 }
   "{0}: ok={1} fail={2}" -f $t.Name, $ok, $fail
+  $totalFailures += $fail
   if ($fail) { ($out -split "`n" | Where-Object $bad | Select-Object -First 5) -join "`n" }
 }
+
+if ($totalFailures -gt 0) { throw "Test suite failed ($totalFailures failure(s)). Deployment blocked." }
