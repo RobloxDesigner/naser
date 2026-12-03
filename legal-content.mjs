@@ -14,12 +14,13 @@ const company = (c) => c.formed ? esc(c.entityName) : "NASER";
 
 export function footer(c, { home = false } = {}) {
   const line = c.formed
-    ? `© 2026 ${esc(c.entityName)}. ${esc(c.brand)} is a brand of ${esc(c.entityName)}, a Virginia company. Managed by ${esc(c.managerName || c.publicName)}.`
+    ? `© 2026 ${esc(c.entityName)}`
     : `© 2026 ${esc(c.brand)} · Owned by ${esc(c.legalOwner)} · Managed by ${esc(c.managerName || c.publicName)} · In partnership with <a href="${esc(c.partnerUrl)}" rel="noopener">${esc(c.partnerName)}</a>`;
   return `<footer class="wrap footer">
     <span>${line}</span>
     <span>Paid plans and market features are for people 18 or older. Not financial advice. Not affiliated with FOMO, Axiom, Discord, Stripe or any wallet.</span>
-    <a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a><a href="/disclosures">Disclosures</a><a href="/delete-account">Delete account</a>
+    <a href="https://www.instagram.com/dev.naser">Instagram</a><a href="https://x.com/devnaserhim">X</a><a href="https://www.youtube.com/@DevNaser">YouTube</a>
+    <a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="/refunds">Refunds</a><a href="/disclosures">Disclosures</a><a href="/delete-account">Delete account</a>
     <a href="${DISCORD}">NASER HQ on Discord ↗</a>
     <a href="/guide">Guide</a>${home ? `
     <button type="button" class="link-button" id="welcome-open">What is this site?</button>` : ""}
