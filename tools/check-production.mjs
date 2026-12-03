@@ -1,4 +1,4 @@
-// Read-only production checks. No login, payments, or database writes.
+// Public GET checks only. No login or payments. Normal profile view counters may increment.
 const hosts = new Set(["naser.trade", "www.naser.trade"]);
 const allowed = (url) => url.protocol === "https:" && hosts.has(url.hostname) && !url.username && !url.password && !url.port;
 async function get(url, accept) {
