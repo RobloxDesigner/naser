@@ -23,13 +23,16 @@ const env = {
   FACEBOOK_APP_ID: 'fid', FACEBOOK_APP_SECRET: 'fsec',
   APPLE_CLIENT_ID: 'aid', APPLE_CLIENT_SECRET: 'asec'
 };
+const hostOf = (url) => { try { return new URL(String(url)).hostname; } catch { return ''; } };
+const pathOf = (url) => { try { return new URL(String(url)).pathname; } catch { return ''; } };
 globalThis.fetch = async (url) => {
-  const u = String(url);
-  if (u.includes('oauth2.googleapis.com/token')) return Response.json({ access_token: 'gat' });
-  if (u.includes('openidconnect.googleapis.com')) return Response.json({ sub: 'g-sub-1', name: 'G User', email: 'g@example.com' });
-  if (u.includes('graph.facebook.com') && u.includes('oauth/access_token')) return Response.json({ access_token: 'fat' });
-  if (u.includes('graph.facebook.com/v21.0/me')) return Response.json({ id: 'f-1', name: 'F User', email: 'f@example.com' });
-  if (u.includes('appleid.apple.com/auth/token')) {
+  const host = hostOf(url);
+  const path = pathOf(url);
+  if (host === 'oauth2.googleapis.com' && path === '/token') return Response.json({ access_token: 'gat' });
+  if (host === 'openidconnect.googleapis.com') return Response.json({ sub: 'g-sub-1', name: 'G User', email: 'g@example.com' });
+  if (host === 'graph.facebook.com' && path.endsWith('/oauth/access_token')) return Response.json({ access_token: 'fat' });
+  if (host === 'graph.facebook.com' && path.endsWith('/me')) return Response.json({ id: 'f-1', name: 'F User', email: 'f@example.com' });
+  if (host === 'appleid.apple.com' && path === '/auth/token') {
     const payload = Buffer.from(JSON.stringify({ sub: 'a-sub-1', email: 'a@example.com' })).toString('base64url');
     return Response.json({ id_token: `hdr.${payload}.sig` });
   }
@@ -48,7 +51,7 @@ const me0 = await (await call('/api/me')).json();
 ok(me0.providers?.google && me0.providers?.facebook && me0.providers?.apple && !me0.providers?.discord, 'exposes social providers without Discord stack');
 
 const gLogin = await call('/auth/google');
-ok(gLogin.status === 302 && gLogin.headers.get('location').includes('accounts.google.com'), 'google login redirects');
+ok(gLogin.status === 302 && hostOf(gLogin.headers.get('location')) === 'accounts.google.com', 'google login redirects');
 const gst = cookieOf(gLogin, 'naser_oauth').slice('naser_oauth='.length);
 const gcb = await call('/auth/google/callback?code=c&state=' + gst, { headers: { Cookie: 'naser_oauth=' + gst } });
 const gsess = cookieOf(gcb, 'naser_session');
@@ -67,7 +70,7 @@ const acb = await call('/auth/apple/callback', {
 ok(acb.status === 302 && cookieOf(acb, 'naser_session').startsWith('naser_session='), 'apple form_post callback sets session');
 
 const fLogin = await call('/auth/facebook');
-ok(fLogin.status === 302 && fLogin.headers.get('location').includes('facebook.com'), 'facebook login redirects');
+ok(fLogin.status === 302 && hostOf(fLogin.headers.get('location')) === 'www.facebook.com', 'facebook login redirects');
 const fst = cookieOf(fLogin, 'naser_oauth').slice('naser_oauth='.length);
 const fcb = await call('/auth/facebook/callback?code=c&state=' + fst, { headers: { Cookie: 'naser_oauth=' + fst } });
 ok(fcb.status === 302 && cookieOf(fcb, 'naser_session').startsWith('naser_session='), 'facebook callback sets session');
