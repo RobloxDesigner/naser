@@ -26,7 +26,7 @@ Release status: planned / deployment unverified.
 
 ## Pricing roadmap
 
-Silver, Gold and Champion are previously proposed subscription names. Current tier prices and benefits require confirmation. Previously discussed Premium pricing: $10.99/month, with a proposed $8.99/month promotion; current availability is unverified. One-time payments of $150 and $200 are proposed amounts only; scope and final prices require approval. Previously discussed advertising: $5/week or $8.99/month; current offers require confirmation. Do not present any of these as active checkout products without validating the live catalog.
+The live membership is one plan, NASER Membership: $10 the first month (promotion code FIRSTMONTH10), then $100 per month. Stripe price price_1UiqGvPb0aU1E1Eeye8jojhF and promotion code promo_1UiqH7Pb0aU1E1Ees2CVbSEP. There is no Stripe trial on that plan. The separate $100 Discord role for 30 days is still claimed by ticket, not checkout. Older Silver, Gold and Champion prices are not the current checkout. Sponsorship amounts on the profits page are unchanged.
 
 ## Payments and launch controls
 

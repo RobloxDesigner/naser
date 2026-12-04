@@ -53,9 +53,11 @@ const globeScript = `(() => {\n${cobeLocal}\n${await read("globe.js", "utf8")}\n
 const { createHash } = await import("node:crypto");
 const stamp = (text) => createHash("sha256").update(text).digest("hex").slice(0, 10);
 // V30.5: report page, app support (manifest, icons, offline helper) and the favicon on every page.
-const [reportHtml, reportScript, deleteHtml, deleteScript, manifest, swScript, faviconSvg] = await Promise.all([
-  read("report.html", "utf8"), read("report.js", "utf8"), read("delete-account.html", "utf8"), read("delete-account.js", "utf8"), read("manifest.webmanifest", "utf8"), read("sw.js", "utf8"), read("favicon.svg", "utf8")
+const [reportHtml, reportScript, deleteHtml, deleteScript, manifest, swScript, faviconSvg, supportHtmlRaw] = await Promise.all([
+  read("report.html", "utf8"), read("report.js", "utf8"), read("delete-account.html", "utf8"), read("delete-account.js", "utf8"), read("manifest.webmanifest", "utf8"), read("sw.js", "utf8"), read("favicon.svg", "utf8"),
+  read("support.html", "utf8")
 ]);
+const supportHtml = swapFooter(supportHtmlRaw, false);
 const ICONS = ["favicon-48.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 const iconFiles = await Promise.all(ICONS.map((name) => read(`icons/${name}`)));
 const APP_HEAD = '\n  <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">\n  <link rel="icon" href="/favicon.svg" type="image/svg+xml">' +
@@ -76,7 +78,7 @@ const versioned = (page) => withAppHead(page)
 
 await mkdir(new URL("dist/server/", root), { recursive: true });
 // A short id of this build, so a page cached at the edge by an older deploy is never served after a new one.
-const buildId = stamp(html + guideHtml + profileHtml + script + worker + JSON.stringify(legal));
+const buildId = stamp(html + guideHtml + profileHtml + supportHtml + script + worker + JSON.stringify(legal));
 const legalEntries = LEGAL_PATHS.map((p) => `  "${p}": { type: "text/html; charset=utf-8", body: ${JSON.stringify(withAppHead(renderLegalPage(p, legal)))} },`).join("\n");
 // RFC 9116 contact file (Cloudflare's security scan asks for one). The Expires date must be refreshed once a year.
 const securityTxt = `Contact: mailto:${legal.supportEmail}\nContact: https://www.naser.trade/u/naser\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: en\nCanonical: https://www.naser.trade/.well-known/security.txt\n`;
@@ -94,14 +96,15 @@ ${legalEntries}
   "/verify": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(verifyHtml))} },
   "/staff": { type: "text/html; charset=utf-8", body: ${JSON.stringify(withAppHead(staffHtml))} },
   "/report": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(reportHtml))} },
-  "/delete-account": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(deleteHtml))} }
+  "/delete-account": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(deleteHtml))} },
+  "/support": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(supportHtml))} }
 };`
 ));
 
 // Static files are served by Workers Assets (binding ASSETS, directory dist/public): Cloudflare answers them
 // from its edge without running the Worker. Only the HTML pages (CSP headers, profile cards) and /api stay in code.
 const ROBOTS = "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /profits\nDisallow: /dashboard\nDisallow: /report\nSitemap: https://www.naser.trade/sitemap.xml\n";
-const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/home</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/verify</loc></url><url><loc>https://www.naser.trade/u/naser</loc></url><url><loc>https://www.naser.trade/delete-account</loc></url>' + LEGAL_PATHS.map((p) => `<url><loc>https://www.naser.trade${p}</loc></url>`).join("") + '</urlset>';
+const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/home</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/verify</loc></url><url><loc>https://www.naser.trade/u/naser</loc></url><url><loc>https://www.naser.trade/delete-account</loc></url><url><loc>https://www.naser.trade/support</loc></url>' + LEGAL_PATHS.map((p) => `<url><loc>https://www.naser.trade${p}</loc></url>`).join("") + '</urlset>';
 await mkdir(new URL("dist/public/", root), { recursive: true });
 const asset = (name, contents) => writeFile(new URL(`dist/public/${name}`, root), contents);
 await Promise.all([
