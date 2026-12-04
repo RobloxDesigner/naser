@@ -152,16 +152,15 @@ ok(!/mailto:/i.test(html), 'no email links');
   globalThis.fetch = before;
 }
 
-// Guide page
+// Guide page (standalone field guide: no JS; CSP still applied by the Worker)
 {
   const guide = await call('/guide');
   const body = await guide.text();
-  ok(guide.status === 200 && /How it works\./.test(body) && guide.headers.get('content-security-policy'), '/guide is served with the security headers');
-  // v4: the only script allowed is the same-origin Updates loader; no inline scripts, handlers or email links.
-  const scripts = body.match(/<script[^>]*>/gi) || [];
-  ok(scripts.length === 1 && /^<script src="\/updates\.js\?v=[0-9a-f]{10}" defer>$/.test(scripts[0]) && !/<script[^>]*>[^<]/i.test(body) &&
-    !/\son[a-z]+="|mailto:/i.test(body), 'guide has only the updates.js script, no inline scripts, handlers or email links');
-  ok(/\/u\/naser/.test(body) && !/KPvVC7GCtz/.test(body) && !/discord\.gg\//.test(body), 'guide sends every outbound link through the NASER Hub');
+  ok(guide.status === 200 && /How to make your page/.test(body) && guide.headers.get('content-security-policy'), '/guide is served with the security headers');
+  const scripts = body.match(/<script\b[^>]*>/gi) || [];
+  ok(scripts.length === 0 && !/<script[^>]*>[^<]/i.test(body) && !/\son[a-z]+="|mailto:/i.test(body), 'guide has no scripts, no inline handlers and no email links');
+  const invites = body.match(/discord\.gg\/[A-Za-z0-9]+/g) || [];
+  ok(invites.every((i) => i === 'discord.gg/6q2w4ks72c') && !/KPvVC7GCtz|qdCMRwNpa8|55CTFUYt2|yNk6VtW9hC/.test(body), 'guide uses only the official Discord invite');
   ok((await (await call('/sitemap.xml')).text()).includes('https://www.naser.trade/guide'), 'guide is in the sitemap');
 }
 
@@ -187,7 +186,7 @@ ok(!/mailto:/i.test(html), 'no email links');
   ok(/id="welcome-open"/.test(home), 'footer can reopen the welcome popup');
   ok(!/<script>|\son[a-z]+="/i.test(home), 'welcome popup adds no inline script');
   const invites = home.match(/discord\.gg\/[A-Za-z0-9]+/g) || [];
-  ok(invites.every((i) => i === 'discord.gg/55CTFUYt2'), 'every Discord link is the main invite');
+  ok(invites.length > 0 && invites.every((i) => i === 'discord.gg/6q2w4ks72c'), 'every Discord link is the main invite');
 }
 
 // Claim-your-name check
