@@ -61,7 +61,7 @@ Verified against `legal.config.json`, site copy, store listing, and repository L
 
 ## Product / payments facts
 
-- Sign-in: Discord OAuth (`/auth/discord`)
+- Sign-in: Apple, Google, Facebook/Meta, or Discord OAuth (`/auth/apple`, `/auth/google`, `/auth/facebook`, `/auth/discord`). Free pages work with any provider; paid membership Discord roles require Discord sign-in.
 - Sessions: HMAC-SHA256 signed HttpOnly Secure SameSite=Lax cookies
 - Payments: Stripe Checkout / subscriptions (card data never stored by NASER)
 - Membership: billed in USD; first month promo then recurring (see live Stripe catalog / support page)
