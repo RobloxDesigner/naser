@@ -855,6 +855,9 @@ body.dash { --dz-ac: #78f2ac; --dz-ac2: #4fd1ff; --dz-tx: #eef4f0; --dz-mut: #8f
 .dz-btn.dz-ghost { background: #151b18; color: var(--dz-tx); border-color: var(--dz-line); font-weight: 600; }
 .dz-btn.dz-ghost:hover { border-color: var(--dz-ac); color: var(--dz-ac); }
 .dz-discord { background: #5865f2; border-color: #5865f2; color: #fff; width: 100%; margin-top: 14px; }
+.auth-providers, .dz-auth { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dz-auth { flex-direction: column; margin-top: 14px; }
+.dz-auth .dz-btn { width: 100%; margin: 0; }
 .dz-signin { max-width: 480px; margin: 14px auto 0; }
 .dz-signin h1 { font-size: 22px; margin: 0 0 8px; }
 .dz-signin p { color: #cdd6d0; }

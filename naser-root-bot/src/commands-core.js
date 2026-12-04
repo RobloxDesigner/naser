@@ -6,8 +6,8 @@ const BOT_COMMANDS = [
   { name: "help", about: "List every command" },
   { name: "site", about: "Website, guide, updates and your own page" },
   { name: "links", about: "Official accounts (only these are us)" },
-  { name: "plans", about: "Free, Silver, Gold and Champion memberships" },
-  { name: "trial", about: "Free 30-day membership trial" },
+  { name: "plans", about: "Free page and NASER Membership pricing" },
+  { name: "trial", about: "Free 30-day $100 Discord role trial" },
   { name: "support", about: "Open a support ticket" },
   { name: "interview", about: "Request an interview" },
   { name: "ads", about: "Premium Ad (sponsored placement)" },
@@ -61,7 +61,7 @@ async function runBotCommand(raw, ctx = {}) {
   if (!parsed) return null;
   if (parsed.target && ctx.botName && parsed.target.toLowerCase() !== String(ctx.botName).toLowerCase()) return null;
   const site = String(ctx.site || "https://naser.trade").replace(/\/+$/, "");
-  const discord = ctx.discord || "https://discord.gg/yNk6VtW9hC";
+  const discord = ctx.discord || "https://discord.gg/6q2w4ks72c";
   const root = ctx.root || ""; // Root is invite-only: set ROOT_URL to the community invite link when you have one
   const p = ctx.prefix || "/";
   const reply = (text) => ({ text: fitBotText(text, ctx.maxLen) });
@@ -78,9 +78,9 @@ async function runBotCommand(raw, ctx = {}) {
         "Telegram: https://t.me/naserhim", "Twitch: https://www.twitch.tv/naserhim", "Facebook: https://www.facebook.com/profile.php?id=61584451554254",
         "If someone else claims to be staff, it is not us."].join("\n"));
     case "plans":
-      return reply(`Memberships: Free, Silver, Gold and Champion.\nCompare plans: ${site}/#membership\nFree 30-day membership trial: open a support ticket in Discord (${discord}), subject to eligibility.`);
+      return reply(`Plans: free page, or NASER Membership ($10 your first month, then $100/month).\nCompare plans: ${site}/#membership\nSeparate $100 Discord role free for 30 days: open a support ticket in Discord (${discord}), subject to eligibility.`);
     case "trial":
-      return reply(`Join the Discord for the $100 plan for 1 month free before public release: ${discord}\nTo claim the free 30-day membership trial, open a support ticket there (subject to eligibility).\nDetails: ${site}/#trial`);
+      return reply(`Join the Discord for the $100 Discord role free for 30 days: ${discord}\nTo claim it, open a support ticket there (subject to eligibility). This is not the Stripe NASER Membership checkout.\nDetails: ${site}/#trial`);
     case "support":
       return reply(`Need help? Open a support ticket in the NASER HQ Discord: ${discord}\nOnly the accounts listed by ${p}links are us.`);
     case "interview":

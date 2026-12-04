@@ -36,13 +36,21 @@ for (const [path, word] of [['/privacy', 'What we collect'], ['/terms', 'Members
 }
 const disclosures = await (await call('/disclosures')).text();
 if (config.formed) {
-  ok(disclosures.includes(config.entityName) && /Virginia limited liability company/.test(disclosures), 'formed LLC is named on disclosures');
+  ok(
+    disclosures.includes(config.entityName)
+      && /limited liability company/.test(disclosures)
+      && disclosures.includes(config.publicBrand || 'Naser Services (NASER HQ)')
+      && disclosures.includes(config.legalOwner)
+      && disclosures.includes(config.managerName || config.publicName)
+      && !/not yet a registered company/.test(disclosures),
+    'formed LLC disclosures name the company, public brand, owner and manager'
+  );
   ok((await (await call('/')).text()).includes(config.entityName), 'the home page names the formed LLC');
 } else {
   ok(disclosures.includes(config.legalOwner) && /not yet a registered company/.test(disclosures), 'before the LLC exists the owner is named, not a company');
-  ok(!new RegExp(config.entityName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(await (await call('/')).text()), 'the home page does not claim an LLC that is not formed yet');
+  ok(!/\bNaser LLC\b/.test(await (await call('/')).text()), 'the home page does not claim an LLC that is not formed yet');
 }
-for (const path of ['/', '/home', '/u/naser']) {
+for (const path of ['/', '/guide', '/u/naser']) {
   const html = await (await call(path)).text();
   ok(html.includes('href="/privacy"') && html.includes('href="/terms"') && html.includes('href="/refunds"') && html.includes('href="/disclosures"'), `${path} footer links to the four legal pages`);
 }
@@ -50,9 +58,11 @@ for (const path of ['/', '/home', '/u/naser']) {
 // Links on the main pages go through the profile page.
 const home = await (await call('/home')).text();
 const guide = await (await call('/guide')).text();
-const officialFallbacks = new Set(["https://discord.gg/6q2w4ks72c","https://t.me/naserhim","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://www.instagram.com/dev.naser","https://www.facebook.com/profile.php?id=61584451554254","https://fomo.family/profile/devnaserhim"]);
-const socialFallbacks = [...home.matchAll(/href="(https:\/\/(?:discord\.gg|t\.me|x\.com|www\.(?:tiktok|instagram|facebook)\.com|fomo\.family)[^"\s]*)"/g)].map((m) => m[1]);
-ok(socialFallbacks.every((url) => officialFallbacks.has(url)) && [...officialFallbacks].every((url) => home.includes('href="'+url+'"')), 'home social links point directly to the approved accounts');
+const officialFallbacks = new Set(["https://discord.gg/6q2w4ks72c","https://t.me/naserhim","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://www.instagram.com/dev.naser","https://www.facebook.com/profile.php?id=61584451554254","https://fomo.family/profile/devnaserhim","https://www.twitch.tv/naserhim","https://www.youtube.com/@DevNaser"]);
+const safetyLinks = new Set(["https://www.facebook.com/ReportingFraud","https://safety.google/safety/"]);
+const socialFallbacks = [...(home + guide).matchAll(/href="(https:\/\/(?:discord\.gg|t\.me|x\.com|www\.(?:tiktok|instagram|facebook|youtube|twitch)\.(?:com|tv)|fomo\.family)[^"\s]*)"/g)].map((m) => m[1]);
+const youtubeOfficial = 'https://www.youtube.com/@DevNaser';
+ok(socialFallbacks.every((url) => officialFallbacks.has(url) || safetyLinks.has(url)) && [...officialFallbacks].filter((url) => url !== youtubeOfficial).every((url) => home.includes('href="'+url+'"')), 'home social links point directly to the approved accounts');
 ok(/discord\.gg\/6q2w4ks72c/.test(guide) && /App Store week/.test(guide), 'guide keeps the official Discord invite and App Store week note');
 ok(!/verified-account/.test(home), 'no Verified account badge is shown until each channel is confirmed');
 ok(!home.includes('Owner, NASER HQ'), 'the bio card no longer calls Meelad the owner');
@@ -68,13 +78,14 @@ const q = queries; const second = await call('/u/naser'); await second.text();
 ok(cachePuts === 1 && queries === q, 'a repeat visit to /u/<name> is served from the edge copy (no D1 reads)');
 ok(second.headers.get('Cache-Control') === 'no-cache', 'browsers still revalidate pages');
 
-// The LLC switch: with formed=true the same templates name the company from legal.config.json.
+// The LLC switch: with formed=true the same templates name the exact registered entity.
 const { footer, renderLegalPage } = await import(new URL('../legal-content.mjs', import.meta.url).href);
-const formed = { ...config, formed: true, entityName: config.entityName || 'Naser LLC' };
-const unformed = { ...config, formed: false };
-ok(renderLegalPage('/terms', formed).includes(`${formed.entityName}, a Virginia limited liability company`), 'formed=true names the LLC in the terms');
-ok(footer(formed).includes(`© 2026 ${formed.entityName}`), 'formed=true footer carries the company copyright');
-ok(footer(unformed).includes(config.legalOwner) && !footer(unformed).includes(`© 2026 ${formed.entityName}`), 'formed=false footer names the owner, not the company copyright');
+const formed = { ...config, formed: true, entityName: 'Naser LLC', publicBrand: 'Naser Services (NASER HQ)', jurisdiction: 'Virginia' };
+ok(renderLegalPage('/terms', formed).includes('Naser LLC, a Virginia limited liability company'), 'formed=true names the LLC in the terms');
+ok(footer(formed).includes(`${formed.brand || config.brand} is a brand of Naser LLC`), 'formed=true footer carries the NASER brand line');
+ok(footer(formed).includes('Naser Services (NASER HQ) is a brand of Naser LLC'), 'formed=true footer carries the public brand line');
+ok(footer(formed).includes('Owned by') && footer(formed).includes('Curated by'), 'formed=true footer names owner and curator');
+ok(!footer({ ...config, formed: false }).includes('brand of Naser LLC'), 'formed=false footer does not');
 
 // UID 1
 const row = (sql, ...a) => sqlite.prepare(sql).get(...a);
