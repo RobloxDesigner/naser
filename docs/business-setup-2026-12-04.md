@@ -29,3 +29,4 @@ Use the exact registered name **Naser LLC** on every business application. Do no
 ## Website alignment
 
 `legal.config.json` holds `entityName`, `publicBrand`, `formationDate` and `jurisdiction`. Rebuild with `node build.mjs` after edits so Worker-served legal pages and footers pick up the change.
+
