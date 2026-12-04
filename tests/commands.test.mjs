@@ -60,7 +60,7 @@ const roles = (await core.runBotCommand('/role', { site: 'https://www.naser.trad
 ok(roles.includes('Update your roles by signing in to Discord or Root via the bot. Soon.') && !roles.includes('@everyone'), '/roles explains how to update roles and never pings @everyone');
 
 const trial = (await core.runBotCommand('/trial', { site: 'https://www.naser.trade' })).text;
-ok(trial.includes('$100 plan for 1 month free before public release') && trial.includes('subject to eligibility'), '/trial shows the free-month offer and its eligibility condition');
+ok(trial.includes('$100 Discord role free for 30 days') && trial.includes('subject to eligibility'), '/trial shows the free Discord role offer and its eligibility condition');
 
 // ---- Telegram ----
 const tg = (text, type = 'private', secret = 'tg-secret') => post('/api/bot/telegram', { message: { text, chat: { id: 123, type } } }, { 'X-Telegram-Bot-Api-Secret-Token': secret });

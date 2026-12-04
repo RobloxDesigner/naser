@@ -1,60 +1,49 @@
-# NASER | Version 22 project status
+# NASER | Project status
 
-Review date: December 1, 2026 (Eastern time)
+Review date: December 4, 2026 (Eastern time)
 Website: https://naser.trade/
-Release status: planned / deployment unverified.
+Release status: code on `main` tracks v5 product copy; production deploy is operator-controlled (`deploy-v5.ps1` / Cloudflare Worker `naser-trade`).
 
 ## Evidence and development progress
 
 | Item | Status |
 | --- | --- |
-| GitHub repository RobloxDesigner/naser | Verified accessible; main contains a minimal README and Boost Software License 1.0 |
-| Version 3 development and earlier releases | Previously reported by project operator; not independently verified in this repository |
-| Version 22 production deployment | Unverified; public website could not be retrieved during this review |
-| Customer dashboards, app builder and live analytics | Planned; implementation and testing unverified |
-| Stripe live checkout and customer entitlements | Pending verification |
-| Virginia LLC registration | Certificate of Organization reviewed for Naser LLC (formed Dec 2, 2026, Virginia). Active SCC status, entity ID and ownership remain independently unverified |
+| GitHub repository RobloxDesigner/naser | Active; Worker + D1 site source of truth |
+| Public product copy | Single NASER Membership; multi-provider sign-in; unified Discord invite `discord.gg/6q2w4ks72c` |
+| Legal pages | Generated from `legal.config.json` / `legal-content.mjs`; Naser LLC formed Dec 2, 2026; owner + attorney review flags set |
+| Stripe live checkout | Live price `price_1UiqGvPb0aU1E1Eeye8jojhF` and promo `promo_1UiqH7Pb0aU1E1Ees2CVbSEP` wired in Worker; operator must keep secrets current |
+| Virginia LLC registration | Certificate of Organization supports formation Dec 2, 2026. Active SCC status, EIN, and ownership remain independently unverified |
 
-## Version 22 product scope
+## Current product scope (live site)
 
-- Individual customer accounts and isolated dashboards for creators and businesses.
-- Branded profile pages, social links, business information, and configurable apps or integrations.
-- Live visitor analytics with clear definitions, privacy controls, and no fabricated visitor counts.
-- Responsive dark interface, accessible navigation, clear loading and error states.
-- Role-based access, server-side authorization, audit logs, support and account deletion workflows.
-- Separate recurring subscription and one-time purchase entitlements; define duration, deliverables and cancellation terms before sale.
+- Free member pages at `naser.trade/u/<handle>` with social links and IDs.
+- Sign-in with Apple, Google, Facebook, or Discord.
+- NASER Membership checkout for Discord-linked accounts; page perks match the former Champion tier.
+- PnL card builder, market panels, leaderboard, bots, support and staff tools.
+- Public legal pages: `/privacy`, `/terms`, `/refunds`, `/disclosures`.
 
-## Pricing roadmap
+## Pricing
 
-The live membership is one plan, NASER Membership: $10 the first month (promotion code FIRSTMONTH10), then $100 per month. Stripe price price_1UiqGvPb0aU1E1Eeye8jojhF and promotion code promo_1UiqH7Pb0aU1E1Ees2CVbSEP. There is no Stripe trial on that plan. The separate $100 Discord role for 30 days is still claimed by ticket, not checkout. Older Silver, Gold and Champion prices are not the current checkout. Sponsorship amounts on the profits page are unchanged.
+The live membership is one plan, NASER Membership: $10 the first month (promotion code FIRSTMONTH10), then $100 per month. There is no Stripe trial on that plan. The separate $100 Discord role for 30 days is still claimed by ticket, not checkout. Older Silver, Gold and Champion prices are not the current checkout. Sponsorship amounts on the profits page are unchanged.
 
 ## Payments and launch controls
 
-Use Stripe Checkout for one-time payments and recurring subscriptions. Validate the live product catalog, signed webhooks, successful and failed payments, cancellation, refunds and customer portal. Grant entitlements only after verified payment events. Keep test and live environments separate. Publish terms, privacy, refund and renewal disclosures; restrict age-sensitive products appropriately. No guaranteed investment returns or trading execution claims.
+Use Stripe Checkout for recurring membership. Validate signed webhooks, cancellations, refunds and the customer portal. Grant entitlements only after verified payment events. Keep test and live environments separate. Publish terms, privacy, refund and renewal disclosures. No guaranteed investment returns or trading execution claims.
 
 ## Legal registration
 
-Public legal pages use the exact registered name **Naser LLC** (public brand: Naser Services / NASER HQ). A Certificate of Organization video supports formation on December 2, 2026 in Virginia. Confirm active SCC status, entity ID, registered agent, operating agreement, authorized signatories and payment account ownership before claiming full verification. Personal addresses and private records stay out of this public repository. See `docs/business-setup-2026-12-04.md`.
-
-## Financial reporting
-
-No current financial results were independently verified in this review. Keep operating revenue, expenses, refunds, fees, cash, realized business profit/loss, paying customer counts and crypto positions in separate ledger categories. Unknown values remain unknown, not zero. Prior budget reports conflict and require reconciliation against records. The CHRISTMAX position, if still held, must be recorded separately with verified cost basis and market value, without double counting. Do not publish private balances or wallet details in this public repository.
+Public legal pages use the exact registered name **Naser LLC** (public brand: Naser Services / NASER HQ). Confirm active SCC status, entity ID, registered agent, operating agreement, authorized signatories and payment account ownership before claiming full verification. See `docs/business-setup-2026-12-04.md`.
 
 ## Release acceptance checklist
 
-- [ ] Verify deployed build version, commit SHA and production URL.
-- [ ] Test sign-up, account isolation, dashboard creation, app configuration and analytics.
-- [ ] Verify subscription and one-time product prices and terms.
-- [ ] Test payment webhooks, access controls, cancellations and refunds.
-- [ ] Confirm legal registration and authorized business ownership.
-- [ ] Reconcile financial ledger privately and approve public metrics.
-- [ ] Review documentation and obtain release approval before publishing.
+- [ ] Verify deployed build version, commit SHA and production URL after each publish.
+- [ ] Smoke-test sign-in providers, free page claim, membership checkout and Discord role sync.
+- [ ] Confirm legal pages and footer brand line match `legal.config.json`.
+- [ ] Reconcile financial ledger privately; do not publish private balances.
 
 ## Official references
 
 - Virginia SCC business registration: https://www.scc.virginia.gov/businesses/
-- Virginia LLC forms and fees: https://www.scc.virginia.gov/businesses/forms-and-fees/virginia-limited-liability-companies/
 - Stripe Checkout: https://stripe.com/payments/checkout
-- Stripe payment events: https://docs.stripe.com/payments/existing-customers?platform=web&ui=stripe-hosted
 
-The existing LICENSE remains unchanged. This document describes project status and proposed requirements, not a production release or legal certification.
+The existing LICENSE remains unchanged. This document describes project status, not a legal certification.

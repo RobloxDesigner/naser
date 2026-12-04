@@ -805,7 +805,7 @@ const profileError = get("profile-error");
 const linkRows = get("link-rows");
 const idRows = get("id-rows");
 const ACCENTS = { green: "#78f2ac", gold: "#f5c95c", red: "#ff8087", blue: "#7cc4ff", purple: "#c3a6ff", pink: "#ff9ad5", white: "#f1f5ef" };
-const PLAN_NAMES = { free: "Free", silver: "Silver", gold: "Gold", champion: "Champion" };
+const PLAN_NAMES = { free: "Free", silver: "Silver", gold: "Gold", champion: "Champion", membership: "NASER Membership" };
 let perks = { links: 6, ids: 3, minHandle: 5, accent: false, banner: false };
 
 for (const [name, hex] of Object.entries(ACCENTS)) {
@@ -823,22 +823,26 @@ for (const [name, hex] of Object.entries(ACCENTS)) {
 }
 
 function applyPerks(plan) {
-  get("perk-note").textContent = plan === "free"
-    ? "Free page: 6 socials, 3 IDs, names of 5+ characters. Silver adds your Discord avatar, accent colors, 16 socials and 8 IDs. Gold adds banners, a view counter and short names."
-    : `${PLAN_NAMES[plan]} page: ${perks.links} socials, ${perks.ids} IDs${perks.banner ? ", banners, view counter and short names" : ", avatar and accent colors"}${plan === "champion" ? ", Champion glow and a pinned main link" : ""}.`;
+  const paid = plan && plan !== "free";
+  get("perk-note").textContent = !paid
+    ? "Free page: 6 socials, 3 IDs, names of 5+ characters. NASER Membership unlocks Discord avatar, accent colors, 16 socials, 8 IDs, banners, music, a view counter, short names, and a pinned main link."
+    : `${PLAN_NAMES[plan] || "Member"} page: ${perks.links} socials, ${perks.ids} IDs, banners, view counter, short names${perks.pin ? ", glow and a pinned main link" : ""}.`;
   for (const input of profileForm.querySelectorAll("[name=accent]")) input.disabled = !perks.accent;
   profileForm.elements.banner.disabled = !perks.banner;
   get("look-lock").hidden = perks.accent;
-  get("look-lock").textContent = "Silver";
+  get("look-lock").textContent = "Member";
   get("banner-lock").hidden = perks.banner;
-  // V30.5: custom background is Silver+, music is Gold+ (location, clock and call-out are free).
+  get("banner-lock").textContent = "Member";
+  // Paid membership unlocks custom background and music (location, clock and call-out stay free).
   profileForm.elements.background.disabled = !perks.background;
   get("bg-lock").hidden = Boolean(perks.background);
+  get("bg-lock").textContent = "Member";
   profileForm.elements.music.disabled = !perks.music;
   get("music-lock").hidden = Boolean(perks.music);
+  get("music-lock").textContent = "Member";
   get("handle-hint").textContent = perks.minHandle <= 3
     ? "3 to 20 lowercase letters, numbers or underscores."
-    : "5 to 20 lowercase letters, numbers or underscores. Gold unlocks 3 and 4 letter names.";
+    : "5 to 20 lowercase letters, numbers or underscores. NASER Membership unlocks 3 and 4 letter names.";
 }
 
 function setSteps(done) {
@@ -1332,25 +1336,20 @@ window.naserLoadProfile = loadProfile;
 
   const form = get("staff-announce-form");
   if (!form) return;
-  const DEFAULT_MESSAGE = `🚀 NASER Services V3.1 is officially live.
+  const DEFAULT_MESSAGE = `🚀 NASER Services update — Naser LLC
 
 Your own page. One link. One community.
 
-After extensive development, we are officially releasing Naser Services to the public.
-
-What's included:
-• Custom personal profile pages
-• Discord account integration
-• Unique member UIDs
-• Social links and gaming profiles
-• Silver, Gold and Champion memberships
+What's live now:
+• Free pages at naser.trade/u/you
+• Sign in with Apple, Google, Facebook, or Discord
+• NASER Membership: $10 your first month, then $100/month
 • Portfolio and PnL builder
-• Live Solana market panels
-• Community leaderboards.
+• Live Solana market panels and leaderboards
 • Discord and Root bot commands
-• Community support system
+• Support tickets in NASER HQ Discord
 
-This is the beginning of a new chapter for NASER HQ.`;
+Not financial advice. Memberships are 18+.`;
   let footer = "";
   let nextAllowedAt = 0;
   const send = get("staff-announce-send");
