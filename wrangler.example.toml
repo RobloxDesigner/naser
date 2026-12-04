@@ -1,10 +1,13 @@
 # naser.trade on your own Cloudflare account.
 # Build first: node build.mjs  → dist/server/index.js
 # Deploy:      npx wrangler@4 deploy
+# Same shape as the committed wrangler.toml. Copy that file to wrangler.local.toml
+# for a real deploy. `previews = {}` must stay top-level so `npx wrangler preview` can run.
 name = "naser-trade"
 main = "dist/server/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
+previews = {}
 
 # Serve the site on naser.trade from this Worker (Cloudflare creates the DNS record itself).
 # Needs the old ChatGPT-managed DNS records for naser.trade and www removed first.

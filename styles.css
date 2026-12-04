@@ -935,3 +935,71 @@ body.dash { --dz-ac: #78f2ac; --dz-ac2: #4fd1ff; --dz-tx: #eef4f0; --dz-mut: #8f
 .dz-brand p { color: #cdd6d0; margin: 6px 0; }
 
 .brand-mark { display: block; width: 2rem; height: 2rem; border-radius: .45rem; }
+
+/* ===== App Store week: story, calculators, smooth motion ===== */
+.button, .chip, .bio-link, .nav-cta, .panel, .card {
+  transition: border-color .22s ease, background-color .22s ease, transform .22s ease, box-shadow .22s ease, color .22s ease;
+}
+.button:hover, .bio-link:hover { transform: translateY(-1px); }
+.button:active, .bio-link:active { transform: translateY(0); }
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s ease; }
+.reveal.is-in { opacity: 1; transform: none; }
+.release-banner {
+  margin: 1.25rem 0 0;
+  padding: 1rem 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--accent, #a79dff) 45%, transparent);
+  border-radius: 1rem;
+  background:
+    radial-gradient(28rem 12rem at 100% 0%, color-mix(in srgb, var(--accent-2, #7868ff) 28%, transparent), transparent 70%),
+    linear-gradient(145deg, #16132c, #0d0c18);
+}
+.release-banner h2 { font-size: clamp(1.45rem, 3vw, 2rem); margin: .2rem 0 .55rem; }
+.release-meta { display: flex; flex-wrap: wrap; gap: .55rem .9rem; align-items: center; margin: .85rem 0 0; }
+.release-chip {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .35rem .7rem; border-radius: 999px; font-size: .78rem; font-weight: 700;
+  background: #1a1733; border: 1px solid var(--line, #282440); color: var(--accent, #a79dff);
+}
+.story-timeline { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; gap: .85rem; }
+.story-timeline li {
+  display: grid; grid-template-columns: 7.5rem 1fr; gap: .85rem 1rem;
+  padding: 1rem 1.1rem; border: 1px solid var(--line, #282440); border-radius: .9rem;
+  background: linear-gradient(145deg, #141226, #0e0d19);
+}
+.story-timeline time {
+  font-family: ui-monospace, Consolas, monospace; font-size: .72rem; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--accent, #a79dff); font-weight: 700;
+}
+.story-timeline strong { display: block; margin-bottom: .25rem; }
+.calc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+.calc-panel { margin-top: 0; }
+.calc-form { display: grid; gap: .75rem; margin: 1rem 0; }
+.calc-form .field { margin: 0; }
+.calc-form .field input { width: 100%; max-width: none; }
+.calc-actions { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
+.calc-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin: .85rem 0 0; }
+.calc-stats div {
+  padding: .7rem .8rem; border-radius: .7rem; background: #0b0a15; border: 1px solid var(--line, #282440);
+}
+.calc-stats dt { font-size: .7rem; color: var(--dim); margin: 0 0 .2rem; }
+.calc-stats dd { margin: 0; font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.calc-result { margin: .85rem 0 0; color: var(--dim); }
+.budget-weeks { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .55rem; }
+.budget-weeks li {
+  display: grid; grid-template-columns: 1fr auto; gap: .2rem .8rem; align-items: start;
+  padding: .75rem .85rem; border-radius: .7rem; background: #0b0a15; border: 1px solid var(--line, #282440);
+}
+.budget-weeks .calc-money { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--up, #5fe3a1); }
+.budget-weeks p { grid-column: 1 / -1; margin: .15rem 0 0; }
+.app-ready-list { margin: .9rem 0 0; padding-left: 1.15rem; color: var(--dim); }
+.app-ready-list li + li { margin-top: .35rem; }
+.app-ready-list .done { color: var(--up, #5fe3a1); }
+@media (max-width: 820px) {
+  .calc-grid { grid-template-columns: 1fr; }
+  .story-timeline li { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button, .chip, .bio-link, .nav-cta, .panel, .card, .reveal { transition: none; }
+  .button:hover, .bio-link:hover { transform: none; }
+  .reveal { opacity: 1; transform: none; }
+}
