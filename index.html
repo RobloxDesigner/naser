@@ -92,11 +92,12 @@
           <aside class="release-banner reveal" id="release-window" data-ends="2026-12-11T05:00:00Z" aria-label="This week's release window">
             <p class="label"><span class="led"></span> Release date · this week</p>
             <h2>App Store window: <span class="accent">Dec 4–10, 2026.</span></h2>
-            <p class="muted small">Public site polish, trend and budget tools, and store-pack readiness land this week. Submission is planned inside this window; store approval times are separate.</p>
+            <p class="muted small">Site and store pack are submission-ready this week. Owner console uploads (Apple Developer + Google Play) finish the listing; approval times are separate.</p>
             <div class="release-meta">
               <span class="release-chip">Target week · Eastern</span>
               <span class="release-chip" id="release-countdown">Counting down…</span>
               <a class="text-link" href="#story">See the story ↓</a>
+              <a class="text-link" href="#app-ready">Store checklist ↓</a>
               <a class="text-link" href="#tools">Open calculators ↓</a>
             </div>
           </aside>
@@ -154,17 +155,25 @@
               <p class="muted small">Roadmap focus: official UID 1 example, social links, mobile and legal checks. This week’s release window prepares NASER HQ for App Store and Google Play submission.</p>
             </div>
           </li>
+          <li>
+            <time datetime="2026-12-04">Dec 4, 2026</time>
+            <div>
+              <strong>Store pack night</strong>
+              <p class="muted small">Story, calculators, and listing paste pack locked for the Dec 4–10 window. Owner finishes Apple Developer and Google Play Console uploads; see <span class="mono">store/TOMORROW-OWNER-REVIEW.md</span>.</p>
+            </div>
+          </li>
         </ol>
         <div class="panel" id="app-ready">
-          <p class="label">📱 Store readiness · this week</p>
-          <h3>What “ready for the App Store” means here</h3>
+          <p class="label">📱 Store readiness · Dec 4–10</p>
+          <h3>What “ready for the stores” means here</h3>
           <ul class="app-ready-list">
             <li class="done">Privacy, Terms, Refunds, Disclosures and public account deletion URL</li>
             <li class="done">Installable web app: manifest, icons, offline helper</li>
             <li class="done">Store listing pack in <span class="mono">store/STORE-LISTING-V33.5.md</span></li>
-            <li>Demo Discord reviewer account (create before fee payment)</li>
-            <li>Apple: Sign in with Apple still required before iOS submission (Guideline 4.8)</li>
+            <li class="done">Sign-in UI for Apple, Google, Facebook, and Discord (Worker secrets still needed in production)</li>
+            <li>Demo Apple/Google reviewer account for App Review notes</li>
             <li>Screenshots: 6.7″ iPhone and Play phone frames of dashboard, profile and plans</li>
+            <li>Owner: Apple Team ID + Play App Signing SHA-256 for deep-link files</li>
           </ul>
           <div class="actions">
             <a class="button primary" href="#tools">Open this week’s calculators</a>
