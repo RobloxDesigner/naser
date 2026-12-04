@@ -35,6 +35,8 @@ const d2 = renderLegalPage('/disclosures', formed), t2 = renderLegalPage('/terms
 ok(d2.includes('Naser LLC') && /Virginia limited liability company/.test(d2) && !/not yet a registered company/.test(d2) && !/Under review/.test(d2), 'formed=true names the company and drops the draft notice');
 ok(t2.includes('Naser LLC') && footer(formed).includes('Naser LLC') && footer(formed).includes('Naser Services (NASER HQ) is a brand of Naser LLC'), 'formed=true puts the company in the terms and footer');
 ok(!/Naser Legal/.test(d2 + t2 + footer(formed)) && !/Naser Services LLC/.test(d2 + t2 + footer(formed)), 'legal pages never use Naser Legal or Naser Services LLC');
-ok(config.reviewed ? (/Reviewed by Gulwais Fazlee/.test(disc) && /not been reviewed by an attorney/.test(disc) && !/Under review/.test(disc)) : /Under review/.test(disc), 'review notice matches the config (reviewer named, no attorney claim)');
+ok(config.reviewed ? (/Reviewed by Gulwais Fazlee/.test(disc) && !/Under review/.test(disc) && (config.attorneyReviewed ? /has been reviewed by an attorney/.test(disc) && !/not been reviewed by an attorney/.test(disc) : /not been reviewed by an attorney/.test(disc))) : /Under review/.test(disc), 'review notice matches the config (reviewer named; attorney claim follows attorneyReviewed)');
+ok(config.attorneyReviewed ? /has been reviewed by an attorney/.test(renderLegalPage('/disclosures', { ...config, attorneyReviewed: true })) : true, 'attorneyReviewed=true states attorney review');
+ok(!/has been reviewed by an attorney/.test(renderLegalPage('/disclosures', { ...config, reviewed: true, attorneyReviewed: false })) && /not been reviewed by an attorney/.test(renderLegalPage('/disclosures', { ...config, reviewed: true, attorneyReviewed: false })), 'attorneyReviewed=false keeps the no-attorney notice');
 const sitemap = await (await call('/sitemap.xml')).text().catch(() => '');
 if (failed) process.exit(1);

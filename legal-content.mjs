@@ -59,7 +59,7 @@ const SHELL = (c, title, description, body, path) => `<!doctype html>
       <p class="label">${esc(title)}</p>
       <h1>${esc(title)}.</h1>
       <p class="muted">Last updated ${esc(c.updated)}.</p>${c.reviewed ? `
-      <p class="muted small">Reviewed by ${esc(c.reviewedBy || "the owner")}. This page is general information and has not been reviewed by an attorney. Questions: ${esc(c.supportEmail)}.</p>` : `
+      <p class="muted small">Reviewed by ${esc(c.reviewedBy || "the owner")}.${c.attorneyReviewed ? " This page has been reviewed by an attorney." : " This page is general information and has not been reviewed by an attorney."} Questions: ${esc(c.supportEmail)}.</p>` : `
       <p class="muted small"><strong>Under review.</strong> These pages are being finalised and may change. Questions: ${esc(c.supportEmail)}.</p>`}
 ${body}
     </section>
