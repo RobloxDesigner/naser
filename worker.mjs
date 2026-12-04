@@ -2277,6 +2277,15 @@ const app = {
       }
     }
 
+    // Keep the old public UID 1 link working while the handle URL stays canonical.
+    if (/^\/u\/uid\/1\/?$/i.test(path)) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+      }
+      return new Response(null, { status: 302, headers: {
+        Location: "/u/naser", "Cache-Control": "no-store",
+      } });
+    }
     const profilePage = /^\/u\/[A-Za-z0-9_]{3,20}\/?$/.test(path);
     // v25 invite links: naser.trade/i/<UID> remembers the inviter for 30 days and opens the hub's plans.
     const invite = /^[/]i[/]([0-9]{1,9})[/]?$/.exec(path);
