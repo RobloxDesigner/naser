@@ -17,6 +17,7 @@
   },
   "appVersionName": "33.5.0",
   "appVersionCode": 3350,
+  "splashScreenFadeOutDuration": 300,
   "host": "www.naser.trade",
   "fallbackType": "customtabs",
   "features": {
