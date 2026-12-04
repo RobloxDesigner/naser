@@ -27,7 +27,7 @@ const PORT = Number(process.env.PORT) || 8787, origin = `http://localhost:${PORT
 const MEMBER = '500000000000000005';
 const env = {
   DB: { prepare: (s) => mk(s), batch: async (list) => Promise.all(list.map((s) => s.all())) }, SITE_ORIGIN: origin,
-  ASSETS: { fetch: async (req) => { const p = new URL(req.url).pathname.replace(/^\/+/, ""); const types = { css: "text/css", js: "text/javascript", png: "image/png", jpg: "image/jpeg", pdf: "application/pdf", txt: "text/plain", xml: "application/xml" };
+  ASSETS: { fetch: async (req) => { const p = new URL(req.url).pathname.replace(/^\/+/, ""); const types = { css: "text/css", js: "text/javascript", png: "image/png", jpg: "image/jpeg", svg: "image/svg+xml", pdf: "application/pdf", txt: "text/plain", xml: "application/xml", webmanifest: "application/manifest+json" };
     try { if (!/^[\w.-]+$/.test(p)) throw 0; return new Response(readFileSync(root + "/dist/public/" + p), { headers: { "Content-Type": types[p.split(".").pop()] || "application/octet-stream" } }); } catch { return new Response("Not found", { status: 404 }); } } },
   DISCORD_CLIENT_ID: 'dev', DISCORD_CLIENT_SECRET: 'dev', DISCORD_BOT_TOKEN: 'dev', DISCORD_GUILD_ID: '999999999999999999',
   DISCORD_CLIENT_ID: 'dev', DISCORD_CLIENT_SECRET: 'dev', DISCORD_BOT_TOKEN: 'dev', DISCORD_GUILD_ID: '999999999999999999',

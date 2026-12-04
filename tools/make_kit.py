@@ -65,7 +65,7 @@ for b, t in [("Premium Ad placement on naser.trade.", " $8.99 per month. Paid ch
 
 # channels
 yy -= 12; heading(yy, "OFFICIAL CHANNELS (ONLY THESE ARE US)"); yy -= 17
-left = [("Website", "www.naser.trade"), ("Discord", "discord.gg/55CTFUYt2"), ("TikTok", "@naser.him"), ("X", "@devnaserhim"),
+left = [("Website", "www.naser.trade"), ("Discord", "discord.gg/6q2w4ks72c"), ("TikTok", "@naser.him"), ("X", "@devnaserhim"),
         ("Facebook", "Naser Fa"), ("Telegram channel", "t.me/memecoingc")]
 right = [("Profile", "www.naser.trade/u/naser"), ("Root", "Naser Services (ask on Discord)"), ("Instagram", "@dev.naser"),
          ("Telegram", "t.me/naserhim"), ("Twitch", "twitch.tv/naserhim"), ("Verify", "www.naser.trade/verify")]
@@ -81,7 +81,7 @@ para("Every figure above is dated, and the self-reported ones are labeled. Check
 by = 86
 c.setFillColor(INK); c.roundRect(M, by, W - 2 * M, 48, 6, stroke=0, fill=1)
 c.setFillColor(HexColor("#ffffff")); c.setFont("Helvetica-Bold", 11); c.drawString(M + 14, by + 30, "Start a deal")
-c.setFont("Helvetica", 9); c.drawString(M + 14, by + 14, "Join the NASER HQ Discord and open a ticket: discord.gg/55CTFUYt2. Business inquiries are welcome.")
+c.setFont("Helvetica", 9); c.drawString(M + 14, by + 14, "Join the NASER HQ Discord and open a ticket: discord.gg/6q2w4ks72c. Business inquiries are welcome.")
 
 c.setFillColor(MUTE); c.setFont("Helvetica", 7)
 c.drawString(M, 62, "Figures come from Metricool, Cloudflare and platform analytics and are dated; not a promise of future results. Prices may change. Use the channels above only.")

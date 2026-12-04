@@ -29,7 +29,7 @@ State at start: build OK, all 11 test files passed. State at end: build OK, all 
   the Stripe, Discord, Telegram, Facebook and X webhooks, strict CSP and security headers, user text only inserted as text, user links get
   rel noopener/ugc, bios only link to naser.trade.
 - No garbled characters in any source file. legal.config.json and the legal wording were not touched.
-- Discord invites: the pages use discord.gg/55CTFUYt2 and the bot default is discord.gg/yNk6VtW9hC. Both are valid and open the same server.
+- Discord invites: unified to discord.gg/6q2w4ks72c on the site, /join route, bots and store pack (Dec 4, 2026).
 
 ### Needs a human
 - Deploy: the live site does not have the legal pages (`/privacy`, `/terms`, `/refunds`, `/disclosures`) or `/.well-known/security.txt` yet. They
