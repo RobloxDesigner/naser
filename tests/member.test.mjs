@@ -7,6 +7,7 @@ const src = readFileSync(root + '/dist/server/index.js', 'utf8');
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default;
 const sqlite = new DatabaseSync(':memory:');
 sqlite.exec(readFileSync(root + '/migrations/0001_memberships.sql', 'utf8'));
+sqlite.exec(readFileSync(root + '/migrations/0002_wallets.sql', 'utf8'));
 const mk = (sql, args = []) => ({
   bind: (...a) => mk(sql, a),
   first: async () => sqlite.prepare(sql).get(...args) ?? null,
@@ -17,8 +18,8 @@ const env = { ASSETS: { fetch: async (req) => { const n = new URL(req.url).pathn
   DB: { prepare: (s) => mk(s) }, SITE_ORIGIN: 'https://naser.trade',
   DISCORD_CLIENT_ID: '1', DISCORD_CLIENT_SECRET: 's', DISCORD_BOT_TOKEN: 'bot', DISCORD_GUILD_ID: '999999999999999999',
   SESSION_SECRET: 'sess', STRIPE_SECRET_KEY: 'sk', STRIPE_WEBHOOK_SECRET: 'whsec',
-  STRIPE_PRICE_SILVER: 'price_s', STRIPE_PRICE_GOLD: 'price_g', STRIPE_PRICE_CHAMPION: 'price_c',
-  DISCORD_ROLE_SILVER: '111111111111111111', DISCORD_ROLE_GOLD: '222222222222222222', DISCORD_ROLE_CHAMPION: '333333333333333333'
+  STRIPE_PRICE_MEMBERSHIP: 'price_m', STRIPE_PROMO_FIRST_MONTH: 'promo_test',
+  DISCORD_ROLE_MEMBERSHIP: '222222222222222222'
 };
 const calls = []; let notInServer = false;
 globalThis.fetch = async (url, init = {}) => {
@@ -44,24 +45,22 @@ ok((await hook('{}', 't=1,v1=abc')).status === 400, 'rejects bad signature');
 ok((await hook('{}', sign('{}', 1))).status === 400, 'rejects old timestamp');
 
 calls.length = 0;
-let b = evt('customer.subscription.created', 'price_g', 'trialing', 1000, { trial: true });
+let b = evt('customer.subscription.created', 'price_m', 'active', 1000);
 ok((await hook(b)).status === 200, 'accepts signed subscription event');
 const row = sqlite.prepare('SELECT * FROM memberships').get();
-ok(row.tier === 'gold' && row.status === 'trialing' && row.trial_used === 1, 'stores gold trialing, trial used');
+ok(row.tier === 'membership' && row.status === 'active' && row.trial_used === 0, 'stores the membership with no trial');
 const role = calls.filter((c) => c.url.includes('/roles/'));
-ok(role.some((c) => c.method === 'PUT' && c.url.endsWith('/222222222222222222')) && role.filter((c) => c.method === 'DELETE').length === 2, 'adds gold role, removes the other two');
+ok(role.some((c) => c.method === 'PUT' && c.url.endsWith('/222222222222222222')) && role.filter((c) => c.method === 'DELETE').length === 0, 'adds the membership role');
 
-await hook(evt('customer.subscription.updated', 'price_s', 'active', 500));
-ok(sqlite.prepare('SELECT tier FROM memberships').get().tier === 'gold', 'ignores older out-of-order event');
-await hook(evt('customer.subscription.updated', 'price_c', 'active', 2000));
-ok(sqlite.prepare('SELECT tier FROM memberships').get().tier === 'champion', 'upgrade switches tier from price id');
+await hook(evt('customer.subscription.updated', 'price_m', 'active', 500));
+ok(sqlite.prepare('SELECT tier FROM memberships').get().tier === 'membership', 'ignores older out-of-order event');
 calls.length = 0;
-await hook(evt('customer.subscription.deleted', 'price_c', 'canceled', 3000));
-ok(calls.filter((c) => c.method === 'PUT' && c.url.includes('/roles/')).length === 0 && calls.filter((c) => c.method === 'DELETE').length === 3, 'cancel removes all tier roles');
+await hook(evt('customer.subscription.deleted', 'price_m', 'canceled', 3000));
+ok(calls.filter((c) => c.method === 'PUT' && c.url.includes('/roles/')).length === 0 && calls.filter((c) => c.method === 'DELETE').length === 1, 'cancel removes the membership role');
 await hook(evt('customer.subscription.created', 'price_other', 'active', 4000));
 ok(sqlite.prepare('SELECT status FROM memberships').get().status === 'canceled', 'ignores subscriptions for other prices');
 notInServer = true;
-ok((await hook(evt('customer.subscription.created', 'price_s', 'active', 5000))).status === 200, 'user not in server does not fail webhook');
+ok((await hook(evt('customer.subscription.created', 'price_m', 'active', 5000))).status === 200, 'user not in server does not fail webhook');
 notInServer = false;
 
 const login = await call('/auth/discord');
@@ -74,25 +73,28 @@ const sc = cb.headers.getSetCookie();
 const sess = sc.find((x) => x.startsWith('naser_session=')).split(';')[0];
 ok(cb.status === 302 && /HttpOnly/.test(sc.join()) && /Secure/.test(sc.join()), 'callback sets HttpOnly Secure session');
 const me = await (await call('/api/me', { headers: { Cookie: sess } })).json();
-ok(me.user.id === '123456789012345678' && me.membership?.tier === 'silver' && me.tiers.gold, '/api/me shows user and active plan');
+ok(me.user.id === '123456789012345678' && me.membership?.tier === 'membership' && me.tiers.membership, '/api/me shows user and active plan');
 const tampered = sess.replace(/.$/, (c) => (c === 'a' ? 'b' : 'a'));
 ok((await (await call('/api/me', { headers: { Cookie: tampered } })).json()).user === null, 'tampered session rejected');
 
 sqlite.exec('DELETE FROM memberships');
 const post = (p, body, hdr = {}) => call(p, { method: 'POST', body: JSON.stringify(body), headers: { Cookie: sess, Origin: 'https://naser.trade', 'Content-Type': 'application/json', ...hdr } });
-ok((await post('/api/membership/checkout', { tier: 'gold' }, { Origin: 'https://evil.example' })).status === 403, 'checkout rejects cross-origin');
-ok((await call('/api/membership/checkout', { method: 'POST', body: '{"tier":"gold"}', headers: { Origin: 'https://naser.trade' } })).status === 401, 'checkout needs login');
+ok((await post('/api/membership/checkout', { tier: 'membership' }, { Origin: 'https://evil.example' })).status === 403, 'checkout rejects cross-origin');
+ok((await call('/api/membership/checkout', { method: 'POST', body: '{"tier":"membership"}', headers: { Origin: 'https://naser.trade' } })).status === 401, 'checkout needs login');
 ok((await post('/api/membership/checkout', { tier: 'platinum' })).status === 400, 'checkout rejects unknown tier');
 calls.length = 0;
-const r = await post('/api/membership/checkout', { tier: 'gold' });
+const r = await post('/api/membership/checkout', { tier: 'membership' });
 const cbody = new URLSearchParams(calls.find((c) => c.url.includes('checkout/sessions')).body);
-ok(r.status === 200 && cbody.get('client_reference_id') === '123456789012345678' && cbody.get('subscription_data[trial_period_days]') === '7' && cbody.get('line_items[0][price]') === 'price_g', 'checkout has user, price and 7-day trial');
-await hook(evt('customer.subscription.created', 'price_s', 'active', 9000, { trial: true }));
-ok((await post('/api/membership/checkout', { tier: 'gold' })).status === 409, 'active plan blocks a second checkout');
+ok(r.status === 200 && cbody.get('client_reference_id') === '123456789012345678' && !cbody.has('subscription_data[trial_period_days]') && cbody.get('line_items[0][price]') === 'price_m' && cbody.get('discounts[0][promotion_code]') === 'promo_test' && !cbody.has('allow_promotion_codes'), 'checkout has user, membership price, promo and no trial');
+delete env.STRIPE_PRICE_MEMBERSHIP; delete env.STRIPE_PROMO_FIRST_MONTH;
+calls.length = 0;
+await post('/api/membership/checkout', { tier: 'membership' });
+const fallback = new URLSearchParams(calls.find((c) => c.url.includes('checkout/sessions')).body);
+ok(fallback.get('line_items[0][price]') === 'price_1UiqGvPb0aU1E1Eeye8jojhF' && fallback.get('discounts[0][promotion_code]') === 'promo_1UiqH7Pb0aU1E1Ees2CVbSEP', 'checkout falls back to the live price and promo');
+env.STRIPE_PRICE_MEMBERSHIP = 'price_m'; env.STRIPE_PROMO_FIRST_MONTH = 'promo_test';
+await hook(evt('customer.subscription.created', 'price_m', 'active', 9000));
+ok((await post('/api/membership/checkout', { tier: 'membership' })).status === 409, 'active plan blocks a second checkout');
 ok((await post('/api/membership/portal', {})).status === 200, 'portal link for subscriber');
-calls.length = 0; sqlite.exec("UPDATE memberships SET status='canceled'");
-await post('/api/membership/checkout', { tier: 'champion' });
-ok(!new URLSearchParams(calls.find((c) => c.url.includes('checkout/sessions')).body).has('subscription_data[trial_period_days]'), 'no second free trial after one was used');
 
 const saved = { ...env }; delete env.STRIPE_SECRET_KEY;
 ok((await (await call('/api/me')).json()).enabled === false, 'reports disabled when secrets missing');
