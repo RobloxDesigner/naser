@@ -14,8 +14,8 @@ const company = (c) => c.formed ? esc(c.entityName) : "NASER";
 
 export function footer(c, { home = false } = {}) {
   const line = c.formed
-    ? `© 2026 ${esc(c.entityName)}`
-    : `© 2026 ${esc(c.brand)} · Owned by ${esc(c.legalOwner)} · Managed by ${esc(c.managerName || c.publicName)} · In partnership with <a href="${esc(c.partnerUrl)}" rel="noopener">${esc(c.partnerName)}</a>`;
+    ? `© 2026 ${esc(c.entityName)} · ${esc(c.brand)} is a brand of ${esc(c.entityName)} · Owned by ${esc(c.legalOwner)} · Curated by ${esc(c.managerName || c.publicName)}`
+    : `© 2026 ${esc(c.brand)} · Owned by ${esc(c.legalOwner)} · Curated by ${esc(c.managerName || c.publicName)} · In partnership with <a href="${esc(c.partnerUrl)}" rel="noopener">${esc(c.partnerName)}</a>`;
   return `<footer class="wrap footer">
     <span>${line}</span>
     <span>Paid plans and market features are for people 18 or older. Not financial advice. Not affiliated with FOMO, Axiom, Discord, Stripe or any wallet.</span>
