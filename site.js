@@ -1403,7 +1403,7 @@ This is the beginning of a new chapter for NASER HQ.`;
     { sel: '.bio-link[href="#claim"]', title: "Claim your own page", text: "One link for all your accounts, at naser.trade/u/you." },
     { sel: ".bio-socials", title: "Official accounts", text: "Only these are us. If someone else claims to be staff, it is not us." },
     { sel: '.bio-link[href="#support"]', title: "Need help?", text: "Open a support ticket and the team will reply in Discord." },
-    { sel: 'header nav a[href="#membership"]', title: "Plans", text: "Compare Free, Silver, Gold and Champion." },
+    { sel: 'header nav a[href="#membership"]', title: "Plans", text: "NASER Membership is $10 your first month, then $100/month." },
     { sel: 'header nav a[href="/guide"]', title: "The full guide", text: "Every feature, step by step. Type /help on Discord or !help on Root to try the bot." }
   ];
   const make = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text) el.textContent = text; return el; };
