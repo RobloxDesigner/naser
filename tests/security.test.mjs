@@ -152,15 +152,15 @@ ok(!/mailto:/i.test(html), 'no email links');
   globalThis.fetch = before;
 }
 
-// Guide page
+// Guide page (standalone field guide: no JS; CSP still applied by the Worker)
 {
   const guide = await call('/guide');
   const body = await guide.text();
-  ok(guide.status === 200 && /Your page\./.test(body) && guide.headers.get('content-security-policy'), '/guide is served with the security headers');
-  // Current guide is a static field guide: no scripts, no inline handlers, no mailto.
-  const scripts = body.match(/<script[^>]*>/gi) || [];
-  ok(scripts.length === 0 && !/\son[a-z]+="|mailto:/i.test(body), 'guide has no scripts, inline handlers or email links');
-  ok(/discord\.gg\/6q2w4ks72c/.test(body) && !/KPvVC7GCtz/.test(body), 'guide uses the official Discord invite');
+  ok(guide.status === 200 && /How to make your page/.test(body) && guide.headers.get('content-security-policy'), '/guide is served with the security headers');
+  const scripts = body.match(/<script\b[^>]*>/gi) || [];
+  ok(scripts.length === 0 && !/<script[^>]*>[^<]/i.test(body) && !/\son[a-z]+="|mailto:/i.test(body), 'guide has no scripts, no inline handlers and no email links');
+  const invites = body.match(/discord\.gg\/[A-Za-z0-9]+/g) || [];
+  ok(invites.every((i) => i === 'discord.gg/6q2w4ks72c') && !/KPvVC7GCtz|qdCMRwNpa8|55CTFUYt2|yNk6VtW9hC/.test(body), 'guide uses only the official Discord invite');
   ok((await (await call('/sitemap.xml')).text()).includes('https://www.naser.trade/guide'), 'guide is in the sitemap');
 }
 
@@ -186,7 +186,7 @@ ok(!/mailto:/i.test(html), 'no email links');
   ok(/id="welcome-open"/.test(home), 'footer can reopen the welcome popup');
   ok(!/<script>|\son[a-z]+="/i.test(home), 'welcome popup adds no inline script');
   const invites = home.match(/discord\.gg\/[A-Za-z0-9]+/g) || [];
-  ok(invites.every((i) => i === 'discord.gg/6q2w4ks72c'), 'every Discord link is the main invite');
+  ok(invites.length > 0 && invites.every((i) => i === 'discord.gg/6q2w4ks72c'), 'every Discord link is the main invite');
 }
 
 // Claim-your-name check
@@ -215,7 +215,7 @@ ok(!/mailto:/i.test(html), 'no email links');
   ok(!/<script>alert|<img src=x/.test(evil) && /&lt;script&gt;/.test(evil), 'profile unfurl escapes HTML in names and bios');
   ok(!/og:title/.test(await (await call('/u/nobody_here_1')).text()), 'unknown profile gets the generic card');
   const home = await (await call('/home')).text();
-  ok(/og:title" content="Naser Services · Your own page. One link.">/.test(home) && /theme-color" content="#7868ff"/.test(home), 'homepage link card updated');
+  ok(/og:title" content="NASER · Phone\. Fifty bucks\. Get famous\.">/.test(home) && /theme-color" content="#7868ff"/.test(home), 'homepage link card updated');
 }
 
 // Cache-busting: pages reference versioned CSS/JS, and versioned URLs still resolve
