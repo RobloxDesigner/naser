@@ -25,7 +25,7 @@ export function footer(c, { home = false } = {}) {
     <a href="/guide">Guide</a>${home ? `
     <button type="button" class="link-button" id="welcome-open">What is this site?</button>` : ""}
     <span>Support: ${esc(c.supportEmail)} · Legal: ${esc(c.legalEmail)}</span>
-    <span>v5</span>
+    <span>v5 · App Store week</span>
   </footer>`;
 }
 

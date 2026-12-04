@@ -156,12 +156,11 @@ ok(!/mailto:/i.test(html), 'no email links');
 {
   const guide = await call('/guide');
   const body = await guide.text();
-  ok(guide.status === 200 && /How it works\./.test(body) && guide.headers.get('content-security-policy'), '/guide is served with the security headers');
-  // v4: the only script allowed is the same-origin Updates loader; no inline scripts, handlers or email links.
+  ok(guide.status === 200 && /Your page\./.test(body) && guide.headers.get('content-security-policy'), '/guide is served with the security headers');
+  // Current guide is a static field guide: no scripts, no inline handlers, no mailto.
   const scripts = body.match(/<script[^>]*>/gi) || [];
-  ok(scripts.length === 1 && /^<script src="\/updates\.js\?v=[0-9a-f]{10}" defer>$/.test(scripts[0]) && !/<script[^>]*>[^<]/i.test(body) &&
-    !/\son[a-z]+="|mailto:/i.test(body), 'guide has only the updates.js script, no inline scripts, handlers or email links');
-  ok(/\/u\/naser/.test(body) && !/KPvVC7GCtz/.test(body) && !/discord\.gg\//.test(body), 'guide sends every outbound link through the NASER Hub');
+  ok(scripts.length === 0 && !/\son[a-z]+="|mailto:/i.test(body), 'guide has no scripts, inline handlers or email links');
+  ok(/discord\.gg\/6q2w4ks72c/.test(body) && !/KPvVC7GCtz/.test(body), 'guide uses the official Discord invite');
   ok((await (await call('/sitemap.xml')).text()).includes('https://www.naser.trade/guide'), 'guide is in the sitemap');
 }
 
@@ -187,7 +186,7 @@ ok(!/mailto:/i.test(html), 'no email links');
   ok(/id="welcome-open"/.test(home), 'footer can reopen the welcome popup');
   ok(!/<script>|\son[a-z]+="/i.test(home), 'welcome popup adds no inline script');
   const invites = home.match(/discord\.gg\/[A-Za-z0-9]+/g) || [];
-  ok(invites.every((i) => i === 'discord.gg/55CTFUYt2'), 'every Discord link is the main invite');
+  ok(invites.every((i) => i === 'discord.gg/6q2w4ks72c'), 'every Discord link is the main invite');
 }
 
 // Claim-your-name check
