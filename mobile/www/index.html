@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NASER HQ</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b0a;
+      --ink: #f4f7f2;
+      --dim: #a7b2ab;
+      --green: #78f2ac;
+      --green-2: #143226;
+      --red: #ff8d86;
+      --edge: #2c3832;
+      --card: #121815;
+      --violet: #9b90ff;
+      font: 16px/1.45 "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #050605; color: var(--ink); }
+    body { min-height: 100dvh; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+    .phone {
+      width: 390px; height: 844px; margin: 0 auto; background:
+        radial-gradient(120% 40% at 100% 0%, #1a2a22 0%, transparent 46%),
+        var(--bg);
+      position: relative; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .status {
+      height: 54px; padding: 14px 22px 0; display: flex; justify-content: space-between;
+      align-items: flex-start; font-size: 14px; font-weight: 700; letter-spacing: .02em;
+    }
+    .status span { color: var(--dim); font-weight: 650; font-size: 12px; }
+    .screen { flex: 1; overflow: auto; padding: 0 18px 12px; }
+    .screen::-webkit-scrollbar { display: none; }
+    h1 { margin: 0; font-size: 34px; letter-spacing: -.05em; line-height: .95; }
+    h2 { margin: 0; font-size: 22px; letter-spacing: -.04em; }
+    .kicker { margin: 0 0 8px; color: var(--green); font: 700 11px/1 ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; }
+    .sub { color: var(--dim); margin: 8px 0 0; font-size: 14.5px; }
+    .brand-row { display: flex; gap: 12px; align-items: center; margin-bottom: 22px; }
+    .mark {
+      width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center;
+      background: #0b0b1a; border: 1px solid #3a3470; box-shadow: inset 0 0 0 1px #7868ff55;
+    }
+    .brand-name { font-weight: 750; letter-spacing: -.03em; }
+    .brand-name small { display: block; color: var(--dim); font-weight: 550; letter-spacing: 0; }
+    .field { display: block; margin: 16px 0; color: var(--dim); font-size: 13px; }
+    .field input {
+      width: 100%; margin-top: 6px; background: #0c100e; border: 1px solid #3d4d44;
+      border-radius: 12px; min-height: 48px; padding: 0 14px;
+    }
+    .providers { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+    .providers button, .cta, .ghost, .danger {
+      min-height: 48px; border-radius: 14px; border: 1px solid var(--edge);
+      background: #141b18; display: flex; align-items: center; justify-content: center; gap: 10px;
+      font-weight: 700;
+    }
+    .providers button.apple { background: #f4f7f2; color: #111; border-color: #f4f7f2; }
+    .providers button.google { background: #101412; }
+    .providers button.meta { background: #10141c; border-color: #2a3a66; }
+    .providers button.discord { background: #16141f; border-color: #3a3260; }
+    .dot { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; }
+    .fine { color: var(--dim); font-size: 12px; margin: 14px 0 0; }
+    .fine strong { color: var(--ink); font-weight: 700; }
+    .card {
+      background: linear-gradient(180deg, #17211c, #101614);
+      border: 1px solid var(--edge); border-radius: 18px; padding: 14px;
+      margin: 12px 0;
+    }
+    .row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+    .muted { color: var(--dim); }
+    .money { color: var(--green); font-weight: 750; letter-spacing: -.03em; }
+    .bar { height: 8px; border-radius: 99px; background: #24302a; overflow: hidden; margin: 10px 0 4px; }
+    .bar i { display: block; height: 100%; width: 25%; background: linear-gradient(90deg, #2f8f62, var(--green)); border-radius: 99px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tile {
+      text-align: left; padding: 14px; border-radius: 16px; border: 1px solid var(--edge);
+      background: #121916; min-height: 84px;
+    }
+    .tile b { display: block; margin-bottom: 4px; }
+    .tile span { color: var(--dim); font-size: 12.5px; }
+    .search { display: flex; gap: 8px; }
+    .search input { flex: 1; min-height: 48px; border-radius: 14px; border: 1px solid #3d4d44; background: #0c100e; padding: 0 12px; }
+    .cta { background: var(--green); color: #072116; border-color: var(--green); width: 100%; }
+    .ghost { width: 100%; background: transparent; }
+    .split { display: flex; gap: 8px; }
+    .split > * { flex: 1; }
+    .nav {
+      height: 78px; border-top: 1px solid #24302a; display: flex; padding: 8px 6px 18px;
+      background: #0c0f0d;
+    }
+    .nav button { flex: 1; border: 0; background: transparent; color: var(--dim); font-size: 11px; font-weight: 700; }
+    .nav button.on { color: var(--green); }
+    .avatar {
+      width: 72px; height: 72px; border-radius: 24px; display: grid; place-items: center;
+      background: #0b0b1a; border: 1px solid #7868ff; color: #c8c0ff; font-weight: 800; font-size: 28px;
+      margin: 8px auto 10px;
+    }
+    .center { text-align: center; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+    .chip { border: 1px solid var(--edge); border-radius: 999px; padding: 8px 10px; font-size: 12px; color: var(--dim); background: #121916; }
+    .price-xl { font-size: 42px; letter-spacing: -.06em; font-weight: 780; margin: 0; }
+    .price-xl span { font-size: 16px; color: var(--dim); letter-spacing: 0; font-weight: 600; }
+    .disclose { border-left: 3px solid var(--green); padding: 2px 0 2px 12px; color: var(--dim); font-size: 13.5px; }
+    .disclose b { color: var(--ink); }
+    ul.clean { margin: 8px 0 0; padding: 0; list-style: none; }
+    ul.clean li { padding: 7px 0; border-top: 1px solid #24302a; font-size: 14px; }
+    .warn { color: #ffd2a8; font-size: 12.5px; }
+    .bad { color: var(--red); }
+    .pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 8px; background: #143226; color: var(--green); font-size: 12px; font-weight: 700; }
+    .pill.pause { background: #3a2218; color: #ffd2a8; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    td { padding: 8px 0; border-bottom: 1px solid #24302a; vertical-align: top; }
+    td:last-child { text-align: right; font-weight: 700; }
+    .danger { border-color: #6a3030; color: #ffb4ae; background: #1a1010; width: 100%; }
+    .linkish { color: var(--green); background: none; border: 0; padding: 0; font-weight: 700; }
+    .appbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .iconbtn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--edge); background: #121916; }
+  </style>
+</head>
+<body>
+  <div class="phone" id="phone">
+    <div class="status"><b>9:41</b><span>NASER HQ</span></div>
+
+    <section class="screen" data-screen="signin">
+      <div class="brand-row">
+        <div class="mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 96 96"><path d="M28 72V24h9l22 31V24h9v48h-9L37 41v31z" fill="#a79dff"/><circle cx="77" cy="19" r="5.5" fill="#78f2ac"/></svg>
+        </div>
+        <div class="brand-name">NASER HQ<small>Your page. One link.</small></div>
+      </div>
+      <p class="kicker">Sign in</p>
+      <h1>One account.</h1>
+      <p class="sub">Apple, Google, Meta, and Discord can all open the same NASER account when the email is verified.</p>
+      <label class="field">Date of birth
+        <input id="dob" type="date" value="1998-04-02" aria-label="Date of birth">
+      </label>
+      <p class="fine">13+ only. If the date is under 13, we stop and store nothing. Ages 13–17 get a page only. Memberships and money stay off until 18. No parent account is offered.</p>
+      <div class="providers" style="margin-top:16px">
+        <button class="apple" type="button"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="#111" d="M12.4 8.4c0-1.7 1.4-2.5 1.5-2.6-.8-1.2-2.1-1.3-2.5-1.4-1.1-.1-2.1.6-2.6.6s-1.4-.6-2.3-.6c-1.2 0-2.3.7-2.9 1.7-1.2 2.1-.3 5.3.9 7 .6.8 1.3 1.8 2.2 1.7.9 0 1.2-.6 2.3-.6s1.4.6 2.3.6 1.5-.8 2.1-1.7c.7-.9 1-1.8 1-1.9-.1 0-1.9-.7-2-2.8zM10.7 3.7c.5-.6.8-1.4.7-2.2-.7 0-1.5.5-2 .1-.5.6-.9 1.4-.8 2.2.8.1 1.6-.4 2.1-1z"/></svg> Sign in with Apple</button>
+        <button class="google" type="button"><span class="dot" style="background:#fff;color:#111">G</span> Continue with Google</button>
+        <button class="meta" type="button"><span class="dot" style="background:#1877f2">f</span> Continue with Meta</button>
+        <button class="discord" type="button"><span class="dot" style="background:#5865f2">D</span> Continue with Discord</button>
+      </div>
+      <p class="fine">On iPhone, Sign in with Apple is always offered next to Google and Meta. Linking asks you to confirm before two logins share an account.</p>
+    </section>
+
+    <section class="screen" data-screen="home" hidden>
+      <p class="kicker">Home</p>
+      <div class="row"><h1>Jordan</h1><span class="pill">Member</span></div>
+      <p class="sub">Page, plan, and payouts. The app does not sell the membership.</p>
+      <article class="card">
+        <div class="row"><span class="muted">Lifetime earnings</span><b class="money">$1,240</b></div>
+        <div class="bar" aria-hidden="true"><i style="width:24.8%"></i></div>
+        <div class="row"><span class="muted">of $5,000 paid cap</span><span class="muted">24.8%</span></div>
+        <p class="fine" style="margin-top:8px">Free accounts stop at $100. There is no fee to raise a cap, and no extra tier that unlocks a higher one.</p>
+      </article>
+      <div class="grid">
+        <button class="tile" type="button" data-go="profile"><b>Your page</b><span>naser.trade/u/jordan</span></button>
+        <button class="tile" type="button" data-go="membership"><b>Plan</b><span>$10, then $100</span></button>
+        <button class="tile" type="button" data-go="wallet"><b>Wallet</b><span>Settled funds only</span></button>
+        <button class="tile" type="button"><b>Share</b><span>System share sheet</span></button>
+      </div>
+      <p class="kicker" style="margin-top:18px">Open a page</p>
+      <form class="search" action="#">
+        <input aria-label="Page name" placeholder="naser" value="naser">
+        <button class="cta" style="width:auto;padding:0 16px" type="button" data-go="profile">Open</button>
+      </form>
+      <p class="fine">Alerts are optional. Push delivery is not connected until Apple and Google keys are added. No token is stored yet.</p>
+    </section>
+
+    <section class="screen" data-screen="profile" hidden>
+      <div class="appbar">
+        <button class="iconbtn" type="button" data-go="home" aria-label="Back">←</button>
+        <button class="iconbtn" type="button" aria-label="Share">↗</button>
+      </div>
+      <div class="avatar" aria-hidden="true">N</div>
+      <div class="center">
+        <h2>Naser</h2>
+        <p class="sub">@naser · UID 1</p>
+        <p>Developer and builder. Technology, software, and the NASER HQ community. Newport News, Virginia.</p>
+      </div>
+      <div class="chips">
+        <span class="chip">Site</span><span class="chip">X</span><span class="chip">TikTok</span><span class="chip">Instagram</span>
+        <span class="chip">YouTube</span><span class="chip">Twitch</span><span class="chip">Telegram</span><span class="chip">Discord</span>
+      </div>
+      <article class="card">
+        <p class="fine" style="margin:0">This is a NASER page. A badge here is NASER’s own, for this site. It is not a TikTok, Instagram, Meta, or Apple verification.</p>
+      </article>
+    </section>
+
+    <section class="screen" data-screen="membership" hidden>
+      <p class="kicker">Membership · website checkout</p>
+      <h1>$10</h1>
+      <p class="sub">first month, then <b style="color:var(--ink)">$100 every month</b>.</p>
+      <article class="card disclose">
+        <p style="margin:0">You pay <b>$10 today</b>. The plan <b>renews at $100 per month</b> until you cancel. Stripe emails the receipt. Cancel anytime in the Stripe customer portal. No account-opening fee.</p>
+      </article>
+      <ul class="clean">
+        <li>Member badge on your NASER page</li>
+        <li>Earnings cap moves from $100 to $5,000</li>
+        <li>Paid NASER page tools for this plan</li>
+        <li class="warn">Does not verify you on TikTok, Instagram, Facebook, or Apple</li>
+      </ul>
+      <button class="cta" style="margin-top:16px" type="button">Continue to Stripe · $10 today</button>
+      <button class="ghost" type="button">Cancel anytime in the billing portal</button>
+      <p class="fine">Shown on naser.trade before payment. The iOS and Android apps hide this button and do not link out to buy. A signed-in member still keeps the plan they bought on the web.</p>
+    </section>
+
+    <section class="screen" data-screen="wallet" hidden>
+      <div class="row"><p class="kicker" style="margin:0">Wallet</p><span class="pill">18+</span></div>
+      <p class="price-xl">$186<span> settled</span></p>
+      <p class="sub" style="margin-top:4px">Only settled Stripe funds can be paid out. Pending payments cannot.</p>
+      <table>
+        <tr><td class="muted">Pending, not payable</td><td>$64.00</td></tr>
+        <tr><td class="muted">Reserve held back, 20%</td><td>$46.50</td></tr>
+        <tr><td class="muted">Stripe fee on last payout</td><td>$3.20</td></tr>
+        <tr><td class="muted">Earnings toward cap</td><td class="money">$1,240 / $5,000</td></tr>
+        <tr><td class="muted">New-account hold</td><td>14 days</td></tr>
+        <tr><td class="muted">Per payout / day / month</td><td>$500 · $1k · $2.5k</td></tr>
+      </table>
+      <p class="fine">Free cap $100. Paid cap $5,000. No fee to raise it. Your money stays in your Stripe account. Identity and your own bank are required. Stripe handles 1099-K. This is not tax advice.</p>
+      <div class="split">
+        <button class="ghost" type="button">Add money</button>
+        <button class="cta" type="button">Withdraw</button>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="settings" hidden>
+      <p class="kicker">Settings</p>
+      <h2>Jordan Lee</h2>
+      <p class="sub">jordan@example.com · verified · 18+</p>
+      <ul class="clean">
+        <li class="row"><span>Apple</span><b>Linked</b></li>
+        <li class="row"><span>Google</span><b>Linked</b></li>
+        <li class="row"><span>Meta</span><span class="muted">Not linked</span></li>
+        <li class="row"><span>Discord</span><span class="muted">Not linked</span></li>
+        <li class="row"><span>Alerts</span><span class="muted">Off until push is connected</span></li>
+        <li class="row"><span>Privacy</span><span class="muted">naser.trade/privacy</span></li>
+        <li class="row"><span>Support</span><span class="muted">naser.trade/guide</span></li>
+      </ul>
+      <article class="card" style="margin-top:16px">
+        <b class="bad">Delete account</b>
+        <p class="fine">This cancels the Stripe subscription first, then removes the page, sign-in links, and profile. Payment records can be kept for tax. Card numbers stay at Stripe. This does not delete Apple, Google, Meta, or Discord themselves.</p>
+        <label class="field">Type DELETE to confirm
+          <input aria-label="Type DELETE" placeholder="DELETE">
+        </label>
+        <button class="danger" type="button">Delete account</button>
+      </article>
+    </section>
+
+    <section class="screen" data-screen="owner" hidden>
+      <p class="kicker">Owner · solvency</p>
+      <h2>Liabilities vs Stripe</h2>
+      <p class="sub">Payouts pause on their own when the monthly budget is hit or the settled balance cannot cover them.</p>
+      <table>
+        <tr><td class="muted">Stripe available, settled</td><td class="money">$4,200</td></tr>
+        <tr><td class="muted">Stripe pending, locked</td><td>$800</td></tr>
+        <tr><td class="muted">Reserve, 20% of settled</td><td>$840</td></tr>
+        <tr><td class="muted">Owed to members</td><td>$1,860</td></tr>
+        <tr><td class="muted">Budget left this month</td><td>$1,360</td></tr>
+        <tr><td class="muted">Can pay this month</td><td class="money">$1,360</td></tr>
+      </table>
+      <p style="margin-top:14px"><span class="pill">Payouts open</span></p>
+      <p class="fine">This month can pay the smaller of what is owed, settled funds after the reserve, and budget left. $1,360 is budget left, so that is the stop. Pending $800 cannot be used. Sample figures for the design. The live screen will read Stripe test mode.</p>
+    </section>
+
+    <nav class="nav" id="nav" hidden>
+      <button type="button" data-go="home">Home</button>
+      <button type="button" data-go="profile">Page</button>
+      <button type="button" data-go="membership">Plan</button>
+      <button type="button" data-go="wallet">Wallet</button>
+      <button type="button" data-go="settings">Settings</button>
+    </nav>
+  </div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const name = params.get("screen") || "signin";
+    const screens = [...document.querySelectorAll("[data-screen]")];
+    const nav = document.getElementById("nav");
+    function show(next) {
+      for (const screen of screens) screen.hidden = screen.dataset.screen !== next;
+      nav.hidden = next === "signin";
+      for (const button of nav.querySelectorAll("[data-go]")) button.classList.toggle("on", button.dataset.go === next);
+      document.body.dataset.screen = next;
+    }
+    show(screens.some((s) => s.dataset.screen === name) ? name : "signin");
+    document.addEventListener("click", (event) => {
+      const go = event.target.closest("[data-go]");
+      if (go) show(go.dataset.go);
+    });
+  </script>
+</body>
+</html>
