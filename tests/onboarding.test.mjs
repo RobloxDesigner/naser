@@ -1,0 +1,31 @@
+﻿import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+const js = readFileSync(new URL("../dashboard.js",import.meta.url),"utf8");
+const start=js.indexOf("  const tourSteps =");
+const end=js.indexOf("  // v25 referrals:",start);
+assert.ok(start>=0&&end>start);
+const storage=new Map();
+let calls=0;
+function simulate(uid) {
+  const nodes=new Map();
+  const get=id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,events:{},focus(){},addEventListener(k,fn){this.events[k]=fn;}});return nodes.get(id)};
+  const nav=get("nav");
+  const context={ $:get,document:{querySelector:()=>nav},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},location:{hash:""},loadInvite:()=>calls++ };
+  vm.runInNewContext(js.slice(start,end)+"\nstartOnboarding("+JSON.stringify(uid)+");",context);
+  return {get,next:()=>get("tour-next").events.click(),back:()=>get("tour-back").events.click()};
+}
+const a=simulate("first");
+assert.equal(a.get("dz-app").hidden,true);
+assert.equal(a.get("nav").hidden,true);
+assert.equal(a.get("tour-back").disabled,true);
+a.next(); a.back(); assert.equal(a.get("tour-count").textContent,"Step 1 of 4");
+a.next();a.next();a.next();
+assert.equal(a.get("dz-app").hidden,true);
+assert.equal(a.get("tour-next").textContent,"Open dashboard");
+a.next();assert.equal(a.get("dz-app").hidden,false);assert.equal(a.get("nav").hidden,false);
+assert.equal(storage.get("naser-tour-v1:first"),"done");
+a.get("tour-replay").events.click();assert.equal(a.get("dz-app").hidden,true);
+const b=simulate("first");assert.equal(b.get("dz-app").hidden,false);
+const c=simulate("second");assert.equal(c.get("dz-app").hidden,true);
+console.log("ok tutorial progression, repeat, persistence and account isolation");

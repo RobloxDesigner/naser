@@ -32,7 +32,18 @@
       <p class="dz-fine">No page yet? <a href="/home#profile">Make your own page</a> in about a minute.</p>
     </section>
 
+    <section id="dz-onboarding" class="dz-box dz-tour" hidden aria-labelledby="tour-title">
+      <p class="dz-mono">NASER HQ / Getting started</p>
+      <div class="tour-top"><span id="tour-count">Step 1 of 4</span><span id="tour-percent">25%</span></div>
+      <progress id="tour-progress" max="4" value="1" aria-label="Tutorial progress"></progress>
+      <h1 id="tour-title" tabindex="-1">Welcome to NASER</h1>
+      <p id="tour-copy"></p>
+      <div class="tour-tip" id="tour-tip"></div>
+      <div class="tour-actions"><button class="dz-btn dz-ghost" type="button" id="tour-back">Back</button><button class="dz-btn" type="button" id="tour-next">Continue</button></div>
+      <p class="dz-fine">Your dashboard opens after this short guide. No purchase is required.</p>
+    </section>
     <div id="dz-app" hidden>
+      <header class="dz-box dz-welcome"><div><p class="dz-mono">NASER HQ / Member workspace</p><h1>Your dashboard</h1><p>Build your profile, review your performance and manage your community access.</p></div><button type="button" id="tour-replay" class="dz-btn dz-ghost">Replay tutorial</button></header>
       <div class="dz-grid">
         <div class="dz-box"><span class="dz-mono">Name</span><b id="dz-name">—</b></div>
         <div class="dz-box"><span class="dz-mono">UID</span><b id="dz-uid">—</b></div>

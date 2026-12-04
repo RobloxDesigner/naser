@@ -154,10 +154,46 @@
     try { const r = await fetch("/api/profile", { credentials: "same-origin" }); if (r.ok) pr = await r.json(); } catch { /* show what /api/me has */ }
     render(me, pr);
     $("dz-state").hidden = true;
-    $("dz-app").hidden = false;
     $("dz-logout").hidden = false;
-    loadInvite();
-    if (location.hash === "#invite" && $("invite")) $("invite").scrollIntoView();
+    startOnboarding(me.user.id);
+  }
+
+  // Account-specific, browser-local first-run tutorial. Existing server permissions remain unchanged.
+  const tourSteps = [
+    ["Welcome to NASER", "Your dashboard brings your public profile, links, account plan and activity into one place.", "Your private account details stay in your member dashboard."],
+    ["Make your profile", "Choose your handle, add your bio, profile image and social links. Preview your public page before sharing it.", "Start with your profile setup checklist. You do not need a paid plan."],
+    ["Understand your analytics", "Review unique views, impressions and link clicks. Use the numbers to see what works for your page.", "A view is not the same as a follower. Your private statistics are separate from public profile counters."],
+    ["Community and safety", "Use official support links, review privacy and terms, and report impersonation or abuse. Paid and market features are for adults 18 and older.", "Your existing membership and permissions do not change when you finish this guide."]
+  ];
+  function startOnboarding(uid) {
+    const key = "naser-tour-v1:" + String(uid);
+    const tour = $("dz-onboarding"), app = $("dz-app"), nav = document.querySelector(".dz-nav");
+    let step = 0, invited = false, finished = false;
+    try { finished = localStorage.getItem(key) === "done"; } catch {}
+    function openApp() {
+      tour.hidden = true; app.hidden = false; nav.hidden = false;
+      if (!invited) { invited = true; loadInvite(); }
+      if (location.hash === "#invite") $("invite")?.scrollIntoView();
+    }
+    function draw(focus = false) {
+      const [title,copy,tip] = tourSteps[step];
+      $("tour-title").textContent = title; $("tour-copy").textContent = copy; $("tour-tip").textContent = tip;
+      $("tour-count").textContent = "Step " + (step+1) + " of " + tourSteps.length;
+      $("tour-percent").textContent = Math.round((step+1)/tourSteps.length*100) + "%";
+      $("tour-progress").value = step+1;
+      $("tour-back").disabled = step === 0;
+      $("tour-next").textContent = step === tourSteps.length-1 ? "Open dashboard" : "Continue";
+      if (focus) $("tour-title").focus();
+    }
+    function openTour() { step = 0; app.hidden = true; nav.hidden = true; tour.hidden = false; draw(true); }
+    $("tour-back").addEventListener("click", () => { if(step>0){step--;draw(true);} });
+    $("tour-next").addEventListener("click", () => {
+      if(step<tourSteps.length-1){step++;draw(true);return;}
+      try { localStorage.setItem(key,"done"); } catch {}
+      openApp(); $("tour-replay").focus();
+    });
+    $("tour-replay").addEventListener("click",openTour);
+    if(finished) openApp(); else openTour();
   }
 
   // v25 referrals: your invite link and what it has earned.
