@@ -3,7 +3,9 @@
 Upload this folder’s contents into Apple App Store Connect, Google Play Console, Meta Business / App Review, and keep copies for bank / D-U-N-S forms.
 
 Start here: **`UPLOAD-CHECKLIST.md`**. For packaging steps (TWA / Capacitor / secrets), also use **`PUBLISH-CHECKLIST.md`**.  
-Live blocker board (resolved / needs owner): **`PUBLISH-BLOCKERS.md`**.
+Live blocker board (resolved / needs owner): **`PUBLISH-BLOCKERS.md`**.  
+Owner tomorrow list (Dec 5 Eastern): **`TOMORROW-OWNER-REVIEW.md`**.  
+Console paste fields: **`DEVELOPER-CONSOLE-PASTE.md`**.
 
 Key corrections locked in this pack:
 - Curator / manager spelling is **Meelad Naser Fazlee** (not “Milad Fazli”).

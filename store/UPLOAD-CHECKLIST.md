@@ -12,6 +12,8 @@ Use this folder (`store/`) plus `icons/` when filing Apple, Google Play, Meta an
 | `GROWTH-GOAL-100K.md` | Audience baseline + 100k goal |
 | `STORE-LISTING-V33.5.md` | Shared Apple/Google listing copy |
 | `PUBLISH-CHECKLIST.md` | Owner steps: OAuth secrets, TWA, Capacitor, deploy |
+| `TOMORROW-OWNER-REVIEW.md` | Dec 5 Eastern owner review / console upload list |
+| `DEVELOPER-CONSOLE-PASTE.md` | Short paste fields for Apple + Play |
 | `APPLE-APP-STORE.md` | App Store Connect paste pack |
 | `GOOGLE-PLAY.md` | Play Console paste pack |
 | `META-STORE.md` | Meta Business / app review paste pack |
