@@ -11,6 +11,13 @@ Owned by Gulwais Fazlee. Managed by Meelad Naser Fazlee.
 - Support email: rosexdev1@gmail.com
 - Category: Social Networking (Apple) / Social (Google Play)
 
+## Industry codes (bank, tax, D-U-N-S, org accounts)
+- **SIC:** `7372` — Prepackaged Software
+- **NAICS (2022):** `513210` — Software Publishers
+- If a form still lists the 2017 code, use `511210` (same industry; renamed in NAICS 2022)
+- Stripe MCC already on the live account: `5734` (Computer Software Stores)
+- Secondary (only if asked for custom client development): SIC `7371` / NAICS `541511`
+
 ## Listing text
 - Name: NASER HQ
 - Subtitle (Apple, 30 chars): Your page. One link.
