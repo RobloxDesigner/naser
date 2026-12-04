@@ -77,4 +77,4 @@ Please do not post vulnerabilities in public issues. Report them privately by jo
 
 Market panels and coin theses on the site are for information only and are not financial advice. Audience figures are dated and come from the platforms' own analytics.
 
-Code is licensed under the Boost Software License 1.0 (see LICENSE). The NASER name, logos and branding are not covered by that license.
+Code, site content, logos and branding are proprietary to Naser LLC (see LICENSE). Curated and managed by Meelad Naser Fazlee; owned by Gulwais Fazlee.

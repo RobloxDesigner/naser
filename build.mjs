@@ -127,7 +127,8 @@ await Promise.all([
     "/delete-account.js", "  Cache-Control: public, max-age=31536000, immutable",
     // The offline helper and manifest must update promptly; icons can be cached for a day.
     "/sw.js", "  Cache-Control: no-cache", "/manifest.webmanifest", "  Cache-Control: public, max-age=3600", "  Content-Type: application/manifest+json",
-    ...ICONS.flatMap((name) => [`/${name}`, "  Cache-Control: public, max-age=86400"]), "/favicon.svg", "  Cache-Control: public, max-age=86400",
+    ...ICONS.flatMap((name) => [`/${name}`, "  Cache-Control: public, max-age=86400"]),
+    "/favicon.svg", "  Cache-Control: public, max-age=86400", "  Content-Type: image/svg+xml",
     "/hero.jpg", "  Cache-Control: public, max-age=86400",
     "/naser-x-proof.png", "  Cache-Control: public, max-age=86400",
     "/media-kit.pdf", "  Cache-Control: public, max-age=3600",
