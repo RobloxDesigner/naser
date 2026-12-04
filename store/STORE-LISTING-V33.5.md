@@ -75,7 +75,8 @@ Account deletion: Dashboard > Delete account, or https://www.naser.trade/delete-
 5. A real demo Discord account is needed for both reviews (see Review notes).
 
 ## Before you submit
-- LLC approved, then set "formed": true in legal.config.json and redeploy, so the stores see Naser Services LLC everywhere.
+- Use the exact registered legal name **Naser LLC** on Apple, Google, Stripe, EIN and D-U-N-S forms (not "Naser Legal, LLC" and not "Naser Services LLC"). Public brand is Naser Services (NASER HQ).
+- LLC certificate on file, `"formed": true` in legal.config.json, rebuild and redeploy so legal pages and footers show Naser LLC.
 - D-U-N-S number requested (free). Apple and Google organization accounts need it.
 - Screenshots: Apple 6.7-inch iPhone (1290 x 2796) and Google phone (min 1080 wide) of the dashboard, a profile page and the plans.
 - Feature graphic (Google, 1024 x 500) and 512 x 512 icon: icons/icon-512.png is ready.

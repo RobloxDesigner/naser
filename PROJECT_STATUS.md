@@ -13,7 +13,7 @@ Release status: planned / deployment unverified.
 | Version 22 production deployment | Unverified; public website could not be retrieved during this review |
 | Customer dashboards, app builder and live analytics | Planned; implementation and testing unverified |
 | Stripe live checkout and customer entitlements | Pending verification |
-| Virginia LLC registration | Planned; legal name, entity ID, ownership and effective date not verified |
+| Virginia LLC registration | Certificate of Organization reviewed for Naser LLC (formed Dec 2, 2026, Virginia). Active SCC status, entity ID and ownership remain independently unverified |
 
 ## Version 22 product scope
 
@@ -34,7 +34,7 @@ Use Stripe Checkout for one-time payments and recurring subscriptions. Validate 
 
 ## Legal registration
 
-The project operator intends an adult-owned Virginia LLC with management support from the founder and a possible future ownership transfer. This is a proposed arrangement, not a verified legal relationship. Confirm the exact legal entity name, SCC entity ID, effective date, registered agent, operating agreement, authorized signatories and payment account ownership. Do not claim LLC registration or completed ownership transfer until documented. Personal names and private records are omitted from this public repository pending review.
+Public legal pages use the exact registered name **Naser LLC** (public brand: Naser Services / NASER HQ). A Certificate of Organization video supports formation on December 2, 2026 in Virginia. Confirm active SCC status, entity ID, registered agent, operating agreement, authorized signatories and payment account ownership before claiming full verification. Personal addresses and private records stay out of this public repository. See `docs/business-setup-2026-12-04.md`.
 
 ## Financial reporting
 
