@@ -1,0 +1,58 @@
+# Workers Builds config for naser.trade.
+# Cloudflare runs `npx wrangler preview` on non-production branches. That command
+# reads this file. It is committed on purpose and contains no secrets.
+#
+# Do not put real credentials here. Production deploys use gitignored
+# wrangler.local.toml via deploy-v5.ps1. `tools/cloudflare-build.mjs` refuses
+# `wrangler deploy` of this file so a branch build cannot replace the live Worker.
+#
+# `previews` must stay a top-level empty table (not under [vars]). Branch previews
+# then build, but they do not receive the production D1 database, cron, or vars.
+# Wrangler will warn that DB and vars are missing from previews. That warning is
+# intentional. To give previews their own data, add a staging database under
+# [previews] and set preview secrets with `npx wrangler preview base-config secret put`.
+name = "naser-trade"
+main = "dist/server/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+previews = {}
+
+[build]
+command = "node tools/cloudflare-build.mjs"
+
+# Static files come from dist/public, written by build.mjs. /api, sign-in, /u/* and HTML stay in the Worker.
+[assets]
+directory = "dist/public"
+binding = "ASSETS"
+run_worker_first = false
+
+# Daily refresh of Verified PnL wallet snapshots. Cron triggers are not copied into previews.
+[triggers]
+crons = ["0 6 * * *"]
+
+# Placeholder only. The real database_id belongs in wrangler.local.toml.
+[[d1_databases]]
+binding = "DB"
+database_name = "naser-trade"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# Public settings (IDs, not secrets). Secrets stay Worker secrets:
+# npx wrangler secret put NAME   (production)
+# npx wrangler preview base-config secret put NAME   (previews)
+[vars]
+SITE_ORIGIN = "https://naser.trade"
+DISCORD_CLIENT_ID = "REPLACE_ME"
+DISCORD_GUILD_ID = "REPLACE_ME"
+PROFILE_REQUIRED_ROLE = "REPLACE_ME"
+DISCORD_ROLE_SILVER = "REPLACE_ME"
+DISCORD_ROLE_GOLD = "REPLACE_ME"
+DISCORD_ROLE_CHAMPION = "REPLACE_ME"
+STRIPE_PRICE_SILVER = "REPLACE_ME"
+STRIPE_PRICE_GOLD = "REPLACE_ME"
+STRIPE_PRICE_CHAMPION = "REPLACE_ME"
+OWNER_DISCORD_IDS = "REPLACE_ME"
+DISCORD_PUBLIC_KEY = "REPLACE_ME"
+STAFF_APPS_CHANNEL_ID = "REPLACE_ME"
+STAFF_ROLE_ID = "REPLACE_ME"
+STAFF_APPS_OPEN = "true"
