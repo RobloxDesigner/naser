@@ -7,9 +7,9 @@ Entity: Naser LLC. See also `BUSINESS-FACTS.md`, `SECURITY-AUDIT.md`, `APPLE-APP
 - Privacy policy: https://www.naser.trade/privacy
 - Terms of use: https://www.naser.trade/terms
 - Account deletion page (Google Play requires a public URL): https://www.naser.trade/delete-account
-- Support URL: https://naser.trade/support
-- Guide URL: https://naser.trade/guide
-- Marketing URL: https://naser.trade
+- Support URL: https://www.naser.trade/support
+- Guide URL: https://www.naser.trade/guide
+- Marketing URL: https://www.naser.trade
 - Support email: rosexdev1@gmail.com
 - Category: Social Networking (Apple) / Social (Google Play) / Social (Meta)
 - Copyright line: © 2026 Naser LLC. Curated by Meelad Naser Fazlee.
@@ -23,30 +23,31 @@ Entity: Naser LLC. See also `BUSINESS-FACTS.md`, `SECURITY-AUDIT.md`, `APPLE-APP
 
 ## Listing text
 - Name: NASER HQ
-- Subtitle (Apple, 30 chars): Your page. One link.
-- Short description (Google, 80 chars): Make your own page, link your socials and join the NASER HQ community.
-- Promo text (Apple, 170 chars): Build a page with your socials and game IDs, get NASER HQ roles, and manage your membership in one place.
+- Subtitle (Apple, 30 chars): Hustle kit. Get famous.
+- Short description (Google, 80 chars): Phone, fifty bucks, a laptop. Claim your page and get famous with NASER HQ.
+- Promo text (Apple, 170 chars): The must-have hustle kit: claim naser.trade/u/you, link every social, and run your creator grind from one page. Sign in with Apple, Google, Facebook, or Discord.
 - Full description:
-  NASER HQ is your own page and your home in the NASER community. Add your socials and game IDs, share one link,
-  see how many people visit, and connect your NASER HQ Discord roles. Members can choose a plan for extra
-  features such as a custom background, music and page stats. Not financial advice.
-- Keywords (Apple, 100 chars): link in bio,profile page,creator,community,discord,socials,game id,membership
+  NASER HQ is the hustle tool you open when you have a phone, fifty dollars, and a laptop — and you want to get famous.
+  Claim your page at naser.trade/u/yourname, put every social and game ID in one link, share it in your bio, and build in public with the NASER community.
+  Sign in with Apple, Google, Facebook, or Discord. Free pages are included. Optional NASER Membership is $10 your first month, then $100/month (managed on the web).
+  Not financial advice. Markets and paid plans are 18+.
+- Keywords (Apple, 100 chars): link in bio,profile,creator,hustle,socials,game id,membership,naser
 - Age rating: 17+ is the safe answer (user-generated pages, market and crypto content). Answer the questionnaires honestly.
 
 ## Google Play - Data safety form
 Data collected (optional except sign-in data):
 | Type | Collected | Shared | Purpose | Notes |
 |---|---|---|---|---|
-| Name (Discord username) | Yes | No | App functionality, account management | Required to sign in |
-| User IDs (Discord ID) | Yes | No | App functionality, account management | Required to sign in |
-| Email address | Yes (via Stripe, paid plans only) | No | App functionality | Optional |
+| Name (display / provider username) | Yes | No | App functionality, account management | From Apple, Google, Facebook, or Discord |
+| User IDs (provider subject / Discord ID) | Yes | No | App functionality, account management | Required to sign in |
+| Email address | Yes (when the provider returns it; Stripe for paid plans) | No | App functionality | Optional |
 | Purchase history | Yes | No | App functionality | Paid plans only |
-| Photos (avatar from Discord) | Yes | No | App functionality | Shown on page for paid plans |
+| Photos (avatar when provided by Discord paid plans) | Yes | No | App functionality | Shown on page for paid plans |
 | Other user content (bio, links, game IDs, location label) | Yes | No | App functionality | Public by design, optional |
 | App interactions (page views, link clicks) | Yes | No | Analytics | Visitors are hashed, not stored as IPs |
 | Approximate location (analytics only) | Yes | No | Analytics | Not tied to a profile |
 
-Service providers acting on our behalf (Stripe, Discord, Cloudflare, Metricool) are not "sharing" under Google's rules.
+Service providers acting on our behalf (Stripe, Discord, Google, Apple, Meta, Cloudflare, Metricool) are not "sharing" under Google's rules.
 - Data encrypted in transit: Yes.
 - Users can request deletion: Yes, in the app/site and at the deletion URL above.
 - Data sold: No. Used for ads: No.
@@ -62,23 +63,23 @@ Service providers acting on our behalf (Stripe, Discord, Cloudflare, Metricool) 
 - Tracking: No. Nothing is used to track users across other companies' apps or sites.
 
 ## Review notes (paste into "Notes for the reviewer")
-Sign-in uses Discord. A demo account is provided below so the reviewer can sign in and see the member features.
-(Create a throwaway Discord account, join NASER HQ, get the Member role, then put its login here. Never use a personal account.)
+Sign-in: Apple, Google, Facebook, and Discord are all available on https://www.naser.trade (and in the packaged app).
+A demo account is provided below so the reviewer can sign in and claim or edit a free page without Discord.
+(Create a throwaway Apple or Google tester, then put its login here. Never use a personal account.)
 Account deletion: Dashboard > Delete account, or https://www.naser.trade/delete-account. It cancels any subscription and removes the page and data immediately.
+Paid NASER Membership (optional) is sold on the website via Stripe; free profile features work without a purchase.
 
 ## Known risks (read before you pay the fees)
-1. Apple 4.8 Login Services: an app whose main login is a third-party service (Discord) must also offer an equivalent
-   privacy-focused option such as Sign in with Apple. That is not built yet. Plan for it before the iOS submission.
-2. Apple 4.2 Minimum Functionality: a thin website wrapper can be rejected. The installed app needs native value
-   (push notifications, sharing, offline page). Google Play is more forgiving.
-3. Apple 3.1.1 In-App Purchase: plans that unlock digital features are normally sold through Apple IAP. Stripe checkout inside the
-   iOS app is a likely rejection. Options: sell plans only on the website, or add IAP.
-4. Google Play: a new personal developer account needs a closed test with 12 testers for 14 days before production. An organization
-   account (needs the LLC and a D-U-N-S number) skips that.
-5. A real demo Discord account is needed for both reviews (see Review notes).
+1. Apple 4.8 Login Services: Sign in with Apple is implemented alongside Google, Facebook, and Discord. Keep Apple enabled whenever another third-party login is offered.
+2. Apple 4.2 Minimum Functionality: ship a Capacitor (or similar) bundle of assets — not a live `server.url` wrapper. See `store/ios/README.md`.
+3. Apple 3.1.1 In-App Purchase: plans that unlock digital features are normally sold through Apple IAP. Stripe checkout inside the iOS binary is a likely rejection. Options: sell plans only on the website, or add IAP.
+4. Google Play: a new personal developer account needs a closed test with 12 testers for 14 days before production. An organization account (needs the LLC and a D-U-N-S number) skips that.
+5. Digital Asset Links: after Play App Signing, update `/.well-known/assetlinks.json` with the **app signing** SHA-256 (see `store/PUBLISH-CHECKLIST.md`).
+6. A real demo account is needed for both reviews (see Review notes).
 
 ## Before you submit
 - LLC approved, then set "formed": true in legal.config.json and redeploy, so the stores see Naser Services LLC everywhere.
 - D-U-N-S number requested (free). Apple and Google organization accounts need it.
 - Screenshots: Apple 6.7-inch iPhone (1290 x 2796) and Google phone (min 1080 wide) of the dashboard, a profile page and the plans.
 - Feature graphic (Google, 1024 x 500) and 512 x 512 icon: icons/icon-512.png is ready.
+- Follow `store/PUBLISH-CHECKLIST.md` for PWABuilder TWA (Android) and Capacitor (iOS).

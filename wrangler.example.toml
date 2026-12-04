@@ -30,6 +30,7 @@ migrations_dir = "migrations"
 
 # Public settings (IDs, not secrets). Secrets are added with `npx wrangler@4 secret put NAME`:
 # Store every credential as a Worker secret (wrangler secret put). Never commit credentials.
+# Social login secrets: GOOGLE_CLIENT_SECRET, APPLE_PRIVATE_KEY (or APPLE_CLIENT_SECRET), FACEBOOK_APP_SECRET
 [vars]
 SITE_ORIGIN = "https://www.example.com"
 DISCORD_CLIENT_ID = "REPLACE_ME"
@@ -39,6 +40,12 @@ DISCORD_ROLE_MEMBERSHIP = "REPLACE_ME"
 STRIPE_PRICE_MEMBERSHIP = "price_1UiqGvPb0aU1E1Eeye8jojhF"
 STRIPE_PROMO_FIRST_MONTH = "promo_1UiqH7Pb0aU1E1Ees2CVbSEP"
 OWNER_DISCORD_IDS = "REPLACE_ME"
+# Optional social login (public client / app ids). Redirects: /auth/{google|facebook|apple}/callback
+# GOOGLE_CLIENT_ID = "REPLACE_ME"
+# FACEBOOK_APP_ID = "REPLACE_ME"
+# APPLE_CLIENT_ID = "com.example.web"
+# APPLE_TEAM_ID = "REPLACE_ME"
+# APPLE_KEY_ID = "REPLACE_ME"
 # Staff applications (IDs and switches, not secrets). The bot's public key is also public; the bot TOKEN stays a secret.
 DISCORD_PUBLIC_KEY = "REPLACE_ME"      # Developer Portal > General Information > Public Key
 STAFF_APPS_CHANNEL_ID = "REPLACE_ME"   # private staff channel where new applications and Accept/Deny buttons appear

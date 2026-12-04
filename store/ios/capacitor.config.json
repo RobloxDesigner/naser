@@ -1,0 +1,18 @@
+{
+  "appId": "trade.naser.hq",
+  "appName": "NASER HQ",
+  "webDir": "../../dist/public",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#090d1b",
+  "ios": {
+    "contentInset": "automatic",
+    "preferredContentMode": "mobile",
+    "scheme": "naser"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "backgroundColor": "#090d1b"
+    }
+  }
+}

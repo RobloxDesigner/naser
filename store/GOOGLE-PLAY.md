@@ -17,8 +17,8 @@ Owned by Gulwais Fazlee. Managed / curated by Meelad Naser Fazlee. Entity: Naser
 
 | Type | Collected | Shared | Purpose |
 | --- | --- | --- | --- |
-| Name (Discord username) | Yes | No | App functionality |
-| User IDs (Discord ID) | Yes | No | App functionality |
+| Name (provider username) | Yes | No | App functionality |
+| User IDs (provider / Discord ID) | Yes | No | App functionality |
 | Email (Stripe, paid only) | Yes | No | App functionality |
 | Purchase history | Yes | No | App functionality |
 | Photos (Discord avatar) | Yes | No | App functionality |

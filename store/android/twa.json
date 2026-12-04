@@ -1,0 +1,32 @@
+{
+  "packageId": "trade.naser.hq",
+  "name": "NASER HQ",
+  "launcherName": "NASER",
+  "display": "standalone",
+  "themeColor": "#090d1b",
+  "navigationColor": "#090d1b",
+  "backgroundColor": "#090d1b",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://www.naser.trade/icon-512.png",
+  "maskableIconUrl": "https://www.naser.trade/icon-maskable-512.png",
+  "shortcuts": [],
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
+  "appVersionName": "33.5.0",
+  "appVersionCode": 3350,
+  "host": "www.naser.trade",
+  "fallbackType": "customtabs",
+  "features": {
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "webManifestUrl": "https://www.naser.trade/manifest.webmanifest",
+  "generatorApp": "bubblewrap"
+}
