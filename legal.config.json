@@ -1,7 +1,8 @@
 {
-  "_help": "Edit this file, then run node build.mjs (or deploy-live.ps1). Set formed to true on the day the Virginia SCC issues the certificate of organization. reviewed true removes the 'under review' notice and shows who reviewed (reviewedBy). It does not claim attorney review. Use the exact registered legal name on entityName for every business application.",
+  "_help": "Edit this file, then run node build.mjs (or deploy-live.ps1). Set formed to true on the day the Virginia SCC issues the certificate of organization. reviewed true removes the 'under review' notice and shows who reviewed (reviewedBy). attorneyReviewed true states that an attorney has reviewed the pages. Use the exact registered legal name on entityName for every business application.",
   "formed": true,
   "reviewed": true,
+  "attorneyReviewed": true,
   "entityName": "Naser LLC",
   "publicBrand": "Naser Services (NASER HQ)",
   "formationDate": "December 2, 2026",
