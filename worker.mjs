@@ -138,10 +138,14 @@ async function upsertSponsor(db, item) {
 }
 
 /* ---------- Membership: Discord login + Stripe subscriptions + Discord roles ---------- */
+// One live plan: $100/month, with FIRSTMONTH10 ($90 off once) applied at checkout.
+// The ids are the live Stripe objects. Env vars override them when set on the Worker.
+const DEFAULT_STRIPE_PRICE_MEMBERSHIP = "price_1UiqGvPb0aU1E1Eeye8jojhF";
+const DEFAULT_STRIPE_PROMO_FIRST_MONTH = "promo_1UiqH7Pb0aU1E1Ees2CVbSEP";
+const membershipPrice = (env) => env.STRIPE_PRICE_MEMBERSHIP || DEFAULT_STRIPE_PRICE_MEMBERSHIP;
+const membershipPromo = (env) => env.STRIPE_PROMO_FIRST_MONTH || DEFAULT_STRIPE_PROMO_FIRST_MONTH;
 const TIERS = {
-  silver: { name: "Silver", trialDays: 7 },
-  gold: { name: "Gold", trialDays: 7 },
-  champion: { name: "Champion", trialDays: 7 }
+  membership: { name: "NASER Membership" }
 };
 const tierEnv = (tier, kind) => `${kind}_${tier.toUpperCase()}`;
 const GRANTING = new Set(["trialing", "active", "past_due"]);
@@ -176,7 +180,7 @@ function membershipReady(env) {
   return ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_BOT_TOKEN", "DISCORD_GUILD_ID",
     "SESSION_SECRET", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"].every((name) => Boolean(env[name]));
 }
-const tierAvailable = (env, tier) => Boolean(env[tierEnv(tier, "STRIPE_PRICE")] && env[tierEnv(tier, "DISCORD_ROLE")]);
+const tierAvailable = (env, tier) => tier === "membership" && Boolean(membershipPrice(env));
 const siteOrigin = (request, env) => env.SITE_ORIGIN || new URL(request.url).origin;
 
 async function sessionOf(request, env) {
@@ -248,7 +252,7 @@ async function verifyStripeSignature(header, raw, secret, now = Date.now()) {
   return signatures.some((value) => safeEqual(value, expected));
 }
 
-const tierFromPrice = (env, priceId) => Object.keys(TIERS).find((name) => priceId && env[tierEnv(name, "STRIPE_PRICE")] === priceId) ?? null;
+const tierFromPrice = (env, priceId) => (priceId && priceId === membershipPrice(env) ? "membership" : null);
 const grantedTier = (row) => (row && GRANTING.has(row.status) ? row.tier : null);
 
 async function handleSubscriptionEvent(env, event) {
@@ -404,14 +408,13 @@ async function membershipRoute(request, env, path) {
       }
       if (grantedTier(row)) return json({ error: "You already have a plan. Use Manage subscription to change it." }, 409);
       const params = {
-        mode: "subscription", "line_items[0][price]": env[tierEnv(tier, "STRIPE_PRICE")], "line_items[0][quantity]": "1",
+        mode: "subscription", "line_items[0][price]": membershipPrice(env), "line_items[0][quantity]": "1",
         client_reference_id: session.uid, success_url: `${origin}/#membership`, cancel_url: `${origin}/#membership`,
         "subscription_data[metadata][discord_id]": session.uid, "subscription_data[metadata][tier]": tier,
         "metadata[discord_id]": session.uid,
-        // Lets members enter promo codes such as FIRST72 on Stripe's checkout page.
-        allow_promotion_codes: "true"
+        // FIRSTMONTH10 is applied for the customer. Stripe rejects allow_promotion_codes when discounts is set.
+        "discounts[0][promotion_code]": membershipPromo(env)
       };
-      if (!row?.trial_used) params["subscription_data[trial_period_days]"] = String(TIERS[tier].trialDays);
       if (row?.stripe_customer_id) params.customer = row.stripe_customer_id;
       if (env.STRIPE_AUTOMATIC_TAX === "true") params["automatic_tax[enabled]"] = "true";
       // v25 referrals: a first-time buyer who came through someone's invite link (cookie set by /i/<UID>).
@@ -597,7 +600,7 @@ async function staffLevel(env, discordId) {
 
 /* ---------- Profits database (sales linked to memberships + sponsors; owner only) ---------- */
 const PLAN_BY_AMOUNT = { 10000: "pro-annual" };
-const SALE_PLANS = ["pro-annual", "premium-monthly", "silver", "gold", "champion"];
+const SALE_PLANS = ["pro-annual", "premium-monthly", "silver", "gold", "champion", "membership"];
 
 async function costSettings(env) {
   const row = await env.DB.prepare("SELECT fee_bps AS feeBps, fee_fixed_cents AS feeFixed, other_cost_cents AS other FROM cost_settings WHERE id = 1").first();
@@ -966,10 +969,12 @@ const PERKS = {
   free: { links: 6, ids: 3, minHandle: 5, avatar: false, accent: false, banner: false, views: false, wall: false, pin: false },
   silver: { links: 16, ids: 8, minHandle: 5, avatar: true, accent: true, banner: false, views: false, wall: false, pin: false },
   gold: { links: 16, ids: 8, minHandle: 3, avatar: true, accent: true, banner: true, views: true, wall: true, pin: false },
-  champion: { links: 16, ids: 8, minHandle: 3, avatar: true, accent: true, banner: true, views: true, wall: true, pin: true }
+  champion: { links: 16, ids: 8, minHandle: 3, avatar: true, accent: true, banner: true, views: true, wall: true, pin: true },
+  membership: { links: 16, ids: 8, minHandle: 3, avatar: true, accent: true, banner: true, views: true, wall: true, pin: true }
 };
 // V30.5: page media perks. Custom background (image or video) is Silver and up; music is Gold and up.
-for (const [name, perks] of Object.entries(PERKS)) { perks.background = name !== "free"; perks.music = name === "gold" || name === "champion"; }
+// The single paid membership includes the same page perks as Champion.
+for (const [name, perks] of Object.entries(PERKS)) { perks.background = name !== "free"; perks.music = name === "gold" || name === "champion" || name === "membership"; }
 const MEDIA_URL = /^https:\/\/[^\s"'<>()\\]{4,300}$/;
 // Background: a direct https link to an image or a video file. Returns { kind, url } or null.
 function backgroundOf(value) {
@@ -1787,7 +1792,7 @@ async function monitorChecks(env, ctx) {
   });
   await check("Database", async () => { await env.DB.prepare("SELECT 1 AS ok").first(); });
   await check("Stripe", async () => {
-    const response = await fetch("https://api.stripe.com/v1/prices/" + encodeURIComponent(env.STRIPE_PRICE_SILVER), { headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}` }, signal: AbortSignal.timeout(8000) });
+    const response = await fetch("https://api.stripe.com/v1/prices/" + encodeURIComponent(membershipPrice(env)), { headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}` }, signal: AbortSignal.timeout(8000) });
     const price = await response.json().catch(() => ({}));
     if (!response.ok || price.active !== true) throw new Error(`price check ${response.status}${stripeWhy(price)}`);
     if (price.livemode !== true) throw new Error("Stripe key is not in live mode");

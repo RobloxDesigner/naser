@@ -91,7 +91,7 @@ discordDown = false;
 
 // Checkout requires the Member role
 store.clear();
-const checkout = (cookie) => call('/api/membership/checkout', { method: 'POST', body: '{"tier":"gold"}', headers: { Cookie: cookie, Origin: 'https://naser.trade', 'Content-Type': 'application/json' } });
+const checkout = (cookie) => call('/api/membership/checkout', { method: 'POST', body: '{"tier":"membership"}', headers: { Cookie: cookie, Origin: 'https://naser.trade', 'Content-Type': 'application/json' } });
 r = await checkout(carol);
 ok(r.status === 403 && stripeCalls === 0, 'no Member role: cannot start a checkout');
 ok((await checkout(alice)).status === 200 && stripeCalls === 1, 'verified member can check out');
@@ -175,8 +175,8 @@ ok(!/mailto:/i.test(html), 'no email links');
     return before(url, init);
   };
   store.clear();
-  const r = await call('/api/membership/checkout', { method: 'POST', body: '{"tier":"gold"}', headers: { Cookie: alice, Origin: 'https://naser.trade', 'Content-Type': 'application/json' } });
-  ok(r.status === 200 && body?.get('allow_promotion_codes') === 'true', 'checkout lets members enter promo codes');
+  const r = await call('/api/membership/checkout', { method: 'POST', body: '{"tier":"membership"}', headers: { Cookie: alice, Origin: 'https://naser.trade', 'Content-Type': 'application/json' } });
+  ok(r.status === 200 && body?.get('discounts[0][promotion_code]') === 'promo_1UiqH7Pb0aU1E1Ees2CVbSEP' && !body?.has('allow_promotion_codes') && body?.get('line_items[0][price]') === 'price_1UiqGvPb0aU1E1Eeye8jojhF', 'checkout applies the first-month code and the membership price');
   globalThis.fetch = before;
 }
 

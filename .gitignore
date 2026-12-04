@@ -1,5 +1,6 @@
-# Local config and secrets: never commit
-wrangler.toml
+# Local production config and secrets: never commit.
+# wrangler.toml is committed (placeholders only) so Workers Builds can run `npx wrangler preview`.
+wrangler.local.toml
 .dev.vars
 .env
 .env.*

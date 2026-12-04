@@ -16,7 +16,7 @@ const mk = (sql, args = []) => ({
 });
 const env = { DB: { prepare: (s) => mk(s) }, SITE_ORIGIN: 'https://www.naser.trade', SESSION_SECRET: 'sess', STRIPE_WEBHOOK_SECRET: 'whsec',
   DISCORD_CLIENT_ID: '1', DISCORD_CLIENT_SECRET: 's', DISCORD_BOT_TOKEN: 'b', DISCORD_GUILD_ID: '999999999999999999',
-  STRIPE_SECRET_KEY: 'sk', STRIPE_PRICE_GOLD: 'price_g', STRIPE_PRICE_SILVER: 'price_s', STRIPE_PRICE_CHAMPION: 'price_c', DISCORD_ROLE_GOLD: '111111111111111111' };
+  STRIPE_SECRET_KEY: 'sk', STRIPE_PRICE_MEMBERSHIP: 'price_g', DISCORD_ROLE_MEMBERSHIP: '111111111111111111' };
 const stripeCalls = [];
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url);
@@ -48,11 +48,11 @@ r = await call('/i/999');
 ok(r.status === 302 && !r.headers.get('set-cookie'), 'unknown UID sets no invite cookie');
 
 // 2. Checkout carries the inviter for a first-time buyer, never for yourself
-r = await call('/api/membership/checkout', { method: 'POST', body: JSON.stringify({ tier: 'gold' }), headers: { Origin: 'https://www.naser.trade', 'Content-Type': 'application/json', Cookie: `${session(FRIEND)}; naser_ref=7` } });
+r = await call('/api/membership/checkout', { method: 'POST', body: JSON.stringify({ tier: 'membership' }), headers: { Origin: 'https://www.naser.trade', 'Content-Type': 'application/json', Cookie: `${session(FRIEND)}; naser_ref=7` } });
 let co = stripeCalls.find((c) => c.path === 'checkout/sessions');
 ok(r.status === 200 && co?.body['subscription_data[metadata][referrer_id]'] === INVITER, 'checkout tags the friend\'s subscription with the inviter');
 stripeCalls.length = 0;
-await call('/api/membership/checkout', { method: 'POST', body: JSON.stringify({ tier: 'gold' }), headers: { Origin: 'https://www.naser.trade', 'Content-Type': 'application/json', Cookie: `${session(OTHER)}; naser_ref=abc` } });
+await call('/api/membership/checkout', { method: 'POST', body: JSON.stringify({ tier: 'membership' }), headers: { Origin: 'https://www.naser.trade', 'Content-Type': 'application/json', Cookie: `${session(OTHER)}; naser_ref=abc` } });
 co = stripeCalls.find((c) => c.path === 'checkout/sessions');
 ok(co && !('subscription_data[metadata][referrer_id]' in co.body), 'a bad invite cookie is ignored');
 
