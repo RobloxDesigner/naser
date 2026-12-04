@@ -33,10 +33,12 @@ The local server uses fake data and fake credentials. It never talks to Discord,
 
 ## Deploy your own copy
 
-1. Copy `wrangler.example.toml` to a local production config (see `deploy-v5.ps1`) and fill in your own values. Do not commit secrets.
+1. Copy the committed `wrangler.toml` to `wrangler.local.toml` and fill in your own D1 id and public ids. `wrangler.local.toml` is git-ignored. The committed `wrangler.toml` stays full of placeholders so Cloudflare Workers Builds can run `npx wrangler preview`; it must not be deployed.
 2. Create a D1 database and apply `migrations/` in order.
-3. Store every credential as a Cloudflare Worker secret.
-4. `node build.mjs` and then publish with your production Wrangler config.
+3. Store every credential as a Cloudflare Worker secret. Never put credentials in this repository.
+4. On the production machine, `.\deploy-v5.ps1` builds, tests, and runs `npx wrangler@4 deploy --config wrangler.local.toml`.
+
+Workers Builds (non-production branches) should keep the deploy command `npx wrangler preview`. That command reads the committed config, builds the site, and publishes a Preview URL. It does not attach the production D1 database. The production branch should not run `npx wrangler deploy` against the committed file; `tools/cloudflare-build.mjs` refuses that. Production releases stay on `deploy-v5.ps1`.
 
 ## Official channels
 

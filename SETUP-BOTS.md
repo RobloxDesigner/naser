@@ -32,7 +32,7 @@ They appear in the server at once. Replies are public, have link previews off, a
 ## Telegram
 1. In Telegram, message @BotFather, send `/newbot`, and keep the token.
 2. Pick a random secret (letters, numbers, `_` or `-`) and store it: `npx wrangler@4 secret put TELEGRAM_WEBHOOK_SECRET`.
-3. Put the bot's username (no @) in `wrangler.toml` under `[vars]`: `TELEGRAM_BOT_USERNAME = "YourBotName"`, then deploy.
+3. Put the bot's username (no @) in `wrangler.local.toml` under `[vars]`: `TELEGRAM_BOT_USERNAME = "YourBotName"`, then deploy. Do not put it in the committed `wrangler.toml`.
 4. Point Telegram at the site (the token is only used here, in your own terminal):
 ```powershell
 $t="<bot token>"; $s="<the same secret>"

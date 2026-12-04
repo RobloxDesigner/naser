@@ -8,7 +8,7 @@ const read = (name) => readFileSync(root + '/' + name, 'utf8');
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
 
 // 1) Every browser script is valid JavaScript.
-for (const name of ['site.js', 'profile.js', 'staff.js', 'updates.js']) {
+for (const name of ['site.js', 'profile.js', 'staff.js', 'updates.js', 'calculators.js']) {
   let parsed = true;
   try { new vm.Script(read(name), { filename: name }); } catch (error) { parsed = false; console.log(String(error)); }
   ok(parsed, `${name} parses`);

@@ -1081,7 +1081,7 @@ window.naserLoadProfile = loadProfile;
 /* ---------- v4 welcome: shown once per browser (again for v3 visitors), reopened from the footer ---------- */
 {
   const welcome = get("welcome");
-  const SEEN = "naser-welcome-v4";
+  const SEEN = "naser-welcome-v5";
   const remember = () => { try { localStorage.setItem(SEEN, "1"); } catch { /* private mode: fine */ } };
   const open = () => { if (welcome && !welcome.open && typeof welcome.showModal === "function") welcome.showModal(); };
   if (welcome) {

@@ -63,6 +63,7 @@ const safetyLinks = new Set(["https://www.facebook.com/ReportingFraud","https://
 const socialFallbacks = [...(home + guide).matchAll(/href="(https:\/\/(?:discord\.gg|t\.me|x\.com|www\.(?:tiktok|instagram|facebook|youtube|twitch)\.(?:com|tv)|fomo\.family)[^"\s]*)"/g)].map((m) => m[1]);
 const youtubeOfficial = 'https://www.youtube.com/@DevNaser';
 ok(socialFallbacks.every((url) => officialFallbacks.has(url) || safetyLinks.has(url)) && [...officialFallbacks].filter((url) => url !== youtubeOfficial).every((url) => home.includes('href="'+url+'"')), 'home social links point directly to the approved accounts');
+ok(/discord\.gg\/6q2w4ks72c/.test(guide) && /App Store week/.test(guide), 'guide keeps the official Discord invite and App Store week note');
 ok(!/verified-account/.test(home), 'no Verified account badge is shown until each channel is confirmed');
 ok(!home.includes('Owner, NASER HQ'), 'the bio card no longer calls Meelad the owner');
 

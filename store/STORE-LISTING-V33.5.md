@@ -84,3 +84,7 @@ Paid NASER Membership (optional) is sold on the website via Stripe; free profile
 - Screenshots: Apple 6.7-inch iPhone (1290 x 2796) and Google phone (min 1080 wide) of the dashboard, a profile page and the plans.
 - Feature graphic (Google, 1024 x 500) and 512 x 512 icon: icons/icon-512.png is ready.
 - Follow `store/PUBLISH-CHECKLIST.md` for PWABuilder TWA (Android) and Capacitor (iOS).
+
+## This week (Dec 4–10, 2026 Eastern)
+Target submission window announced on the public site. See `APP-STORE-WEEK-2026-12-04.md` for the day-of checklist.
+Home page now ships the story / release banner, trend calculator, budget calculator, and smoother motion polish so reviewers and members land on a current build.
