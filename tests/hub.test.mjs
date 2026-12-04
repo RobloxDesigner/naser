@@ -19,8 +19,8 @@ ok(r.status === 200 && page.includes('id="membership"'), '/u/naser serves the sa
 r = await call('/home'); page = await r.text();
 ok(r.status === 200 && page.includes('Welcome to Naser Services'), 'full site lives at /home');
 const external = [...page.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"/g)].map((m) => m[1]).filter((u) => !/^https?:\/\/(www\.)?naser\.trade(\/|$)/.test(u));
-const officialFallbacks = new Set(["https://discord.gg/qdCMRwNpa8","https://t.me/naserhim","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://www.instagram.com/dev.naser","https://www.facebook.com/profile.php?id=61584451554254","https://fomo.family/profile/devnaserhim"]);
-ok(external.every((u) => officialFallbacks.has(u) || /^https:\/\/(dexscreener\.com\/|powercabtaxi\.com(\/|$))/.test(u)), '/home outbound links use approved official destinations');
+const officialFallbacks = new Set(["https://discord.gg/6q2w4ks72c","https://t.me/naserhim","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://www.instagram.com/dev.naser","https://www.facebook.com/profile.php?id=61584451554254","https://fomo.family/profile/devnaserhim"]);
+ok(external.every((u) => officialFallbacks.has(u) || /^https:\/\/(dexscreener\.com\/|powercabtaxi\.com(\/|$)|www\.youtube\.com\/)/.test(u)), '/home outbound links use approved official destinations');
 r = await call('/', 'naser.trade');
 ok(r.status === 308 && r.headers.get('location') === 'https://www.naser.trade/', 'bare domain goes to the hub');
 let threw = false;
