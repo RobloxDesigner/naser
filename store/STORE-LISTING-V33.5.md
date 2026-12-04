@@ -1,15 +1,18 @@
-# NASER HQ - App Store and Google Play pack (V33.5)
+# NASER HQ - App Store, Google Play and Meta pack (V33.5)
 
-Owned by Gulwais Fazlee. Managed by Meelad Naser Fazlee.
+Owned by Gulwais Fazlee. Curated and managed by Meelad Naser Fazlee (not "Milad Fazli").
+Entity: Naser LLC. See also `BUSINESS-FACTS.md`, `SECURITY-AUDIT.md`, `APPLE-APP-STORE.md`, `GOOGLE-PLAY.md`, `META-STORE.md`, `UPLOAD-CHECKLIST.md`.
 
 ## URLs to paste into both stores
 - Privacy policy: https://www.naser.trade/privacy
 - Terms of use: https://www.naser.trade/terms
 - Account deletion page (Google Play requires a public URL): https://www.naser.trade/delete-account
-- Support URL: https://www.naser.trade/guide
-- Marketing URL: https://www.naser.trade
+- Support URL: https://naser.trade/support
+- Guide URL: https://naser.trade/guide
+- Marketing URL: https://naser.trade
 - Support email: rosexdev1@gmail.com
-- Category: Social Networking (Apple) / Social (Google Play)
+- Category: Social Networking (Apple) / Social (Google Play) / Social (Meta)
+- Copyright line: © 2026 Naser LLC. Curated by Meelad Naser Fazlee.
 
 ## Industry codes (bank, tax, D-U-N-S, org accounts)
 - **SIC:** `7372` — Prepackaged Software

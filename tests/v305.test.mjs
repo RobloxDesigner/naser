@@ -108,6 +108,8 @@ const csp = (await call('/u/naser')).headers.get('content-security-policy') || '
 ok(/frame-src https:\/\/open\.spotify\.com https:\/\/w\.soundcloud\.com https:\/\/www\.youtube-nocookie\.com/.test(csp) && /media-src 'self' https:/.test(csp), 'CSP allows the three music players and https media only');
 const pub = (f) => existsSync(root + '/dist/public/' + f);
 ok(['manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-48.png', 'favicon.svg'].every(pub), 'app manifest, offline helper and icons are published');
+const headersFile = readFileSync(root + '/dist/public/_headers', 'utf8');
+ok(/\/favicon\.svg[\s\S]*?Content-Type: image\/svg\+xml/.test(headersFile), 'favicon.svg is published as image/svg+xml so nosniff browsers can render the brand mark');
 const manifest = JSON.parse(readFileSync(root + '/dist/public/manifest.webmanifest', 'utf8'));
 ok(manifest.display === 'standalone' && manifest.icons.some((i) => i.purpose === 'maskable'), 'manifest is installable (standalone, maskable icon)');
 if (failed) process.exit(1);
