@@ -1,4 +1,5 @@
 import pages from "./assets.mjs";
+/* COMMUNITY_SOURCE */
 
 const cacheControl = "public, max-age=15, s-maxage=45";
 const text = (value, max) => typeof value === "string" && value.trim().length > 0 && value.length <= max;
@@ -300,7 +301,7 @@ async function membershipRoute(request, env, path) {
       redirect_uri: `${origin}/auth/discord/callback`, state, prompt: "none" }).toString();
     // Where to land after sign-in: only these fixed pages are accepted (no open redirect). v25 adds the dashboard.
     const nextPage = new URL(request.url).searchParams.get("next");
-    const next = nextPage === "staff" || nextPage === "dashboard" || nextPage === "report" || nextPage === "delete" ? [setCookie("naser_next", nextPage, 600)] : [];
+    const next = nextPage === "staff" || nextPage === "dashboard" || nextPage === "report" || nextPage === "delete" || nextPage === "community" ? [setCookie("naser_next", nextPage, 600)] : [];
     return redirect(url.toString(), [setCookie("naser_oauth", state, 600), ...next]);
   }
 
@@ -331,8 +332,8 @@ async function membershipRoute(request, env, path) {
       await syncProfileRoles(env, user.id, true).catch(() => {});
     }
     const staff = isOwner(env, user.id) || Boolean(await discordMember(env, user.id).then((info) => info.staff).catch(() => false));
-    const goStaffPage = readCookies(request).naser_next === "staff", goDashboard = readCookies(request).naser_next === "dashboard", goReport = readCookies(request).naser_next === "report", goDelete = readCookies(request).naser_next === "delete";
-    return redirect(goStaffPage ? `${origin}/staff` : goDashboard ? `${origin}/dashboard` : goReport ? `${origin}/report` : goDelete ? `${origin}/delete-account` : `${origin}${staff ? "/home#staff" : "/#membership"}`, [clear, setCookie("naser_next", "", 0), setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
+    const goStaffPage = readCookies(request).naser_next === "staff", goDashboard = readCookies(request).naser_next === "dashboard", goReport = readCookies(request).naser_next === "report", goDelete = readCookies(request).naser_next === "delete", goCommunity = readCookies(request).naser_next === "community";
+    return redirect(goStaffPage ? `${origin}/staff` : goDashboard ? `${origin}/dashboard` : goReport ? `${origin}/report` : goDelete ? `${origin}/delete-account` : goCommunity ? `${origin}/community` : `${origin}${staff ? "/home#staff" : "/#membership"}`, [clear, setCookie("naser_next", "", 0), setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
   }
 
   if (path === "/api/membership/logout" && request.method === "POST") {
@@ -375,6 +376,7 @@ async function membershipRoute(request, env, path) {
     statements.push(env.DB.prepare("DELETE FROM staff_applications WHERE discord_id = ?").bind(session.uid));
     statements.push(env.DB.prepare("UPDATE reports SET reporter_id = 'deleted', reporter_name = '' WHERE reporter_id = ?").bind(session.uid));
     await env.DB.batch(statements);
+    await communityForget(env, session.uid).catch(() => {});
     await syncRoles(env, session.uid, null).catch(() => {});
     return new Response(null, { status: 204, headers: { "Cache-Control": "no-store", "Set-Cookie": setCookie("naser_session", "", 0) } });
   }
@@ -1925,6 +1927,16 @@ const app = {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       try { return await readAnnouncements(env); } catch { return json({ announcements: [] }); }
     }
+
+    if (path === "/api/community" || path.startsWith("/api/community/")) {
+      try {
+        if (!env.DB || !env.SESSION_SECRET) return json({ error: "Community is not set up yet.", poll: true }, 503);
+        return await communityRoute(request, env, path);
+      } catch (error) {
+        return setupError(error);
+      }
+    }
+    if (path === "/community/") return redirect(`${siteOrigin(request, env)}/community`);
 
     if (path === "/api/staff-apply") {
       try {

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#7868ff">
+  <title>Community | Naser Services</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/community.js" defer></script>
+</head>
+<body class="glass cm-body">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="cm-burst" id="cm-burst" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="wrap header-row">
+      <a class="brand" href="/"><img class="brand-mark" src="/favicon.svg" alt="" width="32" height="32"> Naser Services</a>
+      <nav aria-label="Main navigation">
+        <a href="/">Home</a><a href="/community" aria-current="page">Community</a><a href="/about">About</a><a href="/#membership">Plans</a><a href="/dashboard">Dashboard</a><a href="/guide">Guide</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap cm-page">
+    <p class="label">NASER HQ · 13+</p>
+    <h1>Community</h1>
+    <p class="muted">One public lobby. No private messages. Say hello, visit a member who opted in, and leave a shoutout on their page.</p>
+    <div class="cm-livebar">
+      <p><strong id="cm-here">—</strong> here now · <span id="cm-members">—</span> members</p>
+      <div class="cm-hype" id="cm-hype" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Hype">
+        <span id="cm-hype-bar"></span>
+      </div>
+      <p id="cm-live-status" class="muted small" role="status">Checking the lobby…</p>
+    </div>
+    <div class="cm-grid">
+      <section class="cm-card" aria-labelledby="cm-chat-title">
+        <h2 id="cm-chat-title">Lobby</h2>
+        <p id="cm-reports" class="muted small" hidden></p>
+        <ol id="cm-log" class="cm-log" aria-label="Lobby messages"></ol>
+        <p id="cm-empty" class="muted">No messages yet.</p>
+        <form id="cm-form" class="cm-form" hidden>
+          <label for="cm-body">Message</label>
+          <textarea id="cm-body" maxlength="280" rows="3" required placeholder="Say something kind. No links."></textarea>
+          <div class="cm-form-row">
+            <button class="button primary" id="cm-send" type="submit">Send</button>
+            <span id="cm-count" class="muted small">0/280</span>
+          </div>
+        </form>
+        <p id="cm-signin" class="muted" hidden><a class="button primary" href="/auth/discord?next=community">Sign in with Discord</a></p>
+        <p id="cm-status" class="muted small" role="status"></p>
+        <div class="cm-react" aria-label="Reactions">
+          <button type="button" class="button" data-kind="confetti">Confetti</button>
+          <button type="button" class="button" data-kind="hype">Hype</button>
+          <button type="button" class="button" data-kind="fire">Fire</button>
+          <button type="button" class="button" data-kind="gg">GG</button>
+        </div>
+      </section>
+      <div class="cm-side">
+        <section class="cm-card" id="cm-spot-card" aria-labelledby="cm-spot-title">
+          <p class="label">Link of the day</p>
+          <h2 id="cm-spot-title">Spotlight</h2>
+          <p id="cm-spot" class="muted">No one has opted in yet.</p>
+        </section>
+        <section class="cm-card" aria-labelledby="cm-poll-title">
+          <h2 id="cm-poll-title">Poll</h2>
+          <div id="cm-poll"><p class="muted">No poll right now.</p></div>
+          <form id="cm-poll-form" class="cm-form" hidden>
+            <label>Question <input id="cm-poll-q" maxlength="120" required></label>
+            <label>Choices, one per line <textarea id="cm-poll-options" maxlength="180" rows="3" required placeholder="Two to four lines"></textarea></label>
+            <button class="button" type="submit">Start a 30 minute poll</button>
+          </form>
+        </section>
+        <section class="cm-card" id="visit" aria-labelledby="cm-visit-title">
+          <h2 id="cm-visit-title">Visit a member</h2>
+          <p class="muted small">Only pages that opt in on the dashboard. Their links stay on their page.</p>
+          <p class="actions"><button class="button primary" type="button" id="cm-random">Random page</button></p>
+          <ul id="cm-people" class="cm-people"></ul>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

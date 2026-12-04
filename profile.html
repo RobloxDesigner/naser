@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#7868ff">
   <meta name="robots" content="noindex">
   <title>Profile | Naser Services</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/profile.js" defer></script>
+  <script src="/community.js" defer></script>
 </head>
 <body class="glass">
   <a class="skip" href="#main">Skip to content</a>
@@ -16,7 +17,7 @@
   <header class="topbar">
     <div class="wrap header-row">
       <a class="brand" href="/"><img class="brand-mark" src="/favicon.svg" alt="" width="32" height="32"> Naser Services</a>
-      <nav aria-label="Main navigation"><a href="#membership" id="nav-plans" hidden>Plans</a><a href="/dashboard">Dashboard</a><a href="/home">Full site</a><a href="/home#profile">Make your own page</a><a href="/guide">How it works</a><a href="https://discord.gg/6q2w4ks72c">NASER HQ Discord ↗</a></nav>
+      <nav aria-label="Main navigation"><a href="#membership" id="nav-plans" hidden>Plans</a><a href="/community">Community</a><a href="/about">About</a><a href="/dashboard">Dashboard</a><a href="/home">Full site</a><a href="/home#profile">Make your own page</a><a href="/guide">How it works</a><a href="https://discord.gg/6q2w4ks72c">NASER HQ Discord ↗</a></nav>
     </div>
   </header>
   <main id="main" class="wrap profile-page">
@@ -42,6 +43,16 @@
         <div class="cmd-line mono" id="cmd"></div>
         <p class="active-row"><span class="dot" aria-hidden="true"></span><span id="active"></span></p>
         <a class="button primary make-own" href="/home#profile">✨ Make your own page</a>
+        <section id="kudos" class="kudos" aria-label="Shoutouts">
+          <p class="label">Shoutouts</p>
+          <p id="kudos-count" class="muted small">Loading shoutouts…</p>
+          <ul id="kudos-list"></ul>
+          <form id="kudos-form" hidden>
+            <label>Leave a shoutout <input id="kudos-note" maxlength="80" autocomplete="off"></label>
+            <button class="button" type="submit">Send kudos</button>
+          </form>
+          <p id="kudos-msg" class="muted small" role="status"></p>
+        </section>
         <p class="muted small profile-foot"><span id="since"></span><span id="views"></span> · <a class="text-link" id="report-link" href="/report">Report this page</a></p>
       </div>
     </article>

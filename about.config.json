@@ -1,0 +1,40 @@
+{
+  "_help": "Public About page (/about). Edit the text, then rebuild (node build.mjs) before a deploy. Do not invent a biography: story and developer stay marked placeholder until you replace them and set placeholder to false.",
+  "title": "About the owner",
+  "intro": "Who makes NASER, for visitors and brands.",
+  "owner": {
+    "name": "Gulwais Fazlee",
+    "role": "Owner & CEO",
+    "organization": "Naser LLC",
+    "location": "Newport News, VA"
+  },
+  "manager": {
+    "name": "Meelad Naser Fazlee",
+    "role": "Manager",
+    "publicName": "Meelad",
+    "summary": "Manager, shown on the NASER site and the official profiles linked below."
+  },
+  "developer": {
+    "heading": "Developer",
+    "placeholder": true,
+    "body": "PLACEHOLDER: Replace this with the developer credit you want public. This is not a biography."
+  },
+  "story": {
+    "heading": "Our story",
+    "placeholder": true,
+    "body": "PLACEHOLDER: Write the story of NASER here. Leave this marker in place until the real paragraph replaces it."
+  },
+  "socials": [
+    { "name": "Instagram", "handle": "@dev.naser", "href": "https://www.instagram.com/dev.naser" },
+    { "name": "TikTok", "handle": "@naser.him", "href": "https://www.tiktok.com/@naser.him" },
+    { "name": "X", "handle": "@devnaserhim", "href": "https://x.com/devnaserhim" },
+    { "name": "Facebook", "handle": "Fazlee Gulwais", "href": "https://www.facebook.com/profile.php?id=61584451554254" },
+    { "name": "Telegram", "handle": "t.me/naserhim", "href": "https://t.me/naserhim" }
+  ],
+  "support": {
+    "heading": "Support the project",
+    "body": "Plans use the Stripe checkout already on the site. This page does not take a payment.",
+    "href": "/#membership",
+    "label": "See plans"
+  }
+}

@@ -608,6 +608,10 @@ input, select { background: #0b0a15; border-color: var(--line); }
 }
 /* ---- Member page: glass look (v3.3) ---- */
 body.glass { background: #070a09; overflow-x: hidden; }
+/* `hidden` on the body makes iOS Safari treat the page as one scrollport and can
+   freeze vertical scrolling once a position:fixed layer (the profile backdrop) exists.
+   `clip` still cuts the sideways glow without taking over the scroll. */
+@supports (overflow-x: clip) { body.glass { overflow-x: clip; } }
 body.glass .page-bg { display: none; }
 .fx { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .fx video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
@@ -617,7 +621,7 @@ body.glass .page-bg { display: none; }
 @keyframes fxrise { to { transform: translateY(-110vh) translateX(30px); opacity: 0; } }
 body.glass .topbar, body.glass .profile-page { position: relative; z-index: 1; }
 body.glass .profile-card { background: rgba(10,14,12,.55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,.12); border-radius: 1.6rem; box-shadow: 0 30px 90px rgba(0,0,0,.55); animation: cardpop .8s cubic-bezier(.2,1.2,.3,1) both; max-width: 26rem; padding: 1.8rem 1.3rem 1.5rem; }
-@keyframes cardpop { from { opacity: 0; transform: translateY(40px) scale(.94); } }
+@keyframes cardpop { from { opacity: 0; transform: translateY(40px) scale(.94); } to { opacity: 1; transform: none; } }
 body.glass .profile-card .avatar { width: 6.5rem; height: 6.5rem; animation: avglow 3s ease-in-out infinite, avfloat 4s ease-in-out infinite; }
 @keyframes avglow { 50% { box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 70%, transparent); } }
 @keyframes avfloat { 50% { transform: translateY(-6px); } }
@@ -636,8 +640,11 @@ body.glass .profile-card h1 { font-size: clamp(1.7rem, 7vw, 2.2rem); }
 .make-own { display: block; margin-top: 1rem; width: 100%; text-align: center; }
 body.glass .link-list .button { transition: transform .2s, box-shadow .2s; }
 body.glass .link-list .button:hover { transform: translateY(-3px); box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 30%, transparent); }
-@media (max-width: 480px) { body.glass .profile-page { padding: 1rem .6rem 2rem; } body.glass .link-list .button { min-height: 3rem; } }
-@media (prefers-reduced-motion: reduce) { .fx-glow, .fx-dots i, body.glass .profile-card, body.glass .profile-card .avatar, .badge, .active-row .dot { animation: none !important; } }
+@media (max-width: 480px) { body.glass .link-list .button { min-height: 3rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .fx-glow, .fx-dots i, body.glass .profile-card, body.glass .profile-card .avatar, .badge, .active-row .dot { animation: none !important; }
+  body.glass .profile-card, .soc-tile { opacity: 1 !important; transform: none !important; }
+}
 
 /* ---- Official support block ---- */
 .verified-account { display: inline-block; margin-left: .4rem; padding: .2rem .6rem; border-radius: 99px; border: 1px solid #78f2ac; color: #78f2ac; background: rgba(120,242,172,.08); font: 700 .68rem ui-monospace, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; vertical-align: middle; }
@@ -668,7 +675,10 @@ body.glass .link-list .button:hover { transform: translateY(-3px); box-shadow: 0
 @property --a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
 @keyframes cardspin { to { --a: 360deg; } }
 body.glass .profile-card { position: relative; transition: transform .15s; }
-body.glass .profile-card::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+/* The spinning border is a full-size layer. Masks that punch out the middle fail on
+   some phone browsers and then cover the name, links and badges. Keep the text above it. */
+body.glass .profile-card > * { position: relative; z-index: 1; }
+body.glass .profile-card::before { content: ""; position: absolute; z-index: 0; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
   background: conic-gradient(from var(--a, 0deg), transparent 60%, var(--accent), transparent);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: cardspin 5s linear infinite; }
 .profile-bio.typing::after { content: "|"; color: var(--accent); animation: caret 1s steps(1) infinite; }
@@ -678,9 +688,33 @@ body.glass .profile-card::before { content: ""; position: absolute; inset: -1px;
   background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); transition: transform .2s, border-color .2s, color .2s, box-shadow .2s; animation: tilein .5s both; }
 .soc-tile:hover, .soc-tile:focus-visible { transform: translateY(-4px) scale(1.1); border-color: var(--accent); color: var(--accent); box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 30%, transparent); }
 .soc-tile.pinned { background: var(--accent); border-color: var(--accent); color: #04110a; }
-@keyframes tilein { from { opacity: 0; transform: translateY(14px); } }
+@keyframes tilein { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .cmd-line { margin-top: .8rem; padding: .5rem .75rem; border-radius: .65rem; text-align: left; text-transform: none; letter-spacing: 0; font-size: .8rem; color: #4fd1ff; background: rgba(0,0,0,.4); }
-@media (prefers-reduced-motion: reduce) { body.glass .profile-card::before, .soc-tile, .profile-bio.typing::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { body.glass .profile-card::before, .soc-tile, .profile-bio.typing::after { animation: none !important; } .soc-tile { opacity: 1 !important; } }
+/* Phones: backdrop-filter plus a transformed, overflow-hidden card is a blank card on
+   iPhone Safari and some Android Chrome builds. Paint a solid card, drop the masked
+   overlay, and keep the nav on one scrolling row so the profile is on screen. */
+@media (max-width: 700px) {
+  body.glass .topbar { padding-top: env(safe-area-inset-top); }
+  body.glass .header-row nav { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  body.glass .header-row nav a { flex: 0 0 auto; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
+  body.glass .profile-page { padding: 1rem .6rem calc(2rem + env(safe-area-inset-bottom)); }
+  body.glass .profile-card {
+    width: 100%; min-width: 0; opacity: 1; transform: none; animation: none;
+    background: rgba(12, 16, 14, .96);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  body.glass .profile-card::before {
+    animation: none; background: none; -webkit-mask: none; mask: none; padding: 0;
+    border: 1px solid color-mix(in srgb, var(--accent, #78f2ac) 65%, transparent);
+  }
+  .soc-tile { animation: none; opacity: 1; }
+  .profile-page .tiers { grid-template-columns: 1fr; }
+  .profile-page .tier .button { width: 100%; }
+  .footer { justify-content: flex-start; gap: .1rem 1rem; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+  .footer span { flex: 0 0 100%; }
+  .footer a, .footer .link-button { display: inline-flex; align-items: center; min-height: 44px; }
+}
 
 /* COBE globe in About (decorative): globe.js adds .on, then draws it only when the section is near the screen. */
 .globe { display: none; margin: 1.4rem auto .4rem; width: min(100%, 24rem); aspect-ratio: 1; }
@@ -935,3 +969,49 @@ body.dash { --dz-ac: #78f2ac; --dz-ac2: #4fd1ff; --dz-tx: #eef4f0; --dz-mut: #8f
 .dz-brand p { color: #cdd6d0; margin: 6px 0; }
 
 .brand-mark { display: block; width: 2rem; height: 2rem; border-radius: .45rem; }
+
+/* Community lobby and About the owner. Cards stay solid. Phones turn backdrop-filter off. */
+.cm-page, .about-main { padding-bottom: 3rem; }
+.cm-page h1, .about-main h1 { margin-bottom: .4rem; }
+.cm-livebar, .cm-card, .about-card, .kudos {
+  background: #12101c;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1rem;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.cm-livebar { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; align-items: center; margin: 1rem 0; }
+.cm-hype { flex: 1 1 10rem; height: .7rem; border-radius: 99px; background: #1b1830; overflow: hidden; }
+.cm-hype span, #cm-hype-bar { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #78f2ac); }
+.cm-grid, .about-grid { display: grid; grid-template-columns: 1.4fr .8fr; gap: 1rem; }
+#staff-control { align-items: start; }
+#staff-control .cm-log, #staff-commands { max-height: 12rem; overflow: auto; }
+.about-grid { grid-template-columns: 1fr 1fr; margin: 1rem 0; }
+.cm-side { display: grid; gap: 1rem; align-content: start; }
+.cm-card + .cm-card, .about-card { margin-top: 1rem; }
+.about-grid .about-card { margin-top: 0; }
+.cm-log { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; max-height: 22rem; overflow: auto; }
+.cm-msg p, .cm-people p, .kudos p { margin: .2rem 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.cm-form, .staff-form { display: grid; gap: .6rem; margin-top: .8rem; }
+.cm-form textarea, .cm-form input, .staff-form textarea, .staff-form input { width: 100%; box-sizing: border-box; }
+.cm-form-row, .cm-choice, .cm-react, .about-socials { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.cm-react { margin-top: .8rem; }
+.cm-mini { min-height: 36px; padding: .3rem .6rem; }
+.cm-people, .about-socials, .kudos ul { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .6rem; }
+.about-socials a { display: flex; justify-content: space-between; gap: 1rem; min-height: 44px; align-items: center; text-decoration: none; border: 1px solid var(--line); border-radius: .7rem; padding: .4rem .7rem; }
+.about-flag { border: 1px dashed var(--accent); border-radius: .7rem; padding: .55rem .7rem; color: var(--dim); }
+.cm-burst { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
+.cm-bit { position: absolute; top: -8px; width: .45rem; height: .75rem; border-radius: 2px; animation: cm-fall 1.1s ease-in forwards; }
+@keyframes cm-fall { to { transform: translateY(100vh) rotate(160deg); opacity: 0; } }
+@media (max-width: 700px) {
+  .cm-grid, .about-grid { grid-template-columns: 1fr; }
+  .cm-livebar, .cm-card, .about-card, .kudos, .cm-page .panel, .about-page .panel, #staff-control .panel {
+    background: #12101c;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .cm-form button, .cm-react .button, .about-socials a, .cm-choice .button { min-height: 44px; }
+  .about-main, .cm-page { padding-left: .2rem; padding-right: .2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .cm-bit { animation: none; display: none; } }

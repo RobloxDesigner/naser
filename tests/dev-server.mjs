@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(readFileSync(root + '/dist/server/index.js', 'utf8')).toString('base64'))).default;
 const sqlite = new DatabaseSync(':memory:');
 for (const f of ['0000_public_feed.sql', '0001_memberships.sql', '0002_wallets.sql', '0003_profiles.sql', '0004_profile_perks.sql', '0005_profile_views.sql',
-  '0006_announcements.sql', '0007_profile_activity.sql', '0008_profits.sql', '0009_staff_applications.sql', '0010_naser_uid_1.sql', '0011_member_ledger_views.sql', '0012_referrals.sql', '0013_announcement_discord.sql', '0014_reports_media.sql']) sqlite.exec(readFileSync(root + '/migrations/' + f, 'utf8'));
+  '0006_announcements.sql', '0007_profile_activity.sql', '0008_profits.sql', '0009_staff_applications.sql', '0010_naser_uid_1.sql', '0011_member_ledger_views.sql', '0012_referrals.sql', '0013_announcement_discord.sql', '0014_reports_media.sql', '0015_community.sql']) sqlite.exec(readFileSync(root + '/migrations/' + f, 'utf8'));
 // Sample announcements so the v4 Updates hub has something to show locally.
 for (const [ago, body] of [[2 * 86400000, 'Welcome to NASER HQ. Profiles are live at https://naser.trade'], [3600000, 'v4 is here: Updates, the launch task list and every plan, linked to the guide.']]) {
   sqlite.prepare('INSERT INTO announcements (id, body, author_id, author_name, created_at) VALUES (?, ?, ?, ?, ?)')
@@ -89,6 +89,22 @@ sqlite.prepare(`INSERT INTO profiles (discord_id, handle, display_name, bio, lin
   JSON.stringify([]),
   'green', 'hero', users.naser.avatar,
   '[]', 0, 1284, now, now);
+sqlite.prepare(`INSERT INTO profiles (discord_id, handle, display_name, bio, created_at, updated_at) VALUES (?,?,?,?,?,?)`).run(
+  users.free.id, 'ava', 'Ava', 'Cheering people on and sharing pages.', now, now);
+sqlite.prepare(`INSERT INTO profiles (discord_id, handle, display_name, bio, created_at, updated_at) VALUES (?,?,?,?,?,?)`).run(
+  users.staff.id, 'mod', 'Mod', 'NASER HQ staff page.', now, now);
+sqlite.prepare('INSERT INTO community_prefs (discord_id, discover, spotlight, updated_at) VALUES (?,?,?,?)').run(users.naser.id, 1, 1, now);
+sqlite.prepare('INSERT INTO community_prefs (discord_id, discover, spotlight, updated_at) VALUES (?,?,?,?)').run(users.free.id, 1, 0, now);
+sqlite.prepare('INSERT INTO community_messages (discord_id, handle, display_name, body, created_at) VALUES (?,?,?,?,?)').run(
+  users.naser.id, 'naser', 'Naser', 'Welcome to the lobby. Be kind, no links, and no private messages.', now - 60000);
+sqlite.prepare('INSERT INTO community_messages (discord_id, handle, display_name, body, created_at) VALUES (?,?,?,?,?)').run(
+  users.free.id, 'ava', 'Ava', 'Just stopped by to hype the spotlight page.', now - 20000);
+sqlite.prepare('INSERT INTO community_kudos (from_id, to_id, note, created_at) VALUES (?,?,?,?)').run(users.free.id, users.naser.id, 'Thanks for building this.', now - 10000);
+sqlite.prepare('INSERT INTO community_polls (question, options, created_by, created_at, ends_at) VALUES (?,?,?,?,?)').run(
+  'What should we hype next?', JSON.stringify(['Member pages', 'A community night', 'New guides']), users.naser.id, now, now + 1800000);
+sqlite.prepare('INSERT INTO community_bursts (kind, discord_id, created_at) VALUES (?,?,?)').run('confetti', users.free.id, now - 5000);
+sqlite.prepare('INSERT INTO community_presence (token, discord_id, seen_at) VALUES (?,?,?)').run('a'.repeat(16), users.naser.id, now);
+sqlite.prepare('INSERT INTO community_presence (token, discord_id, seen_at) VALUES (?,?,?)').run('b'.repeat(16), users.free.id, now);
 
 const cookie = (user) => {
   // Same staff hint the real sign-in sets: Owner, Admin and Staff roles (the dashboard re-checks live).

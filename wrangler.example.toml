@@ -1,10 +1,13 @@
 # naser.trade on your own Cloudflare account.
 # Build first: node build.mjs  → dist/server/index.js
 # Deploy:      npx wrangler@4 deploy
+# Same shape as the committed wrangler.toml. Copy that file to wrangler.local.toml
+# for a real deploy. `previews = {}` must stay top-level so `npx wrangler preview` can run.
 name = "naser-trade"
 main = "dist/server/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
+previews = {}
 
 # Serve the site on naser.trade from this Worker (Cloudflare creates the DNS record itself).
 # Needs the old ChatGPT-managed DNS records for naser.trade and www removed first.
@@ -27,6 +30,18 @@ binding = "DB"
 database_name = "naser-trade"
 database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 migrations_dir = "migrations"
+
+# Community lobby WebSockets. SQLite Durable Objects are on the Workers Free plan
+# within a daily quota. Do not add this block to the committed preview wrangler.toml:
+# branch previews stay on polling so they do not create a Durable Object namespace.
+# Copy these two tables into wrangler.local.toml only when you want live sockets.
+# [[durable_objects.bindings]]
+# name = "COMMUNITY"
+# class_name = "CommunityRoom"
+#
+# [[migrations]]
+# tag = "v1-community-room"
+# new_sqlite_classes = ["CommunityRoom"]
 
 # Public settings (IDs, not secrets). Secrets are added with `npx wrangler@4 secret put NAME`:
 # Store every credential as a Worker secret (wrangler secret put). Never commit credentials.
