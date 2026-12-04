@@ -33,18 +33,22 @@ migrations_dir = "migrations"
 
 # Public settings (IDs, not secrets). Secrets are added with `npx wrangler@4 secret put NAME`:
 # Store every credential as a Worker secret (wrangler secret put). Never commit credentials.
+# Social login secrets: GOOGLE_CLIENT_SECRET, APPLE_PRIVATE_KEY (or APPLE_CLIENT_SECRET), FACEBOOK_APP_SECRET
 [vars]
 SITE_ORIGIN = "https://www.example.com"
 DISCORD_CLIENT_ID = "REPLACE_ME"
 DISCORD_GUILD_ID = "REPLACE_ME"
 PROFILE_REQUIRED_ROLE = "REPLACE_ME"
-DISCORD_ROLE_SILVER = "REPLACE_ME"
-DISCORD_ROLE_GOLD = "REPLACE_ME"
-DISCORD_ROLE_CHAMPION = "REPLACE_ME"
-STRIPE_PRICE_SILVER = "REPLACE_ME"
-STRIPE_PRICE_GOLD = "REPLACE_ME"
-STRIPE_PRICE_CHAMPION = "REPLACE_ME"
+DISCORD_ROLE_MEMBERSHIP = "REPLACE_ME"
+STRIPE_PRICE_MEMBERSHIP = "price_1UiqGvPb0aU1E1Eeye8jojhF"
+STRIPE_PROMO_FIRST_MONTH = "promo_1UiqH7Pb0aU1E1Ees2CVbSEP"
 OWNER_DISCORD_IDS = "REPLACE_ME"
+# Optional social login (public client / app ids). Redirects: /auth/{google|facebook|apple}/callback
+# GOOGLE_CLIENT_ID = "REPLACE_ME"
+# FACEBOOK_APP_ID = "REPLACE_ME"
+# APPLE_CLIENT_ID = "com.example.web"
+# APPLE_TEAM_ID = "REPLACE_ME"
+# APPLE_KEY_ID = "REPLACE_ME"
 # Staff applications (IDs and switches, not secrets). The bot's public key is also public; the bot TOKEN stays a secret.
 DISCORD_PUBLIC_KEY = "REPLACE_ME"      # Developer Portal > General Information > Public Key
 STAFF_APPS_CHANNEL_ID = "REPLACE_ME"   # private staff channel where new applications and Accept/Deny buttons appear
@@ -53,5 +57,5 @@ STAFF_APPS_OPEN = "true"               # "false" closes applications
 
 # Bot commands (Discord, Telegram, Facebook Messenger, X). Public settings only; the secrets are added with `npx wrangler@4 secret put NAME`:
 #   TELEGRAM_WEBHOOK_SECRET, FACEBOOK_VERIFY_TOKEN, FACEBOOK_APP_SECRET, FACEBOOK_PAGE_TOKEN, X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET
-# DISCORD_INVITE_URL = "https://discord.gg/yNk6VtW9hC"  # the ONE invite every bot reply uses (this is the default)
+# DISCORD_INVITE_URL = "https://discord.gg/6q2w4ks72c"  # the ONE invite every bot reply uses (this is the default)
 # TELEGRAM_BOT_USERNAME = "REPLACE_ME"                   # without the @; lets the bot ignore commands meant for other bots in groups

@@ -72,7 +72,7 @@ function tilt() {
 }
 tilt();
 
-const PLAN_NAMES = { silver: "Silver", gold: "Gold", champion: "Champion" };
+const PLAN_NAMES = { silver: "Silver", gold: "Gold", champion: "Champion", membership: "NASER Membership" };
 
 function letterAvatar(avatar, name) {
   avatar.replaceChildren();

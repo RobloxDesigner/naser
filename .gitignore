@@ -18,3 +18,15 @@ node_modules/
 .claude/
 .vscode/
 *.log
+
+# Android / Apple signing materials (never commit)
+store/android/*.keystore
+store/android/*.jks
+store/android/.keystore-pass.local
+store/android/twa-build/
+*.mobileprovision
+*.p12
+AuthKey_*.p8
+play-service-account*.json
+google-play-api*.json
+store/android/out/
