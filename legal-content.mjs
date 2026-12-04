@@ -1,6 +1,6 @@
 // Footer and legal pages (/privacy, /terms, /refunds, /disclosures), built from legal.config.json by build.mjs.
 // Until the LLC exists the pages name the individual owner; flip "formed" and they name the company instead.
-// Draft wording comes from the "Naser Services LLC - Legal Pack (Draft)" and the Ownership & Business Disclosure doc.
+// Legal entity name must match the Virginia SCC certificate exactly (Naser LLC). Public brand is Naser Services (NASER HQ).
 // No street address is published here on purpose: a home address does not belong on a public site.
 
 export const LEGAL_PATHS = ["/privacy", "/terms", "/refunds", "/disclosures"];
@@ -9,15 +9,20 @@ const DISCORD = `${SITE}/u/naser`;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // "we" in the policies: the company once it exists, otherwise the project and its owner.
-const who = (c) => c.formed ? `${esc(c.entityName)}, a Virginia limited liability company` : `NASER (naser.trade), owned by ${esc(c.legalOwner)} and published by ${esc(c.publicName)} in Newport News, Virginia`;
+const jurisdiction = (c) => esc(c.jurisdiction || "Virginia");
+const who = (c) => c.formed ? `${esc(c.entityName)}, a ${jurisdiction(c)} limited liability company` : `NASER (naser.trade), owned by ${esc(c.legalOwner)} and published by ${esc(c.publicName)} in Newport News, Virginia`;
 const company = (c) => c.formed ? esc(c.entityName) : "NASER";
+const publicBrand = (c) => esc(c.publicBrand || "Naser Services (NASER HQ)");
 
 export function footer(c, { home = false } = {}) {
   const line = c.formed
-    ? `© 2026 ${esc(c.entityName)} · ${esc(c.brand)} is a brand of ${esc(c.entityName)} · Owned by ${esc(c.legalOwner)} · Curated by ${esc(c.managerName || c.publicName)}`
+    ? `© 2026 ${esc(c.entityName)} · Owned by ${esc(c.legalOwner)} · Curated by ${esc(c.managerName || c.publicName)}`
     : `© 2026 ${esc(c.brand)} · Owned by ${esc(c.legalOwner)} · Curated by ${esc(c.managerName || c.publicName)} · In partnership with <a href="${esc(c.partnerUrl)}" rel="noopener">${esc(c.partnerName)}</a>`;
+  const brandLine = c.formed
+    ? `<span>${esc(c.brand)} is a brand of ${esc(c.entityName)}</span><span>${publicBrand(c)} is a brand of ${esc(c.entityName)}</span>`
+    : "";
   return `<footer class="wrap footer">
-    <span>${line}</span>
+    <span>${line}</span>${brandLine}
     <span>Paid plans and market features are for people 18 or older. Not financial advice. Not affiliated with FOMO, Axiom, Discord, Stripe or any wallet.</span>
     <a href="https://www.instagram.com/dev.naser">Instagram</a><a href="https://x.com/devnaserhim">X</a><a href="https://www.youtube.com/@DevNaser">YouTube</a>
     <a href="/support">Support</a>
@@ -100,9 +105,9 @@ const terms = (c) => `
       <p><strong>9. Our interests in coins and projects.</strong> Where the owner, staff or partners hold, promote or are paid for a token, wallet or project, the related post says so. See also <a class="text-link" href="/disclosures">Disclosures</a>.</p>
       <p><strong>10. No affiliation.</strong> ${company(c)} is independent and not affiliated with FOMO, Axiom, Discord, Stripe, Telegram or any wallet or exchange.</p>
       <p><strong>11. Service changes.</strong> We may change or stop features. We do not promise uninterrupted access.</p>
-      <p><strong>12. Limits of liability.</strong> The service is provided as is. To the extent Virginia law allows, we are not liable for indirect losses, and our total liability is limited to what you paid us in the last 3 months.</p>
-      <p><strong>13. Trademarks.</strong> ${esc(c.brand)} is our brand. Do not use it in a way that suggests you are us.</p>
-      <p><strong>14. Disputes and law.</strong> Virginia law applies.</p>
+      <p><strong>12. Limits of liability.</strong> The service is provided as is. To the extent ${jurisdiction(c)} law allows, we are not liable for indirect losses, and our total liability is limited to what you paid us in the last 3 months.</p>
+      <p><strong>13. Trademarks.</strong> ${esc(c.brand)} and ${publicBrand(c)} are brands of ${company(c)}. Do not use them in a way that suggests you are us.</p>
+      <p><strong>14. Disputes and law.</strong> ${jurisdiction(c)} law applies.</p>
       <p><strong>15. Contact.</strong> ${esc(c.supportEmail)} or a Discord ticket in the NASER HQ server. For legal notices, write to ${esc(c.legalEmail)}.</p>`;
 
 const refunds = (c) => `
@@ -121,8 +126,13 @@ const disclosures = (c) => `
       <h2>Who owns and runs naser.trade</h2>
       <dl class="metrics">
         <div><dt>Website</dt><dd>https://www.naser.trade</dd></div>
-        <div><dt>${c.formed ? "Company" : "Owner"}</dt><dd>${c.formed ? `${esc(c.entityName)}, a Virginia limited liability company` : `${esc(c.legalOwner)} (age 18 or older)`}</dd></div>
-        <div><dt>Managed and published by</dt><dd>${esc(c.publicName)}</dd></div>
+        <div><dt>${c.formed ? "Legal name" : "Owner"}</dt><dd>${c.formed ? `${esc(c.entityName)}, a ${jurisdiction(c)} limited liability company` : `${esc(c.legalOwner)} (age 18 or older)`}</dd></div>${c.formed ? `
+        <div><dt>Public brand</dt><dd>${publicBrand(c)}</dd></div>
+        <div><dt>Formation date</dt><dd>${esc(c.formationDate || "See Virginia SCC certificate of organization")}</dd></div>
+        <div><dt>Jurisdiction</dt><dd>${jurisdiction(c)}</dd></div>
+        <div><dt>Business structure</dt><dd>Limited liability company (LLC)</dd></div>
+        <div><dt>Owned by</dt><dd>${esc(c.legalOwner)}</dd></div>` : ""}
+        <div><dt>Managed and published by</dt><dd>${esc(c.managerName || c.publicName)}</dd></div>
         <div><dt>Partner</dt><dd><a class="text-link" href="${esc(c.partnerUrl)}" rel="noopener">${esc(c.partnerName)}</a></dd></div>
         <div><dt>Business type</dt><dd>${c.formed ? "Independent digital development, operated by the company above" : "Independent digital development (sole-owner project; not yet a registered company)"}</dd></div>
         <div><dt>Employees</dt><dd>0. Volunteer staff roles exist in the NASER HQ Discord; no one other than the owner and manager listed here is authorised to act or sign for NASER.</dd></div>

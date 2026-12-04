@@ -36,11 +36,19 @@ for (const [path, word] of [['/privacy', 'What we collect'], ['/terms', 'Members
 }
 const disclosures = await (await call('/disclosures')).text();
 if (config.formed) {
-  ok(disclosures.includes(config.entityName) && disclosures.includes(config.legalOwner) && disclosures.includes(config.managerName || config.publicName) && !/not yet a registered company/.test(disclosures), 'formed LLC disclosures name the company, owner and manager');
+  ok(
+    disclosures.includes(config.entityName)
+      && /limited liability company/.test(disclosures)
+      && disclosures.includes(config.publicBrand || 'Naser Services (NASER HQ)')
+      && disclosures.includes(config.legalOwner)
+      && disclosures.includes(config.managerName || config.publicName)
+      && !/not yet a registered company/.test(disclosures),
+    'formed LLC disclosures name the company, public brand, owner and manager'
+  );
   ok((await (await call('/')).text()).includes(config.entityName), 'the home page names the formed LLC');
 } else {
   ok(disclosures.includes(config.legalOwner) && /not yet a registered company/.test(disclosures), 'before the LLC exists the owner is named, not a company');
-  ok(!(await (await call('/')).text()).includes('Naser Services LLC'), 'the home page does not claim an LLC that is not formed yet');
+  ok(!/\bNaser LLC\b/.test(await (await call('/')).text()), 'the home page does not claim an LLC that is not formed yet');
 }
 for (const path of ['/', '/guide', '/u/naser']) {
   const html = await (await call(path)).text();
@@ -69,12 +77,14 @@ const q = queries; const second = await call('/u/naser'); await second.text();
 ok(cachePuts === 1 && queries === q, 'a repeat visit to /u/<name> is served from the edge copy (no D1 reads)');
 ok(second.headers.get('Cache-Control') === 'no-cache', 'browsers still revalidate pages');
 
-// The LLC switch: with formed=true the same templates name the company.
+// The LLC switch: with formed=true the same templates name the exact registered entity.
 const { footer, renderLegalPage } = await import(new URL('../legal-content.mjs', import.meta.url).href);
-const formed = { ...config, formed: true };
-ok(renderLegalPage('/terms', formed).includes(`${config.entityName}, a Virginia limited liability company`), 'formed=true names the LLC in the terms');
-ok(footer(formed).includes(`${config.brand} is a brand of ${config.entityName}`), 'formed=true footer carries the brand line');
-ok(!footer({ ...config, formed: false }).includes(`brand of ${config.entityName}`), 'formed=false footer does not');
+const formed = { ...config, formed: true, entityName: 'Naser LLC', publicBrand: 'Naser Services (NASER HQ)', jurisdiction: 'Virginia' };
+ok(renderLegalPage('/terms', formed).includes('Naser LLC, a Virginia limited liability company'), 'formed=true names the LLC in the terms');
+ok(footer(formed).includes(`${formed.brand || config.brand} is a brand of Naser LLC`), 'formed=true footer carries the NASER brand line');
+ok(footer(formed).includes('Naser Services (NASER HQ) is a brand of Naser LLC'), 'formed=true footer carries the public brand line');
+ok(footer(formed).includes('Owned by') && footer(formed).includes('Curated by'), 'formed=true footer names owner and curator');
+ok(!footer({ ...config, formed: false }).includes('brand of Naser LLC'), 'formed=false footer does not');
 
 // UID 1
 const row = (sql, ...a) => sqlite.prepare(sql).get(...a);
