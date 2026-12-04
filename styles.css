@@ -969,3 +969,49 @@ body.dash { --dz-ac: #78f2ac; --dz-ac2: #4fd1ff; --dz-tx: #eef4f0; --dz-mut: #8f
 .dz-brand p { color: #cdd6d0; margin: 6px 0; }
 
 .brand-mark { display: block; width: 2rem; height: 2rem; border-radius: .45rem; }
+
+/* Community lobby and About the owner. Cards stay solid. Phones turn backdrop-filter off. */
+.cm-page, .about-main { padding-bottom: 3rem; }
+.cm-page h1, .about-main h1 { margin-bottom: .4rem; }
+.cm-livebar, .cm-card, .about-card, .kudos {
+  background: #12101c;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1rem;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.cm-livebar { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; align-items: center; margin: 1rem 0; }
+.cm-hype { flex: 1 1 10rem; height: .7rem; border-radius: 99px; background: #1b1830; overflow: hidden; }
+.cm-hype span, #cm-hype-bar { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #78f2ac); }
+.cm-grid, .about-grid { display: grid; grid-template-columns: 1.4fr .8fr; gap: 1rem; }
+#staff-control { align-items: start; }
+#staff-control .cm-log, #staff-commands { max-height: 12rem; overflow: auto; }
+.about-grid { grid-template-columns: 1fr 1fr; margin: 1rem 0; }
+.cm-side { display: grid; gap: 1rem; align-content: start; }
+.cm-card + .cm-card, .about-card { margin-top: 1rem; }
+.about-grid .about-card { margin-top: 0; }
+.cm-log { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; max-height: 22rem; overflow: auto; }
+.cm-msg p, .cm-people p, .kudos p { margin: .2rem 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.cm-form, .staff-form { display: grid; gap: .6rem; margin-top: .8rem; }
+.cm-form textarea, .cm-form input, .staff-form textarea, .staff-form input { width: 100%; box-sizing: border-box; }
+.cm-form-row, .cm-choice, .cm-react, .about-socials { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.cm-react { margin-top: .8rem; }
+.cm-mini { min-height: 36px; padding: .3rem .6rem; }
+.cm-people, .about-socials, .kudos ul { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .6rem; }
+.about-socials a { display: flex; justify-content: space-between; gap: 1rem; min-height: 44px; align-items: center; text-decoration: none; border: 1px solid var(--line); border-radius: .7rem; padding: .4rem .7rem; }
+.about-flag { border: 1px dashed var(--accent); border-radius: .7rem; padding: .55rem .7rem; color: var(--dim); }
+.cm-burst { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
+.cm-bit { position: absolute; top: -8px; width: .45rem; height: .75rem; border-radius: 2px; animation: cm-fall 1.1s ease-in forwards; }
+@keyframes cm-fall { to { transform: translateY(100vh) rotate(160deg); opacity: 0; } }
+@media (max-width: 700px) {
+  .cm-grid, .about-grid { grid-template-columns: 1fr; }
+  .cm-livebar, .cm-card, .about-card, .kudos, .cm-page .panel, .about-page .panel, #staff-control .panel {
+    background: #12101c;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .cm-form button, .cm-react .button, .about-socials a, .cm-choice .button { min-height: 44px; }
+  .about-main, .cm-page { padding-left: .2rem; padding-right: .2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .cm-bit { animation: none; display: none; } }

@@ -31,6 +31,18 @@ database_name = "naser-trade"
 database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
+# Community lobby WebSockets. SQLite Durable Objects are on the Workers Free plan
+# within a daily quota. Do not add this block to the committed preview wrangler.toml:
+# branch previews stay on polling so they do not create a Durable Object namespace.
+# Copy these two tables into wrangler.local.toml only when you want live sockets.
+# [[durable_objects.bindings]]
+# name = "COMMUNITY"
+# class_name = "CommunityRoom"
+#
+# [[migrations]]
+# tag = "v1-community-room"
+# new_sqlite_classes = ["CommunityRoom"]
+
 # Public settings (IDs, not secrets). Secrets are added with `npx wrangler@4 secret put NAME`:
 # Store every credential as a Worker secret (wrangler secret put). Never commit credentials.
 [vars]

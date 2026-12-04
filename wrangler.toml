@@ -37,6 +37,10 @@ database_name = "naser-trade"
 database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
+# Live community sockets use a Durable Object named CommunityRoom. That binding is
+# intentionally not active in this preview file. See wrangler.example.toml and
+# docs/community.md. Until it is copied into wrangler.local.toml, the lobby polls.
+
 # Public settings (IDs, not secrets). Secrets stay Worker secrets:
 # npx wrangler secret put NAME   (production)
 # npx wrangler preview base-config secret put NAME   (previews)

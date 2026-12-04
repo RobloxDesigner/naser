@@ -24,6 +24,7 @@
   <title>Naser Services · Your own page. One link.</title>
   <link rel="stylesheet" href="styles.css">
   <script src="site.js" defer></script>
+  <script src="community.js" defer></script>
   <script src="updates.js" defer></script>
   <script src="globe.js" defer></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://www.naser.trade/#site","url":"https://www.naser.trade/","name":"naser.trade","alternateName":["NASER HQ","NASER","Naser Services"],"publisher":{"@id":"https://www.naser.trade/#org"}},{"@type":"Organization","@id":"https://www.naser.trade/#org","name":"NASER HQ","alternateName":["naser.trade","NASER","Naser Services"],"url":"https://www.naser.trade/","logo":"https://www.naser.trade/icon-512.png","description":"Online service for creating shareable profile pages with social links, gaming profiles and community roles.","parentOrganization":{"@type":"Organization","name":"Powercab","url":"https://powercabtaxi.com","address":{"@type":"PostalAddress","addressLocality":"Newport News","addressRegion":"VA","addressCountry":"US"}},"sameAs":["https://www.facebook.com/profile.php?id=61584451554254","https://www.instagram.com/dev.naser","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://t.me/naserhim","https://fomo.family/profile/devnaserhim"]}]}</script>
@@ -57,7 +58,7 @@
     <div class="wrap header-row">
       <a class="brand" href="#home"><img class="brand-mark" src="/favicon.svg" alt="" width="32" height="32"> Naser Services</a>
       <nav aria-label="Main navigation">
-        <a href="#profile">My page</a><a href="/dashboard">Dashboard</a><a href="#membership">Upgrades</a><a href="/guide">📖 Guide</a><a href="#updates">📣 Updates</a><a href="#brand-deals">&#129309; Brand deals</a><a href="#support">🛟 Support</a><a href="#staff" id="nav-staff" hidden>🛡️ Staff</a>
+        <a href="#profile">My page</a><a href="/community">Community</a><a href="/about">About</a><a href="/dashboard">Dashboard</a><a href="#membership">Upgrades</a><a href="/guide">📖 Guide</a><a href="#updates">📣 Updates</a><a href="#brand-deals">&#129309; Brand deals</a><a href="#support">🛟 Support</a><a href="#staff" id="nav-staff" hidden>🛡️ Staff</a>
         <a class="nav-cta" href="https://discord.gg/6q2w4ks72c" title="Open official NASER Discord">Join Discord<span class="hub-via" aria-hidden="true">via Hub</span></a>
       </nav>
     </div>
@@ -287,8 +288,69 @@
         <p class="label"><span class="led"></span> <span id="staff-level">Staff</span> only</p>
         <h2 id="staff-heading">🛡️ Staff <span class="accent">dashboard.</span></h2>
         <p class="muted" id="staff-intro">Elevated tools for Naser and NASER HQ staff. Every action is checked against your Discord roles.</p>
+        <p class="about-flag" id="staff-stepup">Kick, timeout, ban, role changes, and hiding a page ask you to sign in with Discord again. The bot token stays a Worker secret and is never shown here.</p>
         <p id="staff-status" class="muted small" role="status">Loading…</p>
         <div class="staff-stats" id="staff-stats"></div>
+        <div class="cards staff-grid" id="staff-control">
+          <article class="panel staff-panel">
+            <p class="label">Chat queue</p>
+            <h3>Community reports</h3>
+            <ol id="staff-chat-queue" class="cm-log"></ol>
+            <p id="staff-chat-empty" class="muted small">No open chat reports.</p>
+          </article>
+          <article class="panel staff-panel">
+            <p class="label">Discord</p>
+            <h3>Kick, timeout, or ban</h3>
+            <form id="staff-mod-form" class="staff-form">
+              <label class="field">Member page <input name="handle" placeholder="page name" autocomplete="off"></label>
+              <label class="field">Note <input name="reason" maxlength="80" placeholder="Shown only in the audit log"></label>
+              <div class="actions">
+                <button class="button" type="submit" value="timeout">Timeout 10 min</button>
+                <button class="button" type="submit" value="kick">Kick</button>
+                <button class="button" type="submit" value="ban">Ban</button>
+              </div>
+            </form>
+            <p class="muted small">Staff cannot act on someone with an equal or higher role. Owner, Admin, and Staff are checked on Discord for every request.</p>
+          </article>
+          <article class="panel staff-panel">
+            <p class="label">Roles</p>
+            <h3>Assign below your level</h3>
+            <form id="staff-role-form" class="staff-form">
+              <label class="field">Member page <input name="handle" autocomplete="off"></label>
+              <label class="field">Role <input name="role" placeholder="Role name" autocomplete="off"></label>
+              <div class="actions"><button class="button" type="submit" value="role-add">Add role</button><button class="button" type="submit" value="role-remove">Remove role</button></div>
+            </form>
+          </article>
+          <article class="panel staff-panel">
+            <p class="label">Bot</p>
+            <h3>Commands and status</h3>
+            <p id="staff-bot" class="muted small">Checking the bot…</p>
+            <ul id="staff-commands" class="staff-cmds"></ul>
+            <form id="staff-status-form" class="staff-form">
+              <label class="field">Status line <input name="status" maxlength="80" placeholder="What /status should say"></label>
+              <button class="button" type="submit">Save status</button>
+            </form>
+          </article>
+          <article class="panel staff-panel">
+            <p class="label">Site</p>
+            <h3>Spotlight and poll</h3>
+            <form id="staff-spot-form" class="staff-form">
+              <label class="field">Link of the day <input name="handle" placeholder="opted-in page" autocomplete="off"></label>
+              <button class="button" type="submit">Pin spotlight</button>
+            </form>
+            <form id="staff-poll-form" class="staff-form">
+              <label class="field">Poll <input name="question" maxlength="120" placeholder="Question"></label>
+              <label class="field">Choices <textarea name="options" rows="3" placeholder="One choice per line"></textarea></label>
+              <button class="button" type="submit">Start a 30 minute poll</button>
+            </form>
+          </article>
+          <article class="panel staff-panel" id="staff-audit-panel">
+            <p class="label">Owner</p>
+            <h3>Audit log</h3>
+            <ol id="staff-audit" class="cm-log"></ol>
+            <p id="staff-audit-empty" class="muted small">Only the owner can read this log. It is append-only.</p>
+          </article>
+        </div>
         <div class="cards staff-grid">
           <article class="panel staff-panel">
             <p class="label">🧹 Moderate a page</p>
@@ -513,6 +575,7 @@
       <section id="about" class="section">
         <h2>About Naser Services</h2>
         <p class="muted">Naser LLC, a Virginia limited liability company, operates naser.trade. Gulwais Fazlee and his son, Meelad Fazlee, run Naser Services together. Meelad manages the website. Gulwais manages the business accounts with Meelad’s support.</p>
+        <p class="actions"><a class="button" href="/about">About the owner</a><a class="button" href="/community">Community lobby</a></p>
         <p class="muted">Build one profile page to share your social links, gaming IDs, and NASER HQ community roles. General access is open to ages 13 and up. Paid plans and market features are available to adults 18 and older.</p>
         <figure id="globe-wrap" class="globe" aria-hidden="true"><canvas id="globe"></canvas></figure>
         <dl class="metrics">

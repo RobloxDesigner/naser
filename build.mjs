@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { footer as legalFooter, renderLegalPage, LEGAL_PATHS } from "./legal-content.mjs";
+import { renderAboutPage } from "./about-page.mjs";
 
 const root = new URL("./", import.meta.url);
 const read = (name, encoding) => readFile(new URL(name, root), encoding);
@@ -7,6 +8,7 @@ const write = (name, contents) => writeFile(new URL(name, root), contents);
 // Contact is Discord only, so no email address is needed to build. Just run: node build.mjs
 // legal.config.json drives the footer and the legal pages (the owner today, the LLC once "formed" is true).
 const legal = JSON.parse(await readFile(new URL("legal.config.json", root), "utf8"));
+const aboutConfig = JSON.parse(await readFile(new URL("about.config.json", root), "utf8"));
 const swapFooter = (page, home) => {
   const has = /<footer class="wrap footer">/.test(page);
   const next = has ? page.replace(/<footer class="wrap footer">[\s\S]*?<\/footer>/, () => legalFooter(legal, { home }))
@@ -31,11 +33,12 @@ const xProof = await read("naser-x-proof.png");
 const mediaKit = await read("media-kit.pdf");
 const marketQuotes = await read("market-quotes.js", "utf8");
 const botCommands = await read("bot-commands.js", "utf8");
+const communitySource = await read("community.mjs", "utf8");
 const staffHtml = await read("staff.html", "utf8");
 const staffScript = await read("staff.js", "utf8");
 const withQuotes = (source) => source.replace("/* MARKET_QUOTE_SOURCE */", () => marketQuotes);
 const script = withQuotes(rawScript);
-const worker = withQuotes(rawWorker).replace("/* BOT_COMMANDS_SOURCE */", () => botCommands);
+const worker = withQuotes(rawWorker).replace("/* BOT_COMMANDS_SOURCE */", () => botCommands).replace("/* COMMUNITY_SOURCE */", () => "\n" + communitySource + "\n");
 if (/mailto:|__CONTACT_EMAIL__/.test(verifyHtml + staffHtml + html + script + profileHtml + profileScript + guideHtml + updatesScript)) {
   console.error("Found an email link. Contact is Discord only: remove it before building.");
   process.exit(1);
@@ -53,9 +56,11 @@ const globeScript = `(() => {\n${cobeLocal}\n${await read("globe.js", "utf8")}\n
 const { createHash } = await import("node:crypto");
 const stamp = (text) => createHash("sha256").update(text).digest("hex").slice(0, 10);
 // V30.5: report page, app support (manifest, icons, offline helper) and the favicon on every page.
-const [reportHtml, reportScript, deleteHtml, deleteScript, manifest, swScript, faviconSvg] = await Promise.all([
-  read("report.html", "utf8"), read("report.js", "utf8"), read("delete-account.html", "utf8"), read("delete-account.js", "utf8"), read("manifest.webmanifest", "utf8"), read("sw.js", "utf8"), read("favicon.svg", "utf8")
+const [reportHtml, reportScript, deleteHtml, deleteScript, manifest, swScript, faviconSvg, communityHtmlRaw, communityScript] = await Promise.all([
+  read("report.html", "utf8"), read("report.js", "utf8"), read("delete-account.html", "utf8"), read("delete-account.js", "utf8"), read("manifest.webmanifest", "utf8"), read("sw.js", "utf8"), read("favicon.svg", "utf8"),
+  read("community.html", "utf8"), read("community.js", "utf8")
 ]);
+const communityHtml = swapFooter(communityHtmlRaw, false);
 const ICONS = ["favicon-48.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 const iconFiles = await Promise.all(ICONS.map((name) => read(`icons/${name}`)));
 const APP_HEAD = '\n  <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">\n  <link rel="icon" href="/favicon.svg" type="image/svg+xml">' +
@@ -65,6 +70,7 @@ const withAppHead = (page) => page.includes('rel="manifest"') ? page : page.repl
 const versioned = (page) => withAppHead(page)
   .replace(/(src=")(\/?)report\.js"/g, `$1/report.js?v=${stamp(reportScript)}"`)
   .replace(/(src=")(\/?)delete-account\.js"/g, `$1/delete-account.js?v=${stamp(deleteScript)}"`)
+  .replace(/(src=")(\/?)community\.js"/g, `$1/community.js?v=${stamp(communityScript)}"`)
   .replace(/(href=")(\/?)styles\.css"/g, `$1/styles.css?v=${stamp(css)}"`)
   .replace(/(src=")(\/?)site\.js"/g, `$1/site.js?v=${stamp(script)}"`)
   .replace(/(src=")(\/?)profile\.js"/g, `$1/profile.js?v=${stamp(profileScript)}"`)
@@ -75,7 +81,8 @@ const versioned = (page) => withAppHead(page)
 
 await mkdir(new URL("dist/server/", root), { recursive: true });
 // A short id of this build, so a page cached at the edge by an older deploy is never served after a new one.
-const buildId = stamp(html + guideHtml + profileHtml + script + worker + JSON.stringify(legal));
+const aboutHtml = swapFooter(renderAboutPage(aboutConfig), false);
+const buildId = stamp(html + guideHtml + profileHtml + communityHtml + aboutHtml + script + communityScript + worker + JSON.stringify(legal));
 const legalEntries = LEGAL_PATHS.map((p) => `  "${p}": { type: "text/html; charset=utf-8", body: ${JSON.stringify(withAppHead(renderLegalPage(p, legal)))} },`).join("\n");
 // RFC 9116 contact file (Cloudflare's security scan asks for one). The Expires date must be refreshed once a year.
 const securityTxt = `Contact: mailto:${legal.supportEmail}\nContact: https://www.naser.trade/u/naser\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: en\nCanonical: https://www.naser.trade/.well-known/security.txt\n`;
@@ -93,6 +100,8 @@ ${legalEntries}
   "/verify": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(verifyHtml))} },
   "/staff": { type: "text/html; charset=utf-8", body: ${JSON.stringify(withAppHead(staffHtml))} },
   "/report": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(reportHtml))} },
+  "/community": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(communityHtml))} },
+  "/about": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(aboutHtml))} },
   "/delete-account": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(deleteHtml))} }
 };`
 ));
@@ -100,11 +109,11 @@ ${legalEntries}
 // Static files are served by Workers Assets (binding ASSETS, directory dist/public): Cloudflare answers them
 // from its edge without running the Worker. Only the HTML pages (CSP headers, profile cards) and /api stay in code.
 const ROBOTS = "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /profits\nDisallow: /dashboard\nDisallow: /report\nSitemap: https://www.naser.trade/sitemap.xml\n";
-const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/home</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/verify</loc></url><url><loc>https://www.naser.trade/u/naser</loc></url><url><loc>https://www.naser.trade/delete-account</loc></url>' + LEGAL_PATHS.map((p) => `<url><loc>https://www.naser.trade${p}</loc></url>`).join("") + '</urlset>';
+const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/home</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/verify</loc></url><url><loc>https://www.naser.trade/u/naser</loc></url><url><loc>https://www.naser.trade/community</loc></url><url><loc>https://www.naser.trade/about</loc></url><url><loc>https://www.naser.trade/delete-account</loc></url>' + LEGAL_PATHS.map((p) => `<url><loc>https://www.naser.trade${p}</loc></url>`).join("") + '</urlset>';
 await mkdir(new URL("dist/public/", root), { recursive: true });
 const asset = (name, contents) => writeFile(new URL(`dist/public/${name}`, root), contents);
 await Promise.all([
-  asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript), asset("globe.js", globeScript),
+  asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript), asset("globe.js", globeScript), asset("community.js", communityScript),
   asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image), asset("staff.js", staffScript), asset("dashboard.js", dashboardScript), asset("profits.js", profitsScript),
   asset("report.js", reportScript), asset("delete-account.js", deleteScript), asset("manifest.webmanifest", manifest), asset("sw.js", swScript), asset("favicon.svg", faviconSvg),
   ...ICONS.map((name, i) => asset(name, iconFiles[i])),
@@ -120,6 +129,7 @@ await Promise.all([
     "/profits.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/report.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/delete-account.js", "  Cache-Control: public, max-age=31536000, immutable",
+    "/community.js", "  Cache-Control: public, max-age=31536000, immutable",
     // The offline helper and manifest must update promptly; icons can be cached for a day.
     "/sw.js", "  Cache-Control: no-cache", "/manifest.webmanifest", "  Cache-Control: public, max-age=3600", "  Content-Type: application/manifest+json",
     ...ICONS.flatMap((name) => [`/${name}`, "  Cache-Control: public, max-age=86400"]), "/favicon.svg", "  Cache-Control: public, max-age=86400",
