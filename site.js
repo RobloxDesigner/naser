@@ -132,6 +132,24 @@ const memberStatus = get("member-status");
 const tierButtons = [...document.querySelectorAll("[data-tier]")];
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 let signedIn = false;
+let authProviders = {};
+
+function showAuthProviders(containerId, providers, next) {
+  const container = get(containerId);
+  if (!container) return false;
+  const list = providers || {};
+  let any = false;
+  for (const el of container.querySelectorAll("[data-provider]")) {
+    const on = Boolean(list[el.dataset.provider]);
+    el.hidden = !on;
+    if (on) {
+      any = true;
+      el.href = next ? `/auth/${el.dataset.provider}?next=${encodeURIComponent(next)}` : `/auth/${el.dataset.provider}`;
+    }
+  }
+  container.hidden = !any;
+  return any;
+}
 
 async function postJson(url, body) {
   const response = await fetch(url, { method: "POST", credentials: "same-origin",
@@ -149,12 +167,16 @@ async function loadMembership() {
     memberStatus.textContent = "Memberships are unavailable right now.";
     return;
   }
+  authProviders = me.providers || {};
   signedIn = Boolean(me.user);
-  get("member-login").hidden = signedIn || !me.enabled;
+  const discordOnly = { discord: Boolean(authProviders.discord) };
+  const showed = showAuthProviders("member-auth", discordOnly);
+  get("member-login").hidden = signedIn || showed || !me.enabled;
   get("member-logout").hidden = !signedIn;
   get("member-manage").hidden = !me.membership;
   if (!me.enabled) memberStatus.textContent = "Memberships open soon.";
-  else if (!signedIn) memberStatus.textContent = "Sign in with Discord to subscribe.";
+  else if (!signedIn) memberStatus.textContent = "Sign in with Discord to subscribe (membership is a Discord role).";
+  else if (me.user?.provider && me.user.provider !== "discord") memberStatus.textContent = `Signed in with ${me.user.provider}. Use Discord sign-in to subscribe.`;
   else if (me.membership) {
     const plan = me.membership.tier[0].toUpperCase() + me.membership.tier.slice(1);
     const state = me.membership.status === "trialing" ? "free trial" : me.membership.status === "past_due" ? "payment needed" : "active";
@@ -164,7 +186,8 @@ async function loadMembership() {
   for (const button of tierButtons) {
     const tier = button.dataset.tier;
     const current = me.membership?.tier === tier;
-    button.disabled = !me.enabled || !me.tiers[tier] || current || Boolean(me.membership);
+    const canPay = me.user?.provider === "discord" || /^[0-9]{15,25}$/.test(me.user?.id || "");
+    button.disabled = !me.enabled || !me.tiers[tier] || current || Boolean(me.membership) || (signedIn && !canPay);
     button.textContent = current ? "Current plan" : !me.enabled || !me.tiers[tier] ? "Opening soon" : "Subscribe";
     button.closest("[data-tier-card]").classList.toggle("current", current);
   }
@@ -955,17 +978,28 @@ async function loadProfile() {
     profileStatus.textContent = "Profiles are unavailable right now.";
     return;
   }
-  // The editor only opens once Discord confirms you're in NASER HQ with the Member role.
-  // The server checks again on every save, so hiding the form here is for clarity, not security.
+  // Editor opens when Discord Member role is present, or when signed in via Apple/Google/Facebook.
   const access = me.access;
   const eligible = Boolean(me.user && access?.eligible);
-  get("profile-login").hidden = Boolean(me.user) || !me.enabled;
-  get("profile-join").hidden = !(me.user && access && !access.inServer);
-  get("profile-recheck").hidden = !(me.user && access && !access.eligible);
+  const social = me.user?.provider && me.user.provider !== "discord";
+  authProviders = me.providers || authProviders;
+  const showed = showAuthProviders("profile-auth", me.providers || authProviders);
+  get("profile-login").hidden = Boolean(me.user) || showed || !me.enabled;
+  get("profile-join").hidden = !(me.user && !social && access && !access.inServer);
+  get("profile-recheck").hidden = !(me.user && !social && access && !access.eligible);
   get("profile-steps").hidden = !me.enabled;
   profileForm.hidden = !eligible;
   if (!me.enabled) profileStatus.textContent = "Profiles open soon.";
-  else if (!me.user) { setSteps(0); profileStatus.textContent = "Sign in with Discord to start."; }
+  else if (!me.user) { setSteps(0); profileStatus.textContent = "Sign in with Apple, Google, Facebook, or Discord to start."; }
+  else if (social && eligible) {
+    setSteps(me.profile ? 4 : 3);
+    perks = me.perks;
+    applyPerks(me.plan);
+    profileStatus.textContent = me.profile
+      ? `Signed in with ${me.user.provider} as ${me.user.name} · ${PLAN_NAMES[me.plan]} page.`
+      : `Signed in with ${me.user.provider} as ${me.user.name}. Claim your free page below.`;
+    fillProfile(me.user, me.profile);
+  }
   else if (!access) { setSteps(1); profileStatus.textContent = `Signed in as ${me.user.name}. We couldn't check your Discord roles just now. Try again in a minute.`; get("profile-recheck").hidden = false; }
   else if (!access.inServer) { setSteps(1); profileStatus.textContent = `Signed in as ${me.user.name}. Join the NASER HQ Discord server, then get the Member role.`; }
   else if (!access.eligible) {
@@ -1089,7 +1123,7 @@ window.naserLoadProfile = loadProfile;
         claimStatus.classList.add("loss");
         return;
       }
-      claimStatus.textContent = `naser.trade/u/${handle} is free. Sign in with Discord to claim it.`;
+      claimStatus.textContent = `naser.trade/u/${handle} is free. Sign in with Apple, Google, Facebook, or Discord to claim it.`;
       claimStatus.classList.add("profit");
       try { sessionStorage.setItem("naser-claim", handle); } catch { /* private mode */ }
       const editorHandle = get("profile-form")?.elements.handle;

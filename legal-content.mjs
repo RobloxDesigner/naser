@@ -16,10 +16,10 @@ const publicBrand = (c) => esc(c.publicBrand || "Naser Services (NASER HQ)");
 
 export function footer(c, { home = false } = {}) {
   const line = c.formed
-    ? `© 2026 ${esc(c.entityName)}`
-    : `© 2026 ${esc(c.brand)} · Owned by ${esc(c.legalOwner)} · Managed by ${esc(c.managerName || c.publicName)} · In partnership with <a href="${esc(c.partnerUrl)}" rel="noopener">${esc(c.partnerName)}</a>`;
+    ? `© 2026 ${esc(c.entityName)} · Owned by ${esc(c.legalOwner)} · Curated by ${esc(c.managerName || c.publicName)}`
+    : `© 2026 ${esc(c.brand)} · Owned by ${esc(c.legalOwner)} · Curated by ${esc(c.managerName || c.publicName)} · In partnership with <a href="${esc(c.partnerUrl)}" rel="noopener">${esc(c.partnerName)}</a>`;
   const brandLine = c.formed
-    ? `<span>${publicBrand(c)} is a brand of ${esc(c.entityName)}</span>`
+    ? `<span>${esc(c.brand)} is a brand of ${esc(c.entityName)}</span><span>${publicBrand(c)} is a brand of ${esc(c.entityName)}</span>`
     : "";
   return `<footer class="wrap footer">
     <span>${line}</span>${brandLine}
@@ -130,8 +130,9 @@ const disclosures = (c) => `
         <div><dt>Public brand</dt><dd>${publicBrand(c)}</dd></div>
         <div><dt>Formation date</dt><dd>${esc(c.formationDate || "See Virginia SCC certificate of organization")}</dd></div>
         <div><dt>Jurisdiction</dt><dd>${jurisdiction(c)}</dd></div>
-        <div><dt>Business structure</dt><dd>Limited liability company (LLC)</dd></div>` : ""}
-        <div><dt>Managed and published by</dt><dd>${esc(c.publicName)}</dd></div>
+        <div><dt>Business structure</dt><dd>Limited liability company (LLC)</dd></div>
+        <div><dt>Owned by</dt><dd>${esc(c.legalOwner)}</dd></div>` : ""}
+        <div><dt>Managed and published by</dt><dd>${esc(c.managerName || c.publicName)}</dd></div>
         <div><dt>Partner</dt><dd><a class="text-link" href="${esc(c.partnerUrl)}" rel="noopener">${esc(c.partnerName)}</a></dd></div>
         <div><dt>Business type</dt><dd>${c.formed ? "Independent digital development, operated by the company above" : "Independent digital development (sole-owner project; not yet a registered company)"}</dd></div>
         <div><dt>Employees</dt><dd>0. Volunteer staff roles exist in the NASER HQ Discord; no one other than the owner and manager listed here is authorised to act or sign for NASER.</dd></div>

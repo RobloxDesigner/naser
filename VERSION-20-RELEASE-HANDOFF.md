@@ -19,11 +19,11 @@ X @devnaserhim: approximately 1,000 followers (rounded); blue badge shown.
 YouTube @naser.tradeoffical: 2 subscribers.
 FOMO @devnaserhim: 11 followers.
 Pump.fun @naserhim: 8 followers (platform identification to verify).
-Combined: approximately 17,907 follows/subscriptions, not unique people. 2,093 to 20K.
+Combined: approximately 17,907 follows/subscriptions, not unique people. Next public goal: 100,000 total followers across official channels.
 Do not represent these as live counts. Display the snapshot date and rounded-count qualification.
 
 ## Version 20 release requirements
-- Add the dated audience snapshot and road-to-20K milestone to the brand dashboard.
+- Add the dated audience snapshot and road-to-100K milestone to the brand dashboard.
 - Update the official account directory with the screenshot-confirmed handles, including Twitch @naserhim and YouTube @naser.tradeoffical; verify destinations before replacing existing links.
 - Standardize public brand bios; Instagram, TikTok, Facebook business, YouTube, Twitch and Root show the revised text. X and Discord show different text; Telegram visibility is unconfirmed. FOMO and Pump.fun show the website link only.
 - Keep membership, support, legal and official profile links intact; verify their actual functionality.
