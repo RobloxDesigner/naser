@@ -207,6 +207,13 @@ async function currentPoll(env, session) {
 }
 
 async function spotlightOf(env, now) {
+  try {
+    const pin = await env.DB.prepare("SELECT value FROM bot_settings WHERE key = 'spotlight'").first();
+    if (pin?.value && HANDLE.test(pin.value)) {
+      const pinned = await env.DB.prepare("SELECT handle, display_name AS name, substr(bio, 1, 160) AS bio FROM profiles WHERE handle = ? AND hidden = 0 AND eligible = 1").bind(pin.value).first();
+      if (pinned) return { handle: pinned.handle, name: cleanLine(pinned.name, 40, false) || pinned.handle, bio: cleanLine(pinned.bio || "", 160, true), pinned: true };
+    }
+  } catch { /* spotlight pin is optional until migration 0016 */ }
   const { results } = await env.DB.prepare(`SELECT p.uid, p.handle, p.display_name AS name, substr(p.bio, 1, 160) AS bio
     FROM profiles p JOIN community_prefs c ON c.discord_id = p.discord_id
     WHERE c.spotlight = 1 AND p.hidden = 0 AND p.eligible = 1 ORDER BY p.uid`).all();

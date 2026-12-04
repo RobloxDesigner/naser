@@ -64,11 +64,13 @@ async function runBotCommand(raw, ctx = {}) {
   const root = ctx.root || ""; // Root is invite-only: set ROOT_URL to the community invite link when you have one
   const p = ctx.prefix || "/";
   const reply = (text) => ({ text: fitBotText(text, ctx.maxLen) });
+  const off = new Set(Array.isArray(ctx.disabled) ? ctx.disabled : []);
   // A bare word that is not a command is ordinary chat, so it never gets a reply; only a typed / or ! can be "unknown".
   if (!parsed.name) return ctx.replyUnknown === false || !parsed.prefixed ? null : reply(`Unknown command. Type ${p}help to see what I can do.`);
+  if (off.has(parsed.name)) return reply("That command is turned off.");
   switch (parsed.name) {
     case "help":
-      return reply(`NASER HQ commands\n${BOT_COMMANDS.map((c) => `${p}${c.name}${c.arg ? ` <${c.arg}>` : ""} · ${c.about}`).join("\n")}\nOfficial site: ${site}\n\n${botProjectNote(site, ctx.now)}`);
+      return reply(`NASER HQ commands\n${BOT_COMMANDS.filter((c) => !off.has(c.name)).map((c) => `${p}${c.name}${c.arg ? ` <${c.arg}>` : ""} · ${c.about}`).join("\n")}\nOfficial site: ${site}\n\n${botProjectNote(site, ctx.now)}`);
     case "site":
       return reply(`naser.trade\nSite: ${site}\nGuide: ${site}/guide\nUpdates: ${site}/#updates\nOwner page: ${site}/u/naser\nClaim your own page: ${site}/#claim\n\n${botProjectNote(site, ctx.now)}`);
     case "links":

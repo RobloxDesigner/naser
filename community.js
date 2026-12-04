@@ -206,11 +206,38 @@
   const desk = $("staff-control");
   if (desk) {
     const say = (text) => { const node = $("staff-status"); if (node) node.textContent = text; };
-    const commands = ["help", "site", "links", "plans", "trial", "support", "profile", "staffkick", "staffban", "stafftimeout", "staffrole"];
-    const list = $("staff-commands");
-    if (list) for (const name of commands) list.append(el("li", "", "/" + name));
-    const bot = $("staff-bot");
-    if (bot) bot.textContent = "The bot token is a Worker secret. It is not on this page. Status and command switches save on the server once that control is turned on.";
+    const control = (body) => post("/api/staff/control", body).then(() => say("Done.")).catch((error) => say(error.message));
+    fetch("/api/staff/control", { credentials: "same-origin" }).then((r) => r.json()).then((data) => {
+      const list = $("staff-commands");
+      if (list) {
+        list.replaceChildren();
+        for (const command of data.commands || []) {
+          const li = el("li");
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.checked = command.enabled !== false;
+          box.setAttribute("aria-label", command.name);
+          li.append(box, el("span", "", " /" + command.name));
+          list.append(li);
+        }
+        list.addEventListener("change", () => {
+          const disabled = [...list.querySelectorAll("input")].filter((box) => !box.checked).map((box) => box.getAttribute("aria-label"));
+          control({ action: "bot-commands", disabled });
+        });
+      }
+      const bot = $("staff-bot");
+      if (bot) bot.textContent = data.bot?.configured
+        ? "Bot " + (data.bot.username || "is configured") + ". The token stays on the server. Status: " + (data.bot.status || "not set") + "."
+        : "The bot token is not set on this Worker yet. It is never shown here.";
+      const audit = $("staff-audit");
+      if (audit && data.audit) {
+        audit.replaceChildren();
+        for (const row of data.audit) audit.append(el("li", "", (row.ok ? "ok" : "no") + " " + row.action + " " + (row.target || "")));
+        const empty = $("staff-audit-empty");
+        if (empty) empty.hidden = audit.children.length > 0;
+      }
+      if (!data.stepUp && $("staff-stepup")) $("staff-stepup").hidden = false;
+    }).catch(() => {});
     fetch("/api/community/live", { credentials: "same-origin" }).then((r) => r.json()).then((data) => {
       const queue = $("staff-chat-queue");
       if (!queue) return;
@@ -219,14 +246,29 @@
       const empty = $("staff-chat-empty");
       if (empty) empty.hidden = queue.children.length > 0;
     }).catch(() => {});
-    for (const id of ["staff-mod-form", "staff-role-form", "staff-status-form", "staff-spot-form"]) {
-      const form = $(id);
-      if (!form) continue;
-      form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        say("That control needs a fresh Discord sign-in and is still being connected. Nothing was sent to Discord.");
-      });
-    }
+    const mod = $("staff-mod-form");
+    if (mod) mod.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const body = new FormData(mod);
+      const action = event.submitter?.value || "timeout";
+      control({ action, handle: body.get("handle"), reason: body.get("reason"), minutes: action === "timeout" ? 10 : undefined });
+    });
+    const role = $("staff-role-form");
+    if (role) role.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const body = new FormData(role);
+      control({ action: event.submitter?.value || "role-add", handle: body.get("handle"), role: body.get("role") });
+    });
+    const statusForm = $("staff-status-form");
+    if (statusForm) statusForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      control({ action: "bot-status", status: new FormData(statusForm).get("status") });
+    });
+    const spot = $("staff-spot-form");
+    if (spot) spot.addEventListener("submit", (event) => {
+      event.preventDefault();
+      control({ action: "spotlight", handle: new FormData(spot).get("handle") });
+    });
     const poll = $("staff-poll-form");
     if (poll) poll.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -234,5 +276,22 @@
       const options = String(body.get("options") || "").split("\n").map((line) => line.trim()).filter(Boolean);
       post("/api/community/poll", { question: body.get("question"), options, minutes: 30 }).then(() => say("Poll started.")).catch((error) => say(error.message));
     });
+  }
+
+  const feature = $("cm-feature");
+  if (feature) {
+    const msg = $("cm-opt-msg");
+    const discover = $("cm-opt-discover");
+    const spotlight = $("cm-opt-spotlight");
+    fetch("/api/community/me", { credentials: "same-origin" }).then((r) => r.json()).then((me) => {
+      if (!me.signedIn) { feature.hidden = true; return; }
+      discover.checked = !!me.discover;
+      spotlight.checked = !!me.spotlight;
+    }).catch(() => { feature.hidden = true; });
+    const save = () => post("/api/community/prefs", { discover: discover.checked, spotlight: spotlight.checked })
+      .then(() => { msg.textContent = "Saved. You can turn this off any time."; })
+      .catch((error) => { msg.textContent = error.message; });
+    discover.addEventListener("change", save);
+    spotlight.addEventListener("change", save);
   }
 })();

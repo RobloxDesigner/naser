@@ -1,5 +1,6 @@
 import pages from "./assets.mjs";
 /* COMMUNITY_SOURCE */
+/* STAFF_CONTROL_SOURCE */
 
 const cacheControl = "public, max-age=15, s-maxage=45";
 const text = (value, max) => typeof value === "string" && value.trim().length > 0 && value.length <= max;
@@ -301,7 +302,7 @@ async function membershipRoute(request, env, path) {
       redirect_uri: `${origin}/auth/discord/callback`, state, prompt: "none" }).toString();
     // Where to land after sign-in: only these fixed pages are accepted (no open redirect). v25 adds the dashboard.
     const nextPage = new URL(request.url).searchParams.get("next");
-    const next = nextPage === "staff" || nextPage === "dashboard" || nextPage === "report" || nextPage === "delete" || nextPage === "community" ? [setCookie("naser_next", nextPage, 600)] : [];
+    const next = nextPage === "staff" || nextPage === "dashboard" || nextPage === "report" || nextPage === "delete" || nextPage === "community" || nextPage === "stepup" ? [setCookie("naser_next", nextPage, 600)] : [];
     return redirect(url.toString(), [setCookie("naser_oauth", state, 600), ...next]);
   }
 
@@ -332,8 +333,10 @@ async function membershipRoute(request, env, path) {
       await syncProfileRoles(env, user.id, true).catch(() => {});
     }
     const staff = isOwner(env, user.id) || Boolean(await discordMember(env, user.id).then((info) => info.staff).catch(() => false));
-    const goStaffPage = readCookies(request).naser_next === "staff", goDashboard = readCookies(request).naser_next === "dashboard", goReport = readCookies(request).naser_next === "report", goDelete = readCookies(request).naser_next === "delete", goCommunity = readCookies(request).naser_next === "community";
-    return redirect(goStaffPage ? `${origin}/staff` : goDashboard ? `${origin}/dashboard` : goReport ? `${origin}/report` : goDelete ? `${origin}/delete-account` : goCommunity ? `${origin}/community` : `${origin}${staff ? "/home#staff" : "/#membership"}`, [clear, setCookie("naser_next", "", 0), setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
+    const goStaffPage = readCookies(request).naser_next === "staff", goDashboard = readCookies(request).naser_next === "dashboard", goReport = readCookies(request).naser_next === "report", goDelete = readCookies(request).naser_next === "delete", goCommunity = readCookies(request).naser_next === "community", goStepUp = readCookies(request).naser_next === "stepup";
+    const stepBody = b64uEncode(JSON.stringify({ uid: user.id, mfa: Boolean(user.mfa_enabled), exp: Date.now() + 10 * 60 * 1000 }));
+    const stepCookie = goStepUp ? setCookie("naser_stepup", `${stepBody}.${await hmacHex(env.SESSION_SECRET, stepBody)}`, 600) : setCookie("naser_stepup", "", 0);
+    return redirect(goStaffPage ? `${origin}/staff` : goDashboard ? `${origin}/dashboard` : goReport ? `${origin}/report` : goDelete ? `${origin}/delete-account` : goCommunity ? `${origin}/community` : `${origin}${staff || goStepUp ? "/home#staff" : "/#membership"}`, [clear, setCookie("naser_next", "", 0), setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400), ...(goStepUp ? [stepCookie] : [])]);
   }
 
   if (path === "/api/membership/logout" && request.method === "POST") {
@@ -1598,10 +1601,16 @@ async function discordInteraction(request, env) {
       footer: { text: `${decision === "accepted" ? "Accepted" : "Denied"} by ${user.username}` } };
     return json({ type: 7, data: { embeds: [embed], components: [], allowed_mentions: { parse: [] } } });
   }
+  if (event.type === 2 && /^staff(kick|ban|timeout|role|log)$/.test(event.data?.name || "")) {
+    try {
+      const outcome = await staffSlash(env, user, event.data);
+      return reply(outcome?.content || "That didn't work.");
+    } catch { return reply("Staff controls are unavailable. Apply migrations/0016_staff_control.sql."); }
+  }
   if (event.type === 2) {
     const name = String(event.data?.name || "");
     const arg = event.data?.options?.find((o) => o.name === "handle")?.value;
-    const result = await runBotCommand(`/${name}${typeof arg === "string" ? ` ${arg}` : ""}`, botContext(request, env, { maxLen: 1900 }));
+    const result = await runBotCommand(`/${name}${typeof arg === "string" ? ` ${arg}` : ""}`, await botContext(request, env, { maxLen: 1900 }));
     // Public replies (not ephemeral) with link previews switched off (flag 4), and no pings.
     if (result) return json({ type: 4, data: { content: result.text, flags: 4, allowed_mentions: { parse: [] } } });
   }
@@ -1611,9 +1620,9 @@ async function discordInteraction(request, env) {
 /* ---------- Bot commands: Discord, Telegram, Facebook Messenger and X share one command list (bot-commands.js) ---------- */
 /* BOT_COMMANDS_SOURCE */
 
-const botContext = (request, env, extra = {}) => ({
+const botContext = async (request, env, extra = {}) => ({
   site: siteOrigin(request, env), discord: env.DISCORD_INVITE_URL || undefined, root: env.ROOT_URL || undefined,
-  lookup: (handle) => botProfile(env, handle), ...extra
+  lookup: (handle) => botProfile(env, handle), disabled: await disabledCommandNames(env), ...extra
 });
 
 async function botProfile(env, handle) {
@@ -1642,7 +1651,7 @@ async function telegramWebhook(request, env) {
   try { update = JSON.parse(raw); } catch { return json({ error: "Bad request" }, 400); }
   const message = update?.message;
   if (typeof message?.text !== "string" || !Number.isSafeInteger(message?.chat?.id)) return json({ ok: true });
-  const result = await runBotCommand(message.text, botContext(request, env, {
+  const result = await runBotCommand(message.text, await botContext(request, env, {
     maxLen: 3500, botName: env.TELEGRAM_BOT_USERNAME || undefined, replyUnknown: message.chat.type === "private"
   }));
   if (!result) return json({ ok: true });
@@ -1670,7 +1679,7 @@ async function facebookWebhook(request, env, ctx) {
     for (const event of Array.isArray(entry?.messaging) ? entry.messaging : []) {
       const text = event?.message?.text, psid = event?.sender?.id;
       if (typeof text !== "string" || !/^\d{5,30}$/.test(psid || "") || event.message.is_echo || ++handled > 20) continue;
-      const result = await runBotCommand(text, botContext(request, env, { bare: true, maxLen: 1800 }));
+      const result = await runBotCommand(text, await botContext(request, env, { bare: true, maxLen: 1800 }));
       if (result) ctx?.waitUntil(sendMessenger(env, psid, result.text));
     }
   }
@@ -1707,7 +1716,7 @@ async function xWebhook(request, env, ctx) {
     if (!(post.entities?.user_mentions || []).some((m) => m?.id_str === me)) continue;
     const text = post.extended_tweet?.full_text || post.full_text || post.text || "";
     // Replies only to a recognised command, never to chatter, so the account cannot be used to spam threads.
-    const result = await runBotCommand(text, botContext(request, env, { bare: true, stripMentions: true, replyUnknown: false, maxLen: 270 }));
+    const result = await runBotCommand(text, await botContext(request, env, { bare: true, stripMentions: true, replyUnknown: false, maxLen: 270 }));
     if (result) ctx?.waitUntil(replyOnX(env, post.id_str, result.text));
   }
   return new Response("ok");
@@ -1926,6 +1935,16 @@ const app = {
     if (path === "/api/announcements") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       try { return await readAnnouncements(env); } catch { return json({ announcements: [] }); }
+    }
+
+    if (path === "/api/staff/control") {
+      try {
+        if (!env.DB || !env.SESSION_SECRET) return json({ error: "Staff controls are not set up yet." }, 503);
+        return await staffControlRoute(request, env);
+      } catch (error) {
+        const missing = /no such table: (staff_audit|bot_settings)/.test(String(error?.message || error));
+        return json({ error: missing ? "Apply migrations/0016_staff_control.sql." : "Staff controls are unavailable." }, 503);
+      }
     }
 
     if (path === "/api/community" || path.startsWith("/api/community/")) {

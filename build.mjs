@@ -34,11 +34,12 @@ const mediaKit = await read("media-kit.pdf");
 const marketQuotes = await read("market-quotes.js", "utf8");
 const botCommands = await read("bot-commands.js", "utf8");
 const communitySource = await read("community.mjs", "utf8");
+const staffControlSource = await read("staff-control.mjs", "utf8");
 const staffHtml = await read("staff.html", "utf8");
 const staffScript = await read("staff.js", "utf8");
 const withQuotes = (source) => source.replace("/* MARKET_QUOTE_SOURCE */", () => marketQuotes);
 const script = withQuotes(rawScript);
-const worker = withQuotes(rawWorker).replace("/* BOT_COMMANDS_SOURCE */", () => botCommands).replace("/* COMMUNITY_SOURCE */", () => "\n" + communitySource + "\n");
+const worker = withQuotes(rawWorker).replace("/* BOT_COMMANDS_SOURCE */", () => botCommands).replace("/* COMMUNITY_SOURCE */", () => "\n" + communitySource + "\n").replace("/* STAFF_CONTROL_SOURCE */", () => "\n" + staffControlSource + "\n");
 if (/mailto:|__CONTACT_EMAIL__/.test(verifyHtml + staffHtml + html + script + profileHtml + profileScript + guideHtml + updatesScript)) {
   console.error("Found an email link. Contact is Discord only: remove it before building.");
   process.exit(1);

@@ -1,6 +1,8 @@
 # Workers Builds config for naser.trade.
 # Cloudflare runs `npx wrangler preview` on non-production branches. That command
 # reads this file. It is committed on purpose and contains no secrets.
+# The Worker name below must stay naser-trade. naser.trade and www.naser.trade
+# are custom domains on that Worker. A Worker named only "naser" has none.
 #
 # Do not put real credentials here. Production deploys use gitignored
 # wrangler.local.toml via deploy-v5.ps1. `tools/cloudflare-build.mjs` refuses

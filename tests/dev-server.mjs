@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(readFileSync(root + '/dist/server/index.js', 'utf8')).toString('base64'))).default;
 const sqlite = new DatabaseSync(':memory:');
 for (const f of ['0000_public_feed.sql', '0001_memberships.sql', '0002_wallets.sql', '0003_profiles.sql', '0004_profile_perks.sql', '0005_profile_views.sql',
-  '0006_announcements.sql', '0007_profile_activity.sql', '0008_profits.sql', '0009_staff_applications.sql', '0010_naser_uid_1.sql', '0011_member_ledger_views.sql', '0012_referrals.sql', '0013_announcement_discord.sql', '0014_reports_media.sql', '0015_community.sql']) sqlite.exec(readFileSync(root + '/migrations/' + f, 'utf8'));
+  '0006_announcements.sql', '0007_profile_activity.sql', '0008_profits.sql', '0009_staff_applications.sql', '0010_naser_uid_1.sql', '0011_member_ledger_views.sql', '0012_referrals.sql', '0013_announcement_discord.sql', '0014_reports_media.sql', '0015_community.sql', '0016_staff_control.sql']) sqlite.exec(readFileSync(root + '/migrations/' + f, 'utf8'));
 // Sample announcements so the v4 Updates hub has something to show locally.
 for (const [ago, body] of [[2 * 86400000, 'Welcome to NASER HQ. Profiles are live at https://naser.trade'], [3600000, 'v4 is here: Updates, the launch task list and every plan, linked to the guide.']]) {
   sqlite.prepare('INSERT INTO announcements (id, body, author_id, author_name, created_at) VALUES (?, ?, ?, ?, ?)')
