@@ -215,7 +215,7 @@ ok(!/mailto:/i.test(html), 'no email links');
   ok(!/<script>alert|<img src=x/.test(evil) && /&lt;script&gt;/.test(evil), 'profile unfurl escapes HTML in names and bios');
   ok(!/og:title/.test(await (await call('/u/nobody_here_1')).text()), 'unknown profile gets the generic card');
   const home = await (await call('/home')).text();
-  ok(/og:title" content="Naser Services · Your own page. One link.">/.test(home) && /theme-color" content="#7868ff"/.test(home), 'homepage link card updated');
+  ok(/og:title" content="NASER · Phone\. Fifty bucks\. Get famous\.">/.test(home) && /theme-color" content="#7868ff"/.test(home), 'homepage link card updated');
 }
 
 // Cache-busting: pages reference versioned CSS/JS, and versioned URLs still resolve

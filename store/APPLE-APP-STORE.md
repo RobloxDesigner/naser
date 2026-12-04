@@ -5,8 +5,8 @@ Owned by Gulwais Fazlee. Managed / curated by Meelad Naser Fazlee. Entity: Naser
 ## Listing fields
 
 - Name: NASER HQ
-- Subtitle (≤30): Your page. One link.
-- Promo text (≤170): Build a page with your socials and game IDs, get NASER HQ roles, and manage your membership in one place.
+- Subtitle (≤30): Hustle kit. Get famous.
+- Promo text (≤170): The must-have hustle kit: claim naser.trade/u/you, link every social, and run your creator grind from one page. Sign in with Apple, Google, Facebook, or Discord.
 - Category: Social Networking
 - Age rating: answer questionnaires honestly; 17+ is the safe default (UGC + market/crypto content)
 - Privacy policy: https://naser.trade/privacy
@@ -34,10 +34,10 @@ link in bio,profile page,creator,community,discord,socials,game id,membership
 
 ## Blockers before paying the fee
 
-1. **Sign in with Apple** is required alongside Discord (Guideline 4.8) — not built yet.
+1. **Sign in with Apple** is implemented in the Worker (`/auth/apple`) alongside Google, Facebook, and Discord (Guideline 4.8). Production still needs Apple Services ID secrets on the Worker before iOS submit.
 2. Digital memberships usually need **In-App Purchase** (3.1.1) if sold inside the iOS app.
-3. Thin website wrappers fail **4.2 Minimum Functionality** — ship offline/PWA value, sharing, or push.
-4. Provide a throwaway Discord demo account for review.
+3. Thin website wrappers fail **4.2 Minimum Functionality** — ship a Capacitor asset bundle (see `ios/README.md`), not a live `server.url` shell.
+4. Provide a throwaway Apple/Google (and optional Discord) demo account for review.
 5. Organization account needs D-U-N-S for Naser LLC.
 
 ## Assets ready in repo

@@ -82,11 +82,23 @@ const buildId = stamp(html + guideHtml + profileHtml + supportHtml + script + wo
 const legalEntries = LEGAL_PATHS.map((p) => `  "${p}": { type: "text/html; charset=utf-8", body: ${JSON.stringify(withAppHead(renderLegalPage(p, legal)))} },`).join("\n");
 // RFC 9116 contact file (Cloudflare's security scan asks for one). The Expires date must be refreshed once a year.
 const securityTxt = `Contact: mailto:${legal.supportEmail}\nContact: https://www.naser.trade/u/naser\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: en\nCanonical: https://www.naser.trade/.well-known/security.txt\n`;
+// Placeholders until Play App Signing / Apple Team credentials are pasted (see store/PUBLISH-CHECKLIST.md).
+const assetLinks = JSON.stringify([{
+  relation: ["delegate_permission/common.handle_all_urls"],
+  target: { namespace: "android_app", package_name: "trade.naser.hq",
+    sha256_cert_fingerprints: ["REPLACE_WITH_PLAY_APP_SIGNING_SHA256"] }
+}], null, 2);
+const appleAppSite = JSON.stringify({
+  applinks: { apps: [], details: [{ appID: "TEAMID.trade.naser.hq", paths: ["*", "/"] }] },
+  webcredentials: { apps: ["TEAMID.trade.naser.hq"] }
+}, null, 2);
 await write("dist/server/index.js", worker.replace('const BUILD_ID = "dev";', () => `const BUILD_ID = "${buildId}";`).replace(
   'import pages from "./assets.mjs";',
   () => `const pages = {
 ${legalEntries}
   "/.well-known/security.txt": { type: "text/plain; charset=utf-8", body: ${JSON.stringify(securityTxt)} },
+  "/.well-known/assetlinks.json": { type: "application/json; charset=utf-8", body: ${JSON.stringify(assetLinks)} },
+  "/.well-known/apple-app-site-association": { type: "application/json; charset=utf-8", body: ${JSON.stringify(appleAppSite)} },
   "/security.txt": { type: "text/plain; charset=utf-8", body: ${JSON.stringify(securityTxt)} },
   "/home": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(html))} },
   "/profile.html": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(profileHtml))} },
