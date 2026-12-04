@@ -15,7 +15,7 @@ import discord
 from discord.ext import commands
 
 SITE = "https://www.naser.trade"
-DISCORD_INVITE = "https://discord.gg/qdCMRwNpa8"
+DISCORD_INVITE = "https://discord.gg/6q2w4ks72c"
 PREFIX = "!"
 HANDLE = re.compile(r"^[a-z0-9_]{3,20}$")
 
