@@ -60,7 +60,8 @@ function typeBio(el, text) {
 }
 
 function tilt() {
-  if (reduceMotion) return;
+  // A 3D transform on the glass card makes iOS Safari and Android Chrome drop the whole card.
+  if (reduceMotion || matchMedia("(pointer: coarse)").matches || matchMedia("(hover: none)").matches) return;
   const card = document.querySelector(".profile-card");
   const page = document.body;
   page.addEventListener("pointermove", (e) => {
@@ -132,7 +133,10 @@ function render(profile) {
   typeBio(get("bio"), profile.bio);
   get("bio").hidden = !profile.bio;
   get("cmd").textContent = `/profile ${profile.handle}`;
-  get("since").textContent = `Member page since ${new Date(profile.since).toLocaleDateString(undefined, { dateStyle: "medium" })}`;
+  let since = "";
+  try { since = new Date(profile.since).toLocaleDateString(undefined, { dateStyle: "medium" }); }
+  catch { since = new Date(profile.since).toLocaleDateString(); }
+  get("since").textContent = `Member page since ${since}`;
   get("views").textContent = typeof profile.views === "number" ? ` · 👁 ${profile.views.toLocaleString()} views` : "";
 
   const links = get("links");
@@ -193,7 +197,8 @@ async function load() {
   const status = get("profile-loading");
   if (!handle) { status.textContent = "No profile here."; return; }
   try {
-    const response = await fetch(`/api/profiles/${handle.toLowerCase()}`, { signal: AbortSignal.timeout(6000) });
+    const signal = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(6000) : undefined;
+    const response = await fetch(`/api/profiles/${handle.toLowerCase()}`, signal ? { signal } : {});
     if (response.status === 404) {
       status.textContent = `There's no page called ${handle.toLowerCase()} yet.`;
       const claim = document.createElement("a");
