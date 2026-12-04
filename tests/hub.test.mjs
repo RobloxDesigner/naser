@@ -12,7 +12,7 @@ let r = await call('/');
 let page = await r.text();
 ok(r.status === 200 && /<meta name="robots" content="index, follow">/.test(page) && !/noindex/.test(page), 'front page is the hub and is indexable');
 ok(/<link rel="canonical" href="https:\/\/www\.naser\.trade\/">/.test(page), 'front page canonical is the site root');
-ok(page.includes('id="membership"') && page.includes('data-tier="champion"') && page.includes('id="member-manage"'), 'hub has plans, subscribe and manage buttons');
+ok(page.includes('id="membership"') && page.includes('data-tier="membership"') && page.includes('$10 your first month, then $100/month') && page.includes('id="member-manage"'), 'hub has the single membership plan');
 ok(page.includes('/profile.js?v='), 'hub loads the profile script');
 r = await call('/u/naser'); page = await r.text();
 ok(r.status === 200 && page.includes('id="membership"'), '/u/naser serves the same hub');
