@@ -39,10 +39,15 @@ State at start: build OK, all 11 test files passed. State at end: build OK, all 
   but nothing saves them: the editor has no field and PUT /api/profile ignores them. Not built because it needs your decisions: which plans get it,
   how free-text call-outs are moderated (names are checked for impersonation, text is not), and where videos may come from. The CSP has no
   `media-src`, so an outside video would be blocked until you choose hosts and widen it (a third-party video host also sees visitor IPs).
-- Staff announcement box: site.js pre-fills "NASER Services V3.1 is officially live..." (DEFAULT_MESSAGE). If staff post without editing, that old
-  text goes to everyone. Replace it or start blank?
+- Staff announcement box: DEFAULT_MESSAGE was updated Dec 4, 2026 to current NASER Membership / multi-login copy (no longer V3.1).
 - Refunds in the owner profit totals: handleRefund marks the whole sale refunded on any `charge.refunded`, including partial refunds. Fine if you
   only do full refunds; if not, the totals will undercount. This touches refund accounting, so I left it alone.
-- Optional: two valid Discord invites are in use (site 55CTFUYt2, bot yNk6VtW9hC). Set DISCORD_INVITE_URL if you want the bot to match the site.
+- Discord invite: unified to `discord.gg/6q2w4ks72c` on the site, `/join`, bots and store pack.
 - Housekeeping: while proving the old code failed, I wrote one scratch file outside the repo: `old-updates.js` in the Windows temp folder. It is
   harmless; I could not delete it (no-delete rule), so it can be removed by hand.
+
+## 2026-12-04 (general system updates)
+
+- Public copy aligned to one NASER Membership plan; launch checklist and bot `/plans` / `/trial` text refreshed.
+- Twitch bio icon points at `twitch.tv/naserhim`; footer version label set to v5.
+- Docs refreshed: README, PROJECT_STATUS, CHANGES-v5.

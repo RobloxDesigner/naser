@@ -153,6 +153,24 @@ const encoder = new TextEncoder();
 const toHex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const b64uEncode = (value) => btoa(String.fromCharCode(...encoder.encode(value))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const b64uDecode = (value) => new TextDecoder().decode(Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
+const b64uJson = (value) => b64uEncode(JSON.stringify(value));
+// Discord snowflakes stay the primary uid for HQ members. Social-only sessions use acct:<id>.
+const isDiscordUid = (uid) => /^\d{15,25}$/.test(uid || "");
+const isAccountUid = (uid) => /^acct:\d+$/.test(uid || "");
+const isSessionUid = (uid) => isDiscordUid(uid) || isAccountUid(uid);
+const googleReady = (env) => Boolean(env.SESSION_SECRET && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+const facebookAppId = (env) => env.FACEBOOK_APP_ID || env.META_APP_ID || "";
+const facebookReady = (env) => Boolean(env.SESSION_SECRET && facebookAppId(env) && env.FACEBOOK_APP_SECRET);
+const appleReady = (env) => Boolean(env.SESSION_SECRET && env.APPLE_CLIENT_ID && (
+  env.APPLE_CLIENT_SECRET || (env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY)
+));
+const authProviders = (env) => ({
+  discord: membershipReady(env),
+  google: googleReady(env),
+  facebook: facebookReady(env),
+  apple: appleReady(env)
+});
+const anyAuthReady = (env) => Object.values(authProviders(env)).some(Boolean);
 
 async function hmacHex(secret, data) {
   const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -190,7 +208,7 @@ async function sessionOf(request, env) {
   if (!body || !signature || !safeEqual(signature, await hmacHex(env.SESSION_SECRET, body))) return null;
   try {
     const session = JSON.parse(b64uDecode(body));
-    return /^\d{15,25}$/.test(session.uid) && session.exp > Date.now() ? session : null;
+    return isSessionUid(session.uid) && session.exp > Date.now() ? session : null;
   } catch {
     return null;
   }
@@ -198,8 +216,89 @@ async function sessionOf(request, env) {
 
 async function makeSession(env, user, staff = false) {
   // staff is only a hint for showing the dashboard; every staff action re-checks Discord (see staffLevel).
-  const body = b64uEncode(JSON.stringify({ uid: user.id, name: String(user.username).slice(0, 40), staff: Boolean(staff), exp: Date.now() + 7 * 86400000 }));
+  const body = b64uEncode(JSON.stringify({
+    uid: user.id,
+    name: String(user.username || user.name || "member").slice(0, 40),
+    provider: user.provider || "discord",
+    staff: Boolean(staff),
+    exp: Date.now() + 7 * 86400000
+  }));
   return `${body}.${await hmacHex(env.SESSION_SECRET, body)}`;
+}
+
+async function appleClientSecret(env) {
+  if (env.APPLE_CLIENT_SECRET) return env.APPLE_CLIENT_SECRET;
+  const pem = String(env.APPLE_PRIVATE_KEY || "").replace(/\\n/g, "\n");
+  const b64 = pem.replace(/-----BEGIN [^-]+-----/g, "").replace(/-----END [^-]+-----/g, "").replace(/\s+/g, "");
+  if (!b64) throw new Error("Apple private key missing");
+  const der = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const now = Math.floor(Date.now() / 1000);
+  const header = b64uJson({ alg: "ES256", kid: env.APPLE_KEY_ID });
+  const payload = b64uJson({
+    iss: env.APPLE_TEAM_ID, iat: now, exp: now + 15777000,
+    aud: "https://appleid.apple.com", sub: env.APPLE_CLIENT_ID
+  });
+  const data = encoder.encode(`${header}.${payload}`);
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, data));
+  return `${header}.${payload}.${btoa(String.fromCharCode(...sig)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+}
+
+async function resolveAuthAccount(env, { provider, subject, name, email }) {
+  if (!env.DB) throw new Error("Database required");
+  const existing = await env.DB.prepare(
+    "SELECT account_id AS accountId FROM auth_identities WHERE provider = ? AND subject = ?"
+  ).bind(provider, subject).first();
+  const now = Date.now();
+  if (existing?.accountId) {
+    if (name) await env.DB.prepare("UPDATE auth_accounts SET display_name = ? WHERE id = ?")
+      .bind(String(name).slice(0, 40), existing.accountId).run().catch(() => {});
+    return { id: `acct:${existing.accountId}`, username: String(name || "member").slice(0, 40), provider };
+  }
+  // Prefer linking a Discord session that already owns this email later; for now create a fresh account.
+  const inserted = await env.DB.prepare("INSERT INTO auth_accounts (display_name, created_at) VALUES (?, ?)")
+    .bind(String(name || "member").slice(0, 40), now).run();
+  const accountId = inserted?.meta?.last_row_id;
+  if (!accountId) {
+    const row = await env.DB.prepare("SELECT id FROM auth_accounts ORDER BY id DESC LIMIT 1").first();
+    if (!row?.id) throw new Error("Could not create account");
+    await env.DB.prepare(
+      "INSERT INTO auth_identities (provider, subject, account_id, email, created_at) VALUES (?, ?, ?, ?, ?)"
+    ).bind(provider, subject, row.id, email || null, now).run();
+    return { id: `acct:${row.id}`, username: String(name || "member").slice(0, 40), provider };
+  }
+  await env.DB.prepare(
+    "INSERT INTO auth_identities (provider, subject, account_id, email, created_at) VALUES (?, ?, ?, ?, ?)"
+  ).bind(provider, subject, accountId, email || null, now).run();
+  return { id: `acct:${accountId}`, username: String(name || "member").slice(0, 40), provider };
+}
+
+function oauthNextCookies(request) {
+  const nextPage = new URL(request.url).searchParams.get("next");
+  return nextPage === "staff" || nextPage === "dashboard" || nextPage === "report" || nextPage === "delete"
+    ? [setCookie("naser_next", nextPage, 600)] : [];
+}
+
+function oauthLanding(origin, request, staff = false) {
+  const goStaffPage = readCookies(request).naser_next === "staff";
+  const goDashboard = readCookies(request).naser_next === "dashboard";
+  const goReport = readCookies(request).naser_next === "report";
+  const goDelete = readCookies(request).naser_next === "delete";
+  if (goStaffPage) return `${origin}/staff`;
+  if (goDashboard) return `${origin}/dashboard`;
+  if (goReport) return `${origin}/report`;
+  if (goDelete) return `${origin}/delete-account`;
+  return `${origin}${staff ? "/home#staff" : "/#profile"}`;
+}
+
+async function finishSocialLogin(env, request, origin, identity, clearCookies) {
+  const user = await resolveAuthAccount(env, identity);
+  const cookies = [
+    ...clearCookies,
+    setCookie("naser_next", "", 0),
+    setCookie("naser_session", await makeSession(env, user, false), 7 * 86400)
+  ];
+  return redirect(oauthLanding(origin, request, false), cookies);
 }
 
 const redirect = (location, cookiesToSet = []) => {
@@ -284,28 +383,33 @@ async function membershipRoute(request, env, path) {
   if (path === "/api/me") {
     if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
     const enabled = membershipReady(env);
+    const providers = authProviders(env);
     const tiers = Object.fromEntries(Object.keys(TIERS).map((name) => [name, enabled && tierAvailable(env, name)]));
-    const session = enabled ? await sessionOf(request, env) : null;
+    const session = (enabled || anyAuthReady(env)) ? await sessionOf(request, env) : null;
     let membership = null;
-    if (session) {
+    if (session && isDiscordUid(session.uid)) {
       const row = await env.DB.prepare("SELECT tier, status, current_period_end AS periodEnd FROM memberships WHERE discord_id = ?").bind(session.uid).first();
       if (row && GRANTING.has(row.status)) membership = row;
     }
-    const access = session ? (isOwner(env, session.uid) ? "owner" : session.staff ? "staff" : null) : null;
-    return json({ enabled, tiers, user: session ? { id: session.uid, name: session.name } : null, membership, access });
+    const access = session && isDiscordUid(session.uid)
+      ? (isOwner(env, session.uid) ? "owner" : session.staff ? "staff" : null) : null;
+    return json({
+      enabled, providers, tiers,
+      user: session ? { id: session.uid, name: session.name, provider: session.provider || "discord" } : null,
+      membership, access
+    });
   }
 
-  if (!membershipReady(env)) return json({ error: "Memberships are not configured yet" }, 503);
+  // Google / Facebook / Apple can sign people in without the full Discord+Stripe membership stack (App Store 4.8).
+  const socialAuthPath = path.startsWith("/auth/google") || path.startsWith("/auth/facebook") || path.startsWith("/auth/apple");
+  if (!membershipReady(env) && !socialAuthPath) return json({ error: "Memberships are not configured yet" }, 503);
 
   if (path === "/auth/discord" && request.method === "GET") {
     const state = crypto.randomUUID();
     const url = new URL("https://discord.com/oauth2/authorize");
     url.search = new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, response_type: "code", scope: "identify guilds.join",
       redirect_uri: `${origin}/auth/discord/callback`, state, prompt: "none" }).toString();
-    // Where to land after sign-in: only these fixed pages are accepted (no open redirect). v25 adds the dashboard.
-    const nextPage = new URL(request.url).searchParams.get("next");
-    const next = nextPage === "staff" || nextPage === "dashboard" || nextPage === "report" || nextPage === "delete" ? [setCookie("naser_next", nextPage, 600)] : [];
-    return redirect(url.toString(), [setCookie("naser_oauth", state, 600), ...next]);
+    return redirect(url.toString(), [setCookie("naser_oauth", state, 600), ...oauthNextCookies(request)]);
   }
 
   if (path === "/auth/discord/callback" && request.method === "GET") {
@@ -324,7 +428,7 @@ async function membershipRoute(request, env, path) {
     const { access_token: accessToken } = await tokenResponse.json();
     const userResponse = await fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: `Bearer ${accessToken}` } });
     const user = userResponse.ok ? await userResponse.json() : null;
-    if (!user || !/^\d{15,25}$/.test(user.id)) return redirect(`${origin}/#membership`, [clear]);
+    if (!user || !isDiscordUid(user.id)) return redirect(`${origin}/#membership`, [clear]);
     // Add the person to the NASER HQ server (no-op if already a member), then re-apply any paid role.
     await discordApi(env, `/guilds/${env.DISCORD_GUILD_ID}/members/${user.id}`,
       { method: "PUT", body: JSON.stringify({ access_token: accessToken }) }).catch(() => {});
@@ -335,8 +439,142 @@ async function membershipRoute(request, env, path) {
       await syncProfileRoles(env, user.id, true).catch(() => {});
     }
     const staff = isOwner(env, user.id) || Boolean(await discordMember(env, user.id).then((info) => info.staff).catch(() => false));
-    const goStaffPage = readCookies(request).naser_next === "staff", goDashboard = readCookies(request).naser_next === "dashboard", goReport = readCookies(request).naser_next === "report", goDelete = readCookies(request).naser_next === "delete";
-    return redirect(goStaffPage ? `${origin}/staff` : goDashboard ? `${origin}/dashboard` : goReport ? `${origin}/report` : goDelete ? `${origin}/delete-account` : `${origin}${staff ? "/home#staff" : "/#membership"}`, [clear, setCookie("naser_next", "", 0), setCookie("naser_session", await makeSession(env, user, staff), 7 * 86400)]);
+    return redirect(oauthLanding(origin, request, staff), [
+      clear, setCookie("naser_next", "", 0),
+      setCookie("naser_session", await makeSession(env, { ...user, provider: "discord" }, staff), 7 * 86400)
+    ]);
+  }
+
+  // Google / Facebook / Apple — App Store 4.8 equivalent login paths (same free profile access as Discord).
+  if (path === "/auth/google" && request.method === "GET") {
+    if (!googleReady(env)) return redirect(`${origin}/#profile`);
+    const state = crypto.randomUUID();
+    const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    url.search = new URLSearchParams({
+      client_id: env.GOOGLE_CLIENT_ID, response_type: "code", scope: "openid email profile",
+      redirect_uri: `${origin}/auth/google/callback`, state, access_type: "online", prompt: "select_account"
+    }).toString();
+    return redirect(url.toString(), [setCookie("naser_oauth", state, 600), ...oauthNextCookies(request)]);
+  }
+
+  if (path === "/auth/google/callback" && request.method === "GET") {
+    const params = new URL(request.url).searchParams;
+    const expected = readCookies(request).naser_oauth;
+    const clear = [setCookie("naser_oauth", "", 0)];
+    if (!googleReady(env) || !params.get("code") || !params.get("state") || !expected || !safeEqual(params.get("state"), expected)) {
+      return redirect(`${origin}/#profile`, clear);
+    }
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code: params.get("code"), client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
+        redirect_uri: `${origin}/auth/google/callback`, grant_type: "authorization_code"
+      })
+    });
+    if (!tokenResponse.ok) return redirect(`${origin}/#profile`, clear);
+    const { access_token: accessToken } = await tokenResponse.json();
+    const profileResponse = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    const profile = profileResponse.ok ? await profileResponse.json() : null;
+    if (!profile?.sub) return redirect(`${origin}/#profile`, clear);
+    return finishSocialLogin(env, request, origin, {
+      provider: "google", subject: String(profile.sub),
+      name: profile.name || profile.email || "Google member", email: profile.email || null
+    }, clear);
+  }
+
+  if (path === "/auth/facebook" && request.method === "GET") {
+    if (!facebookReady(env)) return redirect(`${origin}/#profile`);
+    const state = crypto.randomUUID();
+    const url = new URL("https://www.facebook.com/v21.0/dialog/oauth");
+    url.search = new URLSearchParams({
+      client_id: facebookAppId(env), response_type: "code", scope: "public_profile,email",
+      redirect_uri: `${origin}/auth/facebook/callback`, state
+    }).toString();
+    return redirect(url.toString(), [setCookie("naser_oauth", state, 600), ...oauthNextCookies(request)]);
+  }
+
+  if (path === "/auth/facebook/callback" && request.method === "GET") {
+    const params = new URL(request.url).searchParams;
+    const expected = readCookies(request).naser_oauth;
+    const clear = [setCookie("naser_oauth", "", 0)];
+    if (!facebookReady(env) || !params.get("code") || !params.get("state") || !expected || !safeEqual(params.get("state"), expected)) {
+      return redirect(`${origin}/#profile`, clear);
+    }
+    const tokenUrl = new URL("https://graph.facebook.com/v21.0/oauth/access_token");
+    tokenUrl.search = new URLSearchParams({
+      client_id: facebookAppId(env), client_secret: env.FACEBOOK_APP_SECRET,
+      redirect_uri: `${origin}/auth/facebook/callback`, code: params.get("code")
+    }).toString();
+    const tokenResponse = await fetch(tokenUrl);
+    if (!tokenResponse.ok) return redirect(`${origin}/#profile`, clear);
+    const { access_token: accessToken } = await tokenResponse.json();
+    const profileResponse = await fetch(`https://graph.facebook.com/v21.0/me?fields=id,name,email&access_token=${encodeURIComponent(accessToken)}`);
+    const profile = profileResponse.ok ? await profileResponse.json() : null;
+    if (!profile?.id) return redirect(`${origin}/#profile`, clear);
+    return finishSocialLogin(env, request, origin, {
+      provider: "facebook", subject: String(profile.id),
+      name: profile.name || "Facebook member", email: profile.email || null
+    }, clear);
+  }
+
+  if (path === "/auth/apple" && request.method === "GET") {
+    if (!appleReady(env)) return redirect(`${origin}/#profile`);
+    const state = crypto.randomUUID();
+    const url = new URL("https://appleid.apple.com/auth/authorize");
+    url.search = new URLSearchParams({
+      client_id: env.APPLE_CLIENT_ID, response_type: "code", response_mode: "form_post",
+      scope: "name email", redirect_uri: `${origin}/auth/apple/callback`, state
+    }).toString();
+    return redirect(url.toString(), [setCookie("naser_oauth", state, 600), ...oauthNextCookies(request)]);
+  }
+
+  if (path === "/auth/apple/callback" && (request.method === "POST" || request.method === "GET")) {
+    const expected = readCookies(request).naser_oauth;
+    const clear = [setCookie("naser_oauth", "", 0)];
+    let code = "", state = "", userJson = "";
+    if (request.method === "POST") {
+      const form = await request.formData().catch(() => null);
+      code = String(form?.get("code") || "");
+      state = String(form?.get("state") || "");
+      userJson = String(form?.get("user") || "");
+    } else {
+      const params = new URL(request.url).searchParams;
+      code = params.get("code") || "";
+      state = params.get("state") || "";
+    }
+    if (!appleReady(env) || !code || !state || !expected || !safeEqual(state, expected)) {
+      return redirect(`${origin}/#profile`, clear);
+    }
+    let clientSecret;
+    try { clientSecret = await appleClientSecret(env); } catch { return redirect(`${origin}/#profile`, clear); }
+    const tokenResponse = await fetch("https://appleid.apple.com/auth/token", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code, client_id: env.APPLE_CLIENT_ID, client_secret: clientSecret,
+        grant_type: "authorization_code", redirect_uri: `${origin}/auth/apple/callback`
+      })
+    });
+    if (!tokenResponse.ok) return redirect(`${origin}/#profile`, clear);
+    const tokens = await tokenResponse.json();
+    const parts = String(tokens.id_token || "").split(".");
+    if (parts.length < 2) return redirect(`${origin}/#profile`, clear);
+    let claims;
+    try { claims = JSON.parse(b64uDecode(parts[1])); } catch { return redirect(`${origin}/#profile`, clear); }
+    if (!claims?.sub) return redirect(`${origin}/#profile`, clear);
+    let name = "Apple member";
+    if (userJson) {
+      try {
+        const u = JSON.parse(userJson);
+        const full = [u?.name?.firstName, u?.name?.lastName].filter(Boolean).join(" ").trim();
+        if (full) name = full;
+      } catch { /* Apple only sends the name once */ }
+    }
+    return finishSocialLogin(env, request, origin, {
+      provider: "apple", subject: String(claims.sub),
+      name, email: typeof claims.email === "string" ? claims.email : null
+    }, clear);
   }
 
   if (path === "/api/membership/logout" && request.method === "POST") {
@@ -351,11 +589,13 @@ async function membershipRoute(request, env, path) {
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
     if (!sameOrigin()) return json({ error: "Forbidden" }, 403);
     const session = await sessionOf(request, env);
-    if (!session) return json({ error: "Sign in with Discord first" }, 401);
+    if (!session) return json({ error: "Sign in first" }, 401);
     const body = await boundedJson(request).catch(() => null);
     if (body?.confirm !== "DELETE") return json({ error: "Type DELETE to confirm." }, 400);
-    if (isOwner(env, session.uid)) return json({ error: "The owner account can't be deleted here. Email support." }, 403);
-    const member = await env.DB.prepare("SELECT * FROM memberships WHERE discord_id = ?").bind(session.uid).first();
+    if (isDiscordUid(session.uid) && isOwner(env, session.uid)) return json({ error: "The owner account can't be deleted here. Email support." }, 403);
+    const member = isDiscordUid(session.uid)
+      ? await env.DB.prepare("SELECT * FROM memberships WHERE discord_id = ?").bind(session.uid).first()
+      : null;
     if (member?.stripe_subscription_id && env.STRIPE_SECRET_KEY && ["trialing", "active", "past_due", "unpaid", "incomplete"].includes(member.status)) {
       try {
         await stripeApi(env, `subscriptions/${encodeURIComponent(member.stripe_subscription_id)}`, {}, undefined, "DELETE");
@@ -378,8 +618,15 @@ async function membershipRoute(request, env, path) {
     statements.push(env.DB.prepare("DELETE FROM wallets WHERE discord_id = ?").bind(session.uid));
     statements.push(env.DB.prepare("DELETE FROM staff_applications WHERE discord_id = ?").bind(session.uid));
     statements.push(env.DB.prepare("UPDATE reports SET reporter_id = 'deleted', reporter_name = '' WHERE reporter_id = ?").bind(session.uid));
+    if (isAccountUid(session.uid)) {
+      const accountId = Number(session.uid.slice(5));
+      if (Number.isSafeInteger(accountId) && accountId > 0) {
+        statements.push(env.DB.prepare("DELETE FROM auth_identities WHERE account_id = ?").bind(accountId));
+        statements.push(env.DB.prepare("DELETE FROM auth_accounts WHERE id = ?").bind(accountId));
+      }
+    }
     await env.DB.batch(statements);
-    await syncRoles(env, session.uid, null).catch(() => {});
+    if (isDiscordUid(session.uid)) await syncRoles(env, session.uid, null).catch(() => {});
     return new Response(null, { status: 204, headers: { "Cache-Control": "no-store", "Set-Cookie": setCookie("naser_session", "", 0) } });
   }
 
@@ -388,6 +635,7 @@ async function membershipRoute(request, env, path) {
     if (!sameOrigin()) return json({ error: "Forbidden" }, 403);
     const session = await sessionOf(request, env);
     if (!session) return json({ error: "Sign in with Discord first" }, 401);
+    if (!isDiscordUid(session.uid)) return json({ error: "Link Discord (Sign in with Discord) to subscribe. Membership roles are Discord roles." }, 403);
     const row = await env.DB.prepare("SELECT * FROM memberships WHERE discord_id = ?").bind(session.uid).first();
     try {
       if (path === "/api/membership/portal") {
@@ -1030,6 +1278,7 @@ const impersonates = (value) => {
 const roleIds = (value) => (value || "").split(",").map((id) => id.trim()).filter((id) => /^\d{15,25}$/.test(id));
 
 async function planOf(env, discordId) {
+  if (!isDiscordUid(discordId)) return "free";
   const row = await env.DB.prepare("SELECT tier, status FROM memberships WHERE discord_id = ?").bind(discordId).first();
   // Naser and @Staff get Champion-level page perks without paying.
   return grantedTier(row) ?? (isOwner(env, discordId) || await staffFromProfile(env, discordId) ? "champion" : "free");
@@ -1305,7 +1554,7 @@ async function profileRoute(request, env, path, ctx) {
     const row = await env.DB.prepare("SELECT * FROM profiles WHERE handle = ? AND hidden = 0 AND eligible = 1").bind(handle).first();
     if (!row) return json({ error: "Not found" }, 404, "public, max-age=30");
     const work = [countView(request, env, row.uid)];
-    if (Date.now() - row.roles_at > ROLES_TTL) {
+    if (isDiscordUid(row.discord_id) && Date.now() - row.roles_at > ROLES_TTL) {
       // Claim the refresh first so a burst of views starts one Discord lookup, not hundreds.
       await env.DB.prepare("UPDATE profiles SET roles_at = ? WHERE uid = ?").bind(Date.now() - ROLES_TTL + 60000, row.uid).run();
       work.push(syncProfileRoles(env, row.discord_id));
@@ -1315,8 +1564,9 @@ async function profileRoute(request, env, path, ctx) {
   }
 
   // /api/profile: the signed-in person's own profile.
-  // Profiles stay off until sign-in AND the required Discord role (PROFILE_REQUIRED_ROLE) are configured.
-  const enabled = membershipReady(env) && roleIds(env.PROFILE_REQUIRED_ROLE).length > 0;
+  // Discord path needs PROFILE_REQUIRED_ROLE. Social (Apple/Google/Facebook) unlocks the same free page without Discord.
+  const discordProfiles = membershipReady(env) && roleIds(env.PROFILE_REQUIRED_ROLE).length > 0;
+  const enabled = discordProfiles || googleReady(env) || facebookReady(env) || appleReady(env);
   const session = enabled ? await sessionOf(request, env) : null;
   if (request.method === "GET") {
     let profile = null;
@@ -1325,24 +1575,38 @@ async function profileRoute(request, env, path, ctx) {
     if (session) {
       plan = await planOf(env, session.uid);
       const row = await env.DB.prepare("SELECT * FROM profiles WHERE discord_id = ?").bind(session.uid).first();
-      try {
-        const info = await discordMember(env, session.uid);
-        access = { inServer: info.inServer, eligible: info.eligible };
-        if (row) {
-          await env.DB.prepare("UPDATE profiles SET roles = ?, roles_at = ?, avatar = ?, eligible = ? WHERE discord_id = ?")
-            .bind(JSON.stringify(info.roles), Date.now(), info.avatar, Number(info.eligible), session.uid).run();
+      if (isAccountUid(session.uid)) {
+        // App Store–equivalent access: social sign-in can claim and edit a free page.
+        access = { inServer: true, eligible: true, provider: session.provider || "social" };
+        if (row && row.eligible !== 1) {
+          await env.DB.prepare("UPDATE profiles SET eligible = 1, roles_at = ? WHERE discord_id = ?")
+            .bind(Date.now(), session.uid).run().catch(() => {});
         }
-      } catch { /* leave access null: the editor stays locked */ }
+      } else {
+        try {
+          const info = await discordMember(env, session.uid);
+          access = { inServer: info.inServer, eligible: info.eligible, provider: "discord" };
+          if (row) {
+            await env.DB.prepare("UPDATE profiles SET roles = ?, roles_at = ?, avatar = ?, eligible = ? WHERE discord_id = ?")
+              .bind(JSON.stringify(info.roles), Date.now(), info.avatar, Number(info.eligible), session.uid).run();
+          }
+        } catch { /* leave access null: the editor stays locked */ }
+      }
       if (row) await env.DB.prepare("UPDATE profiles SET last_active = ? WHERE discord_id = ?").bind(Date.now(), session.uid).run().catch(() => {});
       const fresh = row ? await env.DB.prepare("SELECT * FROM profiles WHERE discord_id = ?").bind(session.uid).first() : null;
       if (fresh) profile = ownView(fresh, plan);
     }
-    return json({ enabled, user: session ? { id: session.uid, name: session.name } : null, plan, perks: PERKS[plan], access, profile });
+    return json({
+      enabled,
+      providers: authProviders(env),
+      user: session ? { id: session.uid, name: session.name, provider: session.provider || "discord" } : null,
+      plan, perks: PERKS[plan], access, profile
+    });
   }
   if (request.method !== "PUT" && request.method !== "DELETE") return json({ error: "Method not allowed" }, 405);
   if (!enabled) return json({ error: "Profiles are not configured yet" }, 503);
   if (!sameOrigin()) return json({ error: "Forbidden" }, 403);
-  if (!session) return json({ error: "Sign in with Discord first" }, 401);
+  if (!session) return json({ error: "Sign in first" }, 401);
 
   if (request.method === "DELETE") {
     // Deleting your own page never needs the role.
@@ -1350,14 +1614,18 @@ async function profileRoute(request, env, path, ctx) {
     return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   }
 
-  // Check the person's Discord roles before giving them a page.
-  let info;
-  try {
-    info = await discordMember(env, session.uid);
-  } catch {
-    return json({ error: "Couldn't check your Discord roles. Try again shortly." }, 502);
+  // Discord members still need the Member role. Social accounts get equivalent free-page access.
+  let info = { inServer: true, eligible: true, roles: [], avatar: null };
+  if (isDiscordUid(session.uid)) {
+    try {
+      info = await discordMember(env, session.uid);
+    } catch {
+      return json({ error: "Couldn't check your Discord roles. Try again shortly." }, 502);
+    }
+    if (!info.eligible) return json({ error: requirementMessage(info) }, 403);
+  } else if (!isAccountUid(session.uid)) {
+    return json({ error: "Sign in first" }, 401);
   }
-  if (!info.eligible) return json({ error: requirementMessage(info) }, 403);
 
   const plan = await planOf(env, session.uid);
   const existing = await env.DB.prepare("SELECT uid, handle, bg_video, bg_image, music_url FROM profiles WHERE discord_id = ?").bind(session.uid).first();
