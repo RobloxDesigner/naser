@@ -69,7 +69,7 @@ ok((await call('/api/staff/overview')).status === 401, 'overview needs sign-in')
 ok((await call('/api/staff/overview', { headers: { Cookie: bob } })).status === 403, 'regular member is refused');
 ok((await call('/api/staff/overview', { headers: { Cookie: eve } })).status === 403, 'a bot-managed "Staff" role or a stale hint is refused');
 const ov = await (await call('/api/staff/overview', { headers: { Cookie: sam } })).json();
-ok(ov.level === 'staff' && ov.stats.profiles === 3 && ov.recent.length === 3 && 'silver' in ov.stats.members, '@Staff sees the overview');
+ok(ov.level === 'staff' && ov.stats.profiles === 3 && ov.recent.length === 3 && 'membership' in ov.stats.members, '@Staff sees the overview');
 ok((await (await call('/api/staff/overview', { headers: { Cookie: ada } })).json()).level === 'staff', 'Admin (Administrator permission) counts as staff');
 ok((await (await call('/api/staff/overview', { headers: { Cookie: naser } })).json()).level === 'owner', 'Naser sees the owner overview');
 
