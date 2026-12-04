@@ -20,10 +20,10 @@ const [dashboardHtml, dashboardScript, profitsScript] = await Promise.all([
   readFile(new URL("dashboard.html", root), "utf8"), readFile(new URL("dashboard.js", root), "utf8"), readFile(new URL("profits.js", root), "utf8")
 ]);
 const verifyHtml = swapFooter(await readFile(new URL("verify.html", root), "utf8"), false);
-const [rawHtml, css, rawScript, image, rawWorker, rawProfileHtml, profileScript, rawGuideHtml, updatesScript] = await Promise.all([
+const [rawHtml, css, rawScript, image, rawWorker, rawProfileHtml, profileScript, rawGuideHtml, updatesScript, calculatorsScript] = await Promise.all([
   read("index.html", "utf8"), read("styles.css", "utf8"), read("site.js", "utf8"),
   read("hero.jpg"), read("worker.mjs", "utf8"), read("profile.html", "utf8"), read("profile.js", "utf8"), read("guide.html", "utf8"),
-  read("updates.js", "utf8")
+  read("updates.js", "utf8"), read("calculators.js", "utf8")
 ]);
 const html = swapFooter(rawHtml, true), profileHtml = swapFooter(rawProfileHtml, false), guideHtml = swapFooter(rawGuideHtml, false);
 // Live-site market quotes: one shared source inlined into both the browser script and the Worker.
@@ -71,6 +71,7 @@ const versioned = (page) => withAppHead(page)
   .replace(/(src=")(\/?)site\.js"/g, `$1/site.js?v=${stamp(script)}"`)
   .replace(/(src=")(\/?)profile\.js"/g, `$1/profile.js?v=${stamp(profileScript)}"`)
   .replace(/(src=")(\/?)updates\.js"/g, `$1/updates.js?v=${stamp(updatesScript)}"`)
+  .replace(/(src=")(\/?)calculators\.js"/g, `$1/calculators.js?v=${stamp(calculatorsScript)}"`)
   .replace(/(src=")(\/?)globe\.js"/g, `$1/globe.js?v=${stamp(globeScript)}"`)
   .replace(/(src=")(\/?)dashboard\.js"/g, `$1/dashboard.js?v=${stamp(dashboardScript)}"`)
   .replace(/(src=")(\/?)profits\.js"/g, `$1/profits.js?v=${stamp(profitsScript)}"`);
@@ -107,7 +108,7 @@ const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www
 await mkdir(new URL("dist/public/", root), { recursive: true });
 const asset = (name, contents) => writeFile(new URL(`dist/public/${name}`, root), contents);
 await Promise.all([
-  asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript), asset("globe.js", globeScript),
+  asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript), asset("calculators.js", calculatorsScript), asset("globe.js", globeScript),
   asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image), asset("staff.js", staffScript), asset("dashboard.js", dashboardScript), asset("profits.js", profitsScript),
   asset("report.js", reportScript), asset("delete-account.js", deleteScript), asset("manifest.webmanifest", manifest), asset("sw.js", swScript), asset("favicon.svg", faviconSvg),
   ...ICONS.map((name, i) => asset(name, iconFiles[i])),
@@ -118,6 +119,7 @@ await Promise.all([
     "/site.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/profile.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/updates.js", "  Cache-Control: public, max-age=31536000, immutable",
+    "/calculators.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/globe.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/dashboard.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/profits.js", "  Cache-Control: public, max-age=31536000, immutable",
@@ -138,6 +140,8 @@ await Promise.all([
 const preview = html
   .replace('<link rel="stylesheet" href="styles.css">', () => `<style>\n${css.replace('url("hero.jpg")', `url("data:image/jpeg;base64,${image.toString("base64")}")`)}\n</style>`)
   .replace('<script src="site.js" defer></script>', "")
+  .replace('<script src="updates.js" defer></script>', "")
+  .replace('<script src="calculators.js" defer></script>', "")
   .replace('<script src="globe.js" defer></script>', "")
-  .replace("</body>", () => `<script>\n${script}\n</script>\n<script>\n${globeScript}\n</script>\n</body>`);
+  .replace("</body>", () => `<script>\n${script}\n</script>\n<script>\n${updatesScript}\n</script>\n<script>\n${calculatorsScript}\n</script>\n<script>\n${globeScript}\n</script>\n</body>`);
 await write("preview.html", preview);

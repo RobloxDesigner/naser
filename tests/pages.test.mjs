@@ -55,6 +55,7 @@ const safetyLinks = new Set(["https://www.facebook.com/ReportingFraud","https://
 const socialFallbacks = [...(home + guide).matchAll(/href="(https:\/\/(?:discord\.gg|t\.me|x\.com|www\.(?:tiktok|instagram|facebook|youtube)\.com|fomo\.family)[^"\s]*)"/g)].map((m) => m[1]);
 const youtubeOfficial = 'https://www.youtube.com/@DevNaser';
 ok(socialFallbacks.every((url) => officialFallbacks.has(url) || safetyLinks.has(url)) && [...officialFallbacks].filter((url) => url !== youtubeOfficial).every((url) => home.includes('href="'+url+'"')), 'home social links point directly to the approved accounts');
+ok(/discord\.gg\/6q2w4ks72c/.test(guide) && /App Store week/.test(guide), 'guide keeps the official Discord invite and App Store week note');
 ok(!/verified-account/.test(home), 'no Verified account badge is shown until each channel is confirmed');
 ok(!home.includes('Owner, NASER HQ'), 'the bio card no longer calls Meelad the owner');
 
@@ -69,7 +70,7 @@ const q = queries; const second = await call('/u/naser'); await second.text();
 ok(cachePuts === 1 && queries === q, 'a repeat visit to /u/<name> is served from the edge copy (no D1 reads)');
 ok(second.headers.get('Cache-Control') === 'no-cache', 'browsers still revalidate pages');
 
-// The LLC switch: with formed=true the same templates name the company.
+// The LLC switch: with formed=true the same templates name the company from legal.config.json.
 const { footer, renderLegalPage } = await import(new URL('../legal-content.mjs', import.meta.url).href);
 const formed = { ...config, formed: true };
 ok(renderLegalPage('/terms', formed).includes(`${config.entityName}, a Virginia limited liability company`), 'formed=true names the LLC in the terms');
