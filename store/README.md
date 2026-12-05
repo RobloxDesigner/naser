@@ -9,4 +9,4 @@ Key corrections locked in this pack:
 - Curator / manager spelling is **Meelad Naser Fazlee** (not “Milad Fazli”).
 - Owner is **Gulwais Fazlee**. Entity is **Naser LLC**.
 - Sign-in is Apple, Google, Facebook/Meta, or Discord OAuth over HTTPS with HMAC sessions — not a local password or NASER SMS code system. Free pages work with any provider; paid membership roles still use Discord.
-- Next audience goal is **100,000** total followers (baseline ~16,879 dated Dec 3, 2026).
+- Next audience goal is **100,000** total followers (baseline ~12,213 dated Dec 5, 2026).
