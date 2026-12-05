@@ -78,7 +78,8 @@ const versioned = (page) => withAppHead(page)
 
 await mkdir(new URL("dist/server/", root), { recursive: true });
 // A short id of this build, so a page cached at the edge by an older deploy is never served after a new one.
-const buildId = stamp(html + guideHtml + profileHtml + supportHtml + script + worker + JSON.stringify(legal));
+const adPlannerHtml = await readFile(new URL("ad-planner.html", root), "utf8");
+const buildId = stamp(adPlannerHtml + html + guideHtml + profileHtml + supportHtml + script + worker + JSON.stringify(legal));
 const legalEntries = LEGAL_PATHS.map((p) => `  "${p}": { type: "text/html; charset=utf-8", body: ${JSON.stringify(withAppHead(renderLegalPage(p, legal)))} },`).join("\n");
 // RFC 9116 contact file (Cloudflare's security scan asks for one). The Expires date must be refreshed once a year.
 const securityTxt = `Contact: mailto:${legal.supportEmail}\nContact: https://www.naser.trade/u/naser\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: en\nCanonical: https://www.naser.trade/.well-known/security.txt\n`;
@@ -104,6 +105,7 @@ ${legalEntries}
   "/profile.html": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(profileHtml))} },
   "/profits": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(profitsHtml))} },
   "/dashboard": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(dashboardHtml))} },
+  "/ads": { type: "text/html; charset=utf-8", body: ${JSON.stringify(adPlannerHtml)} },
   "/guide": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(guideHtml))} },
   "/verify": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(verifyHtml))} },
   "/staff": { type: "text/html; charset=utf-8", body: ${JSON.stringify(withAppHead(staffHtml))} },
@@ -121,7 +123,7 @@ await mkdir(new URL("dist/public/", root), { recursive: true });
 const asset = (name, contents) => writeFile(new URL(`dist/public/${name}`, root), contents);
 await Promise.all([
   asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript), asset("calculators.js", calculatorsScript), asset("globe.js", globeScript),
-  asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image), asset("staff.js", staffScript), asset("dashboard.js", dashboardScript), asset("profits.js", profitsScript),
+  asset("ad-planner.js", await readFile(new URL("ad-planner.js", root))), asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image), asset("staff.js", staffScript), asset("dashboard.js", dashboardScript), asset("profits.js", profitsScript),
   asset("report.js", reportScript), asset("delete-account.js", deleteScript), asset("manifest.webmanifest", manifest), asset("sw.js", swScript), asset("favicon.svg", faviconSvg),
   ...ICONS.map((name, i) => asset(name, iconFiles[i])),
   // CSS and JS are linked with a content hash (?v=…), so a long immutable cache is safe; images get a day.
