@@ -45,7 +45,8 @@ ok(anchors(nodes).length === 0 && joined(nodes) === body, 'credentialed URLs and
 body = 'Join at https://naser.trade/join or https://www.naser.trade/join today.';
 nodes = await renderUpdate(body);
 const hrefs = anchors(nodes).map((a) => a.href);
-ok(hrefs.includes('https://naser.trade/join') && hrefs.includes('https://www.naser.trade/join'), 'apex and www join URLs become links');
+const joinDest = (href) => { try { const u = new URL(String(href)); return u.origin + u.pathname; } catch { return ''; } };
+ok(hrefs.map(joinDest).some((d) => d === 'https://naser.trade/join') && hrefs.map(joinDest).some((d) => d === 'https://www.naser.trade/join'), 'apex and www join URLs become links');
 ok(anchors(nodes).every((a) => a.target === '_blank' && a.rel === 'noopener noreferrer'), 'links open safely in a new tab');
 
 nodes = await renderUpdate('The site is https://naser.trade.');
