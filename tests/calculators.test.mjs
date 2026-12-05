@@ -30,8 +30,8 @@ ok(api && typeof api.projectTrend === "function" && typeof api.planBudget === "f
 const hit = api.projectTrend({ current: 20000, dailyNet: 10, target: 20000 });
 ok(hit.reached === true && hit.days === 0, "trend: already at target is reached");
 
-const grow = api.projectTrend({ current: 16879, dailyNet: 40, target: 20000 });
-ok(!grow.reached && grow.days === Math.ceil((20000 - 16879) / 40) && grow.remaining === 20000 - 16879, "trend: projects days from Dec snapshot to 20K");
+const grow = api.projectTrend({ current: 12213, dailyNet: 40, target: 20000 });
+ok(!grow.reached && grow.days === Math.ceil((20000 - 12213) / 40) && grow.remaining === 20000 - 12213, "trend: projects days from Dec snapshot to 20K");
 
 const stalled = api.projectTrend({ current: 100, dailyNet: 0, target: 200 });
 ok(!stalled.reached && !Number.isFinite(stalled.days) && stalled.paceNeeded === 100 / 30, "trend: zero growth asks for a 30-day pace");

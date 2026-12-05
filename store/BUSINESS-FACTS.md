@@ -65,7 +65,8 @@ Owner and manager have reviewed legal pages (`reviewed: true`). An independent p
 
 ## Audience snapshot (dated, not live)
 
-- Combined approx. followers: **16,879** (Dec 3, 2026 snapshot; Facebook ~10,000 · Instagram 4,759 · TikTok 2,120; X excluded pending reconciliation; not unique people)
+- Combined approx. followers: **12,213** (Dec 5, 2026 snapshot; Facebook ~10,000 · Instagram 93 · TikTok 2,120; X excluded pending reconciliation; not unique people)
+- Instagram @757MeeladFazlee: **93** followers; **406** views in the last 30 days (Dec 5, 2026 profile / dashboard screenshot)
 - Next public goal: **100,000** total followers across official channels
 - Do not present dated snapshots as live counts
 

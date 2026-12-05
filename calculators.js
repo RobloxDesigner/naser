@@ -122,7 +122,7 @@
       const current = document.getElementById("trend-current");
       const daily = document.getElementById("trend-daily");
       const target = document.getElementById("trend-target");
-      if (current) current.value = "16879";
+      if (current) current.value = "12213";
       if (daily) daily.value = "40";
       if (target) target.value = "20000";
       paintTrend();
