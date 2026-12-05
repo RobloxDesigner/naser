@@ -2,7 +2,7 @@
   "_help": "Edit this file, then run node build.mjs (or deploy-live.ps1). Set formed to true on the day the Virginia SCC issues the certificate of organization. reviewed true removes the 'under review' notice and shows who reviewed (reviewedBy). attorneyReviewed true states that an attorney has reviewed the pages. Use the exact registered legal name on entityName for every business application.",
   "formed": true,
   "reviewed": true,
-  "attorneyReviewed": true,
+  "attorneyReviewed": false,
   "entityName": "Naser LLC",
   "publicBrand": "Naser Services (NASER HQ)",
   "formationDate": "December 2, 2026",
@@ -14,11 +14,12 @@
   "partnerUrl": "https://powercabtaxi.com",
   "supportEmail": "rosexdev1@gmail.com",
   "legalEmail": "devnaser61@gmail.com",
-  "updated": "December 4, 2026",
+  "updated": "December 5, 2026",
   "responseDays": 45,
   "refundOption": "A",
   "reviewedBy": "Gulwais Fazlee (owner) and Meelad Naser Fazlee (manager)",
   "managerName": "Meelad Naser Fazlee",
+  "_attorneyNote": "Owner and manager have reviewed and signed off. Flip attorneyReviewed to true only after an independent public attorney reviews the legal pages.",
   "industry": {
     "_help": "Primary codes for bank, tax, Apple/Google org, and insurance forms. Naser sells its own membership software and app (Software Publishers). Use the secondary pair only when a form asks for custom client development work.",
     "primary": {

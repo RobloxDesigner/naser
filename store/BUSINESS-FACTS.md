@@ -1,6 +1,6 @@
 # NASER business facts registry
 
-Verified against `legal.config.json`, site copy, store listing, and repository LICENSE as of December 4, 2026 (America/New_York). Live translation may mis-hear names; use only the spellings below.
+Verified against `legal.config.json`, site copy, store listing, and repository LICENSE as of December 5, 2026 (America/New_York). Live translation may mis-hear names; use only the spellings below.
 
 ## Legal identity (use these exact spellings)
 
@@ -10,6 +10,7 @@ Verified against `legal.config.json`, site copy, store listing, and repository L
 | Brand | NASER™ / NASER HQ / Naser Services |
 | Owner / CEO | Gulwais Fazlee |
 | Manager / website curator | Meelad Naser Fazlee |
+| Short curator name (OK) | Meelad Fazlee |
 | Public handle name | Meelad Naser |
 | Partner | Powercab (`https://powercabtaxi.com`) |
 | Location | Newport News, VA |
@@ -20,7 +21,15 @@ Verified against `legal.config.json`, site copy, store listing, and repository L
 | Official Discord invite | https://discord.gg/6q2w4ks72c |
 
 ### Name correction note
-"Milad Fazli" (and similar live-translation variants) is **not** the registered name. The manager/curator name is **Meelad Naser Fazlee**. The owner is **Gulwais Fazlee**.
+Use only **Gulwais Fazlee**, **Meelad Naser Fazlee**, and **Meelad Fazlee** (short form). Reject live-translation or misheard variants such as Milad, Fazli, Osley, Gowais, Nazir LLC, or Nazir. The registered entity is **Naser LLC**.
+
+### Founding story (public, verified spellings)
+- Meelad Naser Fazlee began building NASER as a kid in a Newport News apartment bedroom with a computer and the internet.
+- The product is published under **Naser LLC**, owned by his father **Gulwais Fazlee**, with Meelad as manager and curator.
+- Family plan (not yet attorney-finalized on public legal pages): ownership of Naser LLC is intended to transfer to Meelad Naser Fazlee when he turns 18. Until then, Gulwais Fazlee remains the legal owner and store-account adult.
+
+### Attorney status
+Owner and manager have reviewed legal pages (`reviewed: true`). An independent public attorney has **not** yet signed off (`attorneyReviewed: false`). Flip that flag only after attorney review.
 
 ## Industry codes (store / bank / tax / org accounts)
 

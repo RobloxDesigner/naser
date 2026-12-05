@@ -24,12 +24,15 @@ Use the exact registered name **Naser LLC** on every business application. Do no
 ## Next business milestones
 
 - [x] Confirm active registration with Virginia SCC (CIS Entity ID 12112724, verified 2026-12-05).
+- [x] Align website legal policies with Naser LLC (`legal.config.json`, `/privacy`, `/terms`, `/refunds`, `/disclosures`, footer brand line).
+- [x] Owner + manager review of legal pages (`reviewed: true`). Names locked: Gulwais Fazlee · Meelad Naser Fazlee.
+- [ ] Independent public attorney review of legal pages + planned succession (flip `attorneyReviewed` only after sign-off).
 - [ ] Complete IRS EIN registration.
 - [ ] Complete Stripe business verification (live account `acct_1Uh5V0Pb0aU1E1Ee` is submitted but restricted: `disabled_reason=rejected.fraud`; charges and payouts disabled until appeal / identity verification succeed).
 - [ ] Obtain a D-U-N-S number.
-- [ ] Complete Apple Developer organization enrollment.
+- [ ] Complete Apple Developer organization enrollment (adult account holder: Gulwais Fazlee).
 - [ ] Complete Google Play organization verification.
-- [x] Align website legal policies with Naser LLC (`legal.config.json`, `/privacy`, `/terms`, `/refunds`, `/disclosures`, footer brand line).
+- [ ] Follow `store/OWNER-NEXT-STEPS.md` for store upload.
 
 ### Stripe appeal checklist (Dashboard)
 
