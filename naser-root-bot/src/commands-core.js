@@ -25,7 +25,7 @@ const BOT_PROJECT_START = "2026-11-28"; // the project started 3 days before 1 D
 function botProjectNote(site, now = Date.now()) {
   const days = Math.max(0, Math.floor((now - Date.parse(`${BOT_PROJECT_START}T12:00:00Z`)) / 86400000));
   const ago = days === 0 ? "today" : days === 1 ? "1 day ago" : `${days} days ago`;
-  return `Soon you will be able to use the Root and Discord bot from your browser at ${site}\nPublic info about this project: ${site}\nProject started ${ago}.`;
+  return [`Soon you will be able to use the Root and Discord bot from your browser at`, site, `Public info about this project:`, site, `Project started ${ago}.`].join("\n");
 }
 
 // "/help", "!help", "/help@NaserBot", "help" (only where bare words are allowed), "@devnaserhim /profile naser" (X).
@@ -74,7 +74,7 @@ async function runBotCommand(raw, ctx = {}) {
       return reply(`naser.trade\nSite: ${site}\nGuide: ${site}/guide\nUpdates: ${site}/#updates\nOwner page: ${site}/u/naser\nClaim your own page: ${site}/#claim\n\n${botProjectNote(site, ctx.now)}`);
     case "links":
       return reply(["Official channels (only these are us):", `Site: ${site}`, `Profile: ${site}/u/naser`, `Discord: ${discord}`, root ? `Root: ${root}` : "Root: Naser Services (invite-only, ask in the Discord)",
-        "X: https://x.com/devnaserhim", "Instagram: https://www.instagram.com/dev.naser", "TikTok: https://www.tiktok.com/@naser.him",
+        "X: https://x.com/devnaserhim", "Instagram: https://www.instagram.com/757meeladfazlee", "TikTok: https://www.tiktok.com/@naser.him",
         "Telegram: https://t.me/naserhim", "Twitch: https://www.twitch.tv/naserhim", "Facebook: https://www.facebook.com/profile.php?id=61584451554254",
         "If someone else claims to be staff, it is not us."].join("\n"));
     case "plans":

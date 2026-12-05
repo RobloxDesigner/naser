@@ -25,7 +25,7 @@ LINKS = (
     f"Discord: {DISCORD_INVITE}\n"
     "X: https://x.com/devnaserhim\n"
     "TikTok: https://www.tiktok.com/@naser.him\n"
-    "Instagram: https://www.instagram.com/dev.naser/\n"
+    "Instagram: https://www.instagram.com/757meeladfazlee/\n"
     "Telegram: https://t.me/naserhim\n"
     "Root: https://rootapp.gg/drifthub"
 )

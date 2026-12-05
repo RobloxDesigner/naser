@@ -19,7 +19,8 @@ const env = { ASSETS: { fetch: async (req) => { const n = new URL(req.url).pathn
   DISCORD_CLIENT_ID: '1', DISCORD_CLIENT_SECRET: 's', DISCORD_BOT_TOKEN: 'bot', DISCORD_GUILD_ID: '999999999999999999',
   SESSION_SECRET: 'sess', STRIPE_SECRET_KEY: 'sk', STRIPE_WEBHOOK_SECRET: 'whsec',
   STRIPE_PRICE_MEMBERSHIP: 'price_m', STRIPE_PROMO_FIRST_MONTH: 'promo_test',
-  DISCORD_ROLE_MEMBERSHIP: '222222222222222222'
+  DISCORD_ROLE_MEMBERSHIP: '222222222222222222',
+  DISCORD_ROLE_SILVER: '333333333333333333', DISCORD_ROLE_GOLD: '444444444444444444', DISCORD_ROLE_CHAMPION: '555555555555555555'
 };
 const calls = []; let notInServer = false;
 globalThis.fetch = async (url, init = {}) => {
@@ -50,13 +51,15 @@ ok((await hook(b)).status === 200, 'accepts signed subscription event');
 const row = sqlite.prepare('SELECT * FROM memberships').get();
 ok(row.tier === 'membership' && row.status === 'active' && row.trial_used === 0, 'stores the membership with no trial');
 const role = calls.filter((c) => c.url.includes('/roles/'));
-ok(role.some((c) => c.method === 'PUT' && c.url.endsWith('/222222222222222222')) && role.filter((c) => c.method === 'DELETE').length === 0, 'adds the membership role');
+ok(role.some((c) => c.method === 'PUT' && c.url.endsWith('/222222222222222222')), 'adds the membership role');
+ok(['333333333333333333', '444444444444444444', '555555555555555555'].every((id) => role.some((c) => c.method === 'DELETE' && c.url.endsWith('/' + id))), 'granting membership removes Silver, Gold and Champion roles');
 
 await hook(evt('customer.subscription.updated', 'price_m', 'active', 500));
 ok(sqlite.prepare('SELECT tier FROM memberships').get().tier === 'membership', 'ignores older out-of-order event');
 calls.length = 0;
 await hook(evt('customer.subscription.deleted', 'price_m', 'canceled', 3000));
-ok(calls.filter((c) => c.method === 'PUT' && c.url.includes('/roles/')).length === 0 && calls.filter((c) => c.method === 'DELETE').length === 1, 'cancel removes the membership role');
+ok(calls.filter((c) => c.method === 'PUT' && c.url.includes('/roles/')).length === 0 && calls.filter((c) => c.method === 'DELETE' && c.url.endsWith('/222222222222222222')).length === 1, 'cancel removes the membership role');
+ok(['333333333333333333', '444444444444444444', '555555555555555555'].every((id) => calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/' + id))), 'cancel also clears leftover Silver, Gold and Champion roles');
 await hook(evt('customer.subscription.created', 'price_other', 'active', 4000));
 ok(sqlite.prepare('SELECT status FROM memberships').get().status === 'canceled', 'ignores subscriptions for other prices');
 notInServer = true;

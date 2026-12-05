@@ -89,3 +89,6 @@ const samPage = await (await call('/api/profiles/sam')).json();
 ok(samPage.plan === 'champion' && samPage.banner === 'aurora', '@Staff page gets Champion perks');
 const bobPage = await (await call('/api/profiles/bobby')).json();
 ok(bobPage.plan === 'free', 'regular member page stays free');
+const naserMe = await (await call('/api/me', { headers: { Cookie: naser } })).json();
+const naserPr = await (await call('/api/profile', { headers: { Cookie: naser } })).json();
+ok(naserMe.plan === 'champion' && naserPr.plan === 'champion' && naserMe.plan === naserPr.plan, '/api/me and /api/profile agree that the owner plan is Champion');

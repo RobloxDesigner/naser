@@ -314,8 +314,10 @@ const discordApi = (env, path, init = {}) => fetch(`https://discord.com/api/v10$
 });
 
 // Gives the member exactly one tier role (or none when tier is null).
+// Includes retired Silver/Gold/Champion role env vars so an upgrade never leaves two plan roles on the member.
+const TIER_ROLE_NAMES = () => [...new Set([...Object.keys(TIERS), "silver", "gold", "champion"])];
 async function syncRoles(env, userId, tier) {
-  for (const name of Object.keys(TIERS)) {
+  for (const name of TIER_ROLE_NAMES()) {
     const roleId = env[tierEnv(name, "DISCORD_ROLE")];
     if (!roleId) continue;
     const response = await discordApi(env, `/guilds/${env.DISCORD_GUILD_ID}/members/${userId}/roles/${roleId}`,
@@ -387,16 +389,21 @@ async function membershipRoute(request, env, path) {
     const tiers = Object.fromEntries(Object.keys(TIERS).map((name) => [name, enabled && tierAvailable(env, name)]));
     const session = (enabled || anyAuthReady(env)) ? await sessionOf(request, env) : null;
     let membership = null;
-    if (session && isDiscordUid(session.uid)) {
-      const row = await env.DB.prepare("SELECT tier, status, current_period_end AS periodEnd FROM memberships WHERE discord_id = ?").bind(session.uid).first();
-      if (row && GRANTING.has(row.status)) membership = row;
+    let plan = "free";
+    if (session) {
+      // planOf is the same source the Dashboard, public page and /api/profile use (owner/staff → Champion).
+      try { plan = await planOf(env, session.uid); } catch { /* stay free if the lookup fails */ }
+      if (isDiscordUid(session.uid)) {
+        const row = await env.DB.prepare("SELECT tier, status, current_period_end AS periodEnd FROM memberships WHERE discord_id = ?").bind(session.uid).first();
+        if (row && GRANTING.has(row.status)) membership = row;
+      }
     }
     const access = session && isDiscordUid(session.uid)
       ? (isOwner(env, session.uid) ? "owner" : session.staff ? "staff" : null) : null;
     return json({
       enabled, providers, tiers,
       user: session ? { id: session.uid, name: session.name, provider: session.provider || "discord" } : null,
-      membership, access
+      membership, access, plan
     });
   }
 
@@ -1333,7 +1340,7 @@ async function fetchDiscordMember(env, discordId) {
   });
   const shown = roleIds(env.PROFILE_BADGE_ROLES);
   const staffIds = roleIds(env.PROFILE_STAFF_ROLES);
-  const tierRoles = new Set(Object.keys(TIERS).map((name) => env[tierEnv(name, "DISCORD_ROLE")]).filter(Boolean));
+  const tierRoles = new Set(TIER_ROLE_NAMES().map((name) => env[tierEnv(name, "DISCORD_ROLE")]).filter(Boolean));
   // Every real role the person holds becomes a badge (highest first), so the page always matches Discord.
   // Skipped: @everyone, roles managed by integrations (bot roles, Discord's own Nitro role), spacer roles
   // like "." with no letters or digits, and the Silver/Gold/Champion roles (the page has its own plan badge).

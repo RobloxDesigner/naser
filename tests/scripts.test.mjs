@@ -14,7 +14,7 @@ for (const name of ['site.js', 'profile.js', 'staff.js', 'updates.js', 'calculat
   ok(parsed, `${name} parses`);
 }
 
-// 2) Updates hub: only real https://naser.trade links become clickable.
+// 2) Updates hub: http(s) URLs become safe clickable links (no HTML, no javascript:, no userinfo).
 const updatesSource = read('updates.js');
 const node = (tag) => ({ tag, className: '', children: [], hidden: false,
   append(...items) { this.children.push(...items); }, replaceChildren(...items) { this.children = items; } });
@@ -38,9 +38,15 @@ let nodes = await renderUpdate(body);
 ok(anchors(nodes).length === 1 && anchors(nodes)[0].href === 'https://naser.trade/guide', 'announcement links a real naser.trade page');
 ok(joined(nodes) === body, 'link text and the text around it are unchanged (comma stays outside the link)');
 
-body = 'Trap https://naser.trade.example.com/login and https://naser.trade@example.com/x and https://naser.trade-example.com';
+body = 'Trap https://naser.trade@example.com/x and javascript:alert(1)';
 nodes = await renderUpdate(body);
-ok(anchors(nodes).length === 0 && joined(nodes) === body, 'look-alike hosts stay plain text');
+ok(anchors(nodes).length === 0 && joined(nodes) === body, 'credentialed URLs and javascript: stay plain text');
+
+body = 'Join at https://naser.trade/join or https://www.naser.trade/join today.';
+nodes = await renderUpdate(body);
+const hrefs = anchors(nodes).map((a) => a.href);
+ok(hrefs.includes('https://naser.trade/join') && hrefs.includes('https://www.naser.trade/join'), 'apex and www join URLs become links');
+ok(anchors(nodes).every((a) => a.target === '_blank' && a.rel === 'noopener noreferrer'), 'links open safely in a new tab');
 
 nodes = await renderUpdate('The site is https://naser.trade.');
 ok(anchors(nodes).length === 1 && anchors(nodes)[0].href === 'https://naser.trade/' && textOf(nodes.at(-1)) === '.', 'a full stop after a link is not part of the link');

@@ -5,7 +5,7 @@
 | Source | Count | As-of |
 | --- | --- | --- |
 | Facebook (Fazlee Gulwais) | ~10,000 | Dec 3, 2026 screenshot |
-| Instagram @dev.naser | 4,759 | Dec 3, 2026 screenshot |
+| Instagram @757MeeladFazlee | 4,759 | Dec 3, 2026 screenshot |
 | TikTok @naser.him | 2,120 | Metricool Dec 2, 2026 |
 | X @devnaserhim | pending reconciliation | — |
 | **Combined (listed)** | **~16,879** | Dec 3, 2026 |

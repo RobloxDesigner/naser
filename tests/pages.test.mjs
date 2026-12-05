@@ -20,9 +20,13 @@ const mk = (sql, args = []) => ({
   all: async () => ({ results: sqlite.prepare(sql).all(...args) })
 });
 const env = { ASSETS: { fetch: async () => new Response('Not found', { status: 404 }) }, DB: { prepare: (s) => mk(s) }, SITE_ORIGIN: 'https://www.naser.trade', SESSION_SECRET: 's' };
+
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
 const call = (path, host = 'www.naser.trade') => worker.fetch(new Request(`https://${host}${path}`), env, { waitUntil: () => {} });
 const config = JSON.parse(readFileSync(root + '/legal.config.json', 'utf8'));
+
+const homeSrc = readFileSync(root + '/index.html', 'utf8') + readFileSync(root + '/site.js', 'utf8');
+ok(homeSrc.includes('No theses have been published here yet.') && !homeSrc.includes('No these have been published'), 'coin theses empty state spelling is "theses"');
 
 // Legal pages exist, carry the footer, and name the owner until the LLC is formed.
 for (const [path, word] of [['/privacy', 'What we collect'], ['/terms', 'Memberships'], ['/refunds', 'Cancel any time'], ['/disclosures', 'Who owns and runs']]) {
@@ -58,7 +62,7 @@ for (const path of ['/', '/guide', '/u/naser']) {
 // Links on the main pages go through the profile page.
 const home = await (await call('/home')).text();
 const guide = await (await call('/guide')).text();
-const officialFallbacks = new Set(["https://discord.gg/6q2w4ks72c","https://t.me/naserhim","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://www.instagram.com/dev.naser","https://www.facebook.com/profile.php?id=61584451554254","https://fomo.family/profile/devnaserhim","https://www.twitch.tv/naserhim","https://www.youtube.com/@DevNaser"]);
+const officialFallbacks = new Set(["https://discord.gg/6q2w4ks72c","https://t.me/naserhim","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://www.instagram.com/757meeladfazlee","https://www.facebook.com/profile.php?id=61584451554254","https://fomo.family/profile/devnaserhim","https://www.twitch.tv/naserhim","https://www.youtube.com/@DevNaser"]);
 const safetyLinks = new Set(["https://www.facebook.com/ReportingFraud","https://safety.google/safety/"]);
 const socialFallbacks = [...(home + guide).matchAll(/href="(https:\/\/(?:discord\.gg|t\.me|x\.com|www\.(?:tiktok|instagram|facebook|youtube|twitch)\.(?:com|tv)|fomo\.family)[^"\s]*)"/g)].map((m) => m[1]);
 const youtubeOfficial = 'https://www.youtube.com/@DevNaser';

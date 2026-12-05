@@ -41,7 +41,7 @@ Verified against `legal.config.json`, site copy, store listing, and repository L
 | Profile / Hub | https://naser.trade/u/naser |
 | Discord | discord.gg/6q2w4ks72c |
 | TikTok | @naser.him |
-| Instagram | @dev.naser |
+| Instagram | @757MeeladFazlee |
 | X | @devnaserhim |
 | Telegram | t.me/naserhim |
 | Support | https://naser.trade/support |

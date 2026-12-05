@@ -67,7 +67,7 @@ for b, t in [("Premium Ad placement on naser.trade.", " $8.99 per month. Paid ch
 yy -= 12; heading(yy, "OFFICIAL CHANNELS (ONLY THESE ARE US)"); yy -= 17
 left = [("Website", "www.naser.trade"), ("Discord", "discord.gg/6q2w4ks72c"), ("TikTok", "@naser.him"), ("X", "@devnaserhim"),
         ("Facebook", "Naser Fa"), ("Telegram channel", "t.me/memecoingc")]
-right = [("Profile", "www.naser.trade/u/naser"), ("Root", "Naser Services (ask on Discord)"), ("Instagram", "@dev.naser"),
+right = [("Profile", "www.naser.trade/u/naser"), ("Root", "Naser Services (ask on Discord)"), ("Instagram", "@757MeeladFazlee"),
          ("Telegram", "t.me/naserhim"), ("Twitch", "twitch.tv/naserhim"), ("Verify", "www.naser.trade/verify")]
 for i, ((a, b), (a2, b2)) in enumerate(zip(left, right)):
     ry = yy - i * 16
