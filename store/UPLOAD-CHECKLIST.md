@@ -23,14 +23,17 @@ Use this folder (`store/`) plus `icons/` when filing Apple, Google Play, Meta an
 
 ## Still required offline (cannot be completed from this agent alone)
 
-- [ ] Apple Developer Program enrollment as Naser LLC (D-U-N-S)
+- [ ] Independent public attorney review → then set `attorneyReviewed: true`
+- [ ] Apple Developer Program enrollment as Naser LLC (D-U-N-S; adult: Gulwais Fazlee)
 - [ ] Google Play Console organization account
 - [ ] Meta Business verification
 - [ ] Enable Sign in with Apple / Google / Facebook Worker secrets and console redirect URIs before iOS submit
 - [ ] Demo Apple or Google (and optional Discord) reviewer account
-- [ ] Phone screenshots / feature graphic
+- [ ] Extra phone screenshots (dashboard / profile / plans); feature graphic already in `store/assets/`
 - [ ] US Copyright Office deposit (optional but recommended)
 - [ ] Confirm Virginia SCC certificate details match `legal.config.json`
+
+See **`OWNER-NEXT-STEPS.md`** for the ordered path.
 
 ## Safe public claims
 

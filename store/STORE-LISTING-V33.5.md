@@ -12,7 +12,7 @@ Entity: Naser LLC. See also `BUSINESS-FACTS.md`, `SECURITY-AUDIT.md`, `APPLE-APP
 - Marketing URL: https://www.naser.trade
 - Support email: rosexdev1@gmail.com
 - Category: Social Networking (Apple) / Social (Google Play) / Social (Meta)
-- Copyright line: © 2026 Naser LLC. Curated by Meelad Naser Fazlee.
+- Copyright line: © 2026 Naser LLC. Owned by Gulwais Fazlee. Curated by Meelad Naser Fazlee.
 
 ## Industry codes (bank, tax, D-U-N-S, org accounts)
 - **SIC:** `7372` — Prepackaged Software
@@ -23,15 +23,16 @@ Entity: Naser LLC. See also `BUSINESS-FACTS.md`, `SECURITY-AUDIT.md`, `APPLE-APP
 
 ## Listing text
 - Name: NASER HQ
-- Subtitle (Apple, 30 chars): Hustle kit. Get famous.
-- Short description (Google, 80 chars): Phone, fifty bucks, a laptop. Claim your page and get famous with NASER HQ.
-- Promo text (Apple, 170 chars): The must-have hustle kit: claim naser.trade/u/you, link every social, and run your creator grind from one page. Sign in with Apple, Google, Facebook, or Discord.
+- Subtitle (Apple, 30 chars): Grow creators. Be kind.
+- Short description (Google, 80 chars): Claim your page. Grow audience, ads & revenue with kindness.
+- Promo text (Apple, 170 chars): Built to help small creators and businesses grow audience, ads, and revenue with kindness. Claim naser.trade/u/you. Sign in with Apple, Google, Facebook, or Discord.
 - Full description:
-  NASER HQ is the hustle tool you open when you have a phone, fifty dollars, and a laptop — and you want to get famous.
+  NASER HQ helps small creators and companies grow their audience, ads, and revenue — with kindness.
   Claim your page at naser.trade/u/yourname, put every social and game ID in one link, share it in your bio, and build in public with the NASER community.
+  Started by Meelad Naser Fazlee in a Newport News apartment bedroom; published under Naser LLC, owned by Gulwais Fazlee.
   Sign in with Apple, Google, Facebook, or Discord. Free pages are included. Optional NASER Membership is $10 your first month, then $100/month (managed on the web).
   Not financial advice. Markets and paid plans are 18+.
-- Keywords (Apple, 100 chars): link in bio,profile,creator,hustle,socials,game id,membership,naser
+- Keywords (Apple, 100 chars): link in bio,creator,business,audience,ads,revenue,profile,naser
 - Age rating: 17+ is the safe answer (user-generated pages, market and crypto content). Answer the questionnaires honestly.
 
 ## Google Play - Data safety form

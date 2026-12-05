@@ -1,8 +1,10 @@
 # Store publish blockers — resolution status
 
-Date: December 4, 2026 (America/New_York)  
+Date: December 5, 2026 (America/New_York)  
 App: **NASER HQ** · ID **`trade.naser.hq`**  
+Owner path: **`OWNER-NEXT-STEPS.md`** (attorney → Play → Apple).  
 Rule: **Do not upload** to App Store Connect or Play Console until the owner confirms credentials exist.
+Names: **Gulwais Fazlee** · **Meelad Naser Fazlee** · **Naser LLC** only.
 
 ---
 
