@@ -29,7 +29,7 @@ Entity: Naser LLC. See also `BUSINESS-FACTS.md`, `SECURITY-AUDIT.md`, `APPLE-APP
 - Full description:
   NASER HQ helps small creators and companies grow their audience, ads, and revenue — with kindness.
   Claim your page at naser.trade/u/yourname, put every social and game ID in one link, share it in your bio, and build in public with the NASER community.
-  Started by Meelad Naser Fazlee in a Newport News apartment bedroom; published under Naser LLC, owned by Gulwais Fazlee.
+  Built privately by Meelad Naser Fazlee from 2020–2026; public since Nov 29, 2026. Published under Naser LLC, owned by Gulwais Fazlee.
   Sign in with Apple, Google, Facebook, or Discord. Free pages are included. Optional NASER Membership is $10 your first month, then $100/month (managed on the web).
   Not financial advice. Markets and paid plans are 18+.
 - Keywords (Apple, 100 chars): link in bio,creator,business,audience,ads,revenue,profile,naser

@@ -2362,8 +2362,8 @@ const app = {
       "X-Frame-Options": "DENY",
       // Only this site's scripts (plus the Metricool tracker) run; no inline script, plugins or framing.
       // Inline styles are allowed because the page builder uses style attributes for its color swatches.
-      "Content-Security-Policy": "default-src 'self'; script-src 'self' https://tracker.metricool.com; style-src 'self' 'unsafe-inline'; " +
-        "img-src 'self' data: https:; media-src 'self' https:; frame-src https://open.spotify.com https://w.soundcloud.com https://www.youtube-nocookie.com; connect-src 'self' https://tracker.metricool.com https://api.geckoterminal.com https://api.dexscreener.com; font-src 'self'; " +
+      "Content-Security-Policy": "default-src 'self'; script-src 'self' https://tracker.metricool.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+        "img-src 'self' data: https:; media-src 'self' https:; frame-src https://open.spotify.com https://w.soundcloud.com https://www.youtube-nocookie.com; connect-src 'self' https://tracker.metricool.com https://api.geckoterminal.com https://api.dexscreener.com; font-src 'self' https://fonts.gstatic.com; " +
         "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
       "Cross-Origin-Opener-Policy": "same-origin",
       "X-Permitted-Cross-Domain-Policies": "none",

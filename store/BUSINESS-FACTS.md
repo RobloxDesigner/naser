@@ -24,8 +24,9 @@ Verified against `legal.config.json`, site copy, store listing, and repository L
 Use only **Gulwais Fazlee**, **Meelad Naser Fazlee**, and **Meelad Fazlee** (short form). Reject live-translation or misheard variants such as Milad, Fazli, Osley, Gowais, Nazir LLC, or Nazir. The registered entity is **Naser LLC**.
 
 ### Founding story (public, verified spellings)
-- Meelad Naser Fazlee began building NASER as a kid in a Newport News apartment bedroom with a computer and the internet.
-- The product is published under **Naser LLC**, owned by his father **Gulwais Fazlee**, with Meelad as manager and curator.
+- **Private development:** 2020 through Nov 28, 2026 — Meelad Naser Fazlee built NASER privately (Newport News apartment bedroom, computer + internet).
+- **Public release:** began **November 29, 2026** (America/New_York). Dated public milestones continue from that day through the current App Store week.
+- Published under **Naser LLC**, owned by his father **Gulwais Fazlee**, with Meelad as manager and curator.
 - Family plan (not yet attorney-finalized on public legal pages): ownership of Naser LLC is intended to transfer to Meelad Naser Fazlee when he turns 18. Until then, Gulwais Fazlee remains the legal owner and store-account adult.
 
 ### Attorney status
