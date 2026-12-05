@@ -8,7 +8,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
 
 const toml = readFileSync(root + '/wrangler.toml', 'utf8');
 const ignore = readFileSync(root + '/.gitignore', 'utf8');
-const lines = toml.split('\n');
+const lines = toml.split(/\r?\n/);
 const previewLine = lines.findIndex((line) => line === 'previews = {}');
 const varsHeader = lines.findIndex((line) => line === '[vars]');
 ok(previewLine > 0 && varsHeader > previewLine, 'previews is an empty top-level table, not nested under [vars]');
