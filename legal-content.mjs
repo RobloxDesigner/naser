@@ -5,7 +5,7 @@
 
 export const LEGAL_PATHS = ["/privacy", "/terms", "/refunds", "/disclosures"];
 const SITE = "https://www.naser.trade"; // the one canonical host (the Worker redirects naser.trade to it)
-const DISCORD = `${SITE}/u/naser`;
+const DISCORD = "https://discord.gg/M95UEUUpth";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // "we" in the policies: the company once it exists, otherwise the project and its owner.
@@ -16,8 +16,8 @@ const publicBrand = (c) => esc(c.publicBrand || "Naser Services (NASER HQ)");
 
 export function footer(c, { home = false } = {}) {
   const line = c.formed
-    ? `© 2026 ${esc(c.entityName)} · Owned by ${esc(c.legalOwner)} · Curated by ${esc(c.managerName || c.publicName)}`
-    : `© 2026 ${esc(c.brand)} · Owned by ${esc(c.legalOwner)} · Curated by ${esc(c.managerName || c.publicName)} · In partnership with <a href="${esc(c.partnerUrl)}" rel="noopener">${esc(c.partnerName)}</a>`;
+    ? `© 2026 ${esc(c.entityName)} · Owned by ${esc(c.legalOwner)} · Managed by ${esc(c.managerName || c.publicName)}`
+    : `© 2026 ${esc(c.brand)} · Owned by ${esc(c.legalOwner)} · Managed by ${esc(c.managerName || c.publicName)} · In partnership with <a href="${esc(c.partnerUrl)}" rel="noopener">${esc(c.partnerName)}</a>`;
   const brandLine = c.formed
     ? `<span>${esc(c.brand)} is a brand of ${esc(c.entityName)}</span><span>${publicBrand(c)} is a brand of ${esc(c.entityName)}</span>`
     : "";
@@ -27,7 +27,7 @@ export function footer(c, { home = false } = {}) {
     <a href="https://www.instagram.com/757meeladfazlee">Instagram</a><a href="https://x.com/devnaserhim">X</a><a href="https://www.youtube.com/@DevNaser">YouTube</a>
     <a href="/support">Support</a>
     <a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="/refunds">Refunds</a><a href="/disclosures">Disclosures</a><a href="/delete-account">Delete account</a>
-    <a href="${DISCORD}">NASER HQ on Discord ↗</a>
+    <a href="${DISCORD}">Join the NASER HQ Discord</a>
     <a href="/guide">Guide</a>${home ? `
     <button type="button" class="link-button" id="welcome-open">What is this site?</button>` : ""}
     <span>Support: ${esc(c.supportEmail)} · Legal: ${esc(c.legalEmail)}</span>

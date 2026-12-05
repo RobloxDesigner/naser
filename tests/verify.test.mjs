@@ -16,7 +16,7 @@ ok(page.includes('id="official"') && page.includes('id="pnl"') && page.includes(
 ok(page.includes('/media-kit.pdf') && page.includes('/naser-x-proof.png'), '/verify links the media kit and the X proof');
 ok((page.match(/self-reported/gi) || []).length >= 2, 'self-reported figures stay labeled');
 ok(!/mailto:/.test(page), '/verify has no email link (contact is Discord only)');
-const officialFallbacks = new Set(["https://discord.gg/6q2w4ks72c","https://t.me/naserhim","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://www.instagram.com/757meeladfazlee","https://www.facebook.com/profile.php?id=61584451554254","https://fomo.family/profile/devnaserhim","https://www.youtube.com/@DevNaser"]);
+const officialFallbacks = new Set(["https://discord.gg/M95UEUUpth","https://t.me/naserhim","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://www.instagram.com/757meeladfazlee","https://www.facebook.com/profile.php?id=61584451554254","https://fomo.family/profile/devnaserhim","https://www.youtube.com/@DevNaser"]);
 const socialFallbacks = [...page.matchAll(/href="(https:\/\/(?:discord\.gg|t\.me|x\.com|www\.(?:tiktok|instagram|facebook)\.com|fomo\.family)[^"\s]*)"/g)].map((m) => m[1]);
 ok(socialFallbacks.every((url) => officialFallbacks.has(url)) && page.includes('href="https://fomo.family/profile/devnaserhim"'), '/verify only links to approved official social destinations');
 ok(/Content-Security-Policy/i.test([...r.headers.keys()].join(',')) && r.headers.get('Content-Security-Policy').includes("default-src 'self'"), '/verify keeps the security headers');

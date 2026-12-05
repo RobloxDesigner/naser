@@ -127,9 +127,9 @@ const cookieMap = (header) => Object.fromEntries((header || '').split(/,(?=[^;]+
 // 6) Official join route + copyright / curator facts stay correct on the homepage
 {
   const join = await call('/join');
-  ok(join.status === 302 && join.headers.get('location') === 'https://discord.gg/6q2w4ks72c', 'public join uses the one official Discord invite');
+  ok(join.status === 302 && join.headers.get('location') === 'https://discord.gg/M95UEUUpth', 'public join uses the one official Discord invite');
   const home = await (await call('/home')).text();
-  ok(/Meelad Naser Fazlee/.test(home) && /Gulwais Fazlee/.test(home) && /© 2026 Naser LLC/.test(home), 'homepage names Gulwais Fazlee, Meelad Naser Fazlee and copyright');
+  ok(home.includes('@757MeeladFazlee') && !/\bMeelad (?:Naser )?Fazlee\b/i.test(home) && /Gulwais Fazlee/.test(home) && /© 2026 Naser LLC/.test(home), 'homepage shows owner, manager handle and copyright');
   ok(/100,000/.test(home) && !/Milad Fazli/.test(home), '100k follower goal present; translation misspelling absent');
 }
 

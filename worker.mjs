@@ -2148,7 +2148,7 @@ const app = {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" } });
       }
-      return new Response(null, { status: 302, headers: { Location: "https://discord.gg/6q2w4ks72c", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+      return new Response(null, { status: 302, headers: { Location: "https://discord.gg/M95UEUUpth", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
     }
     if (path === "/api/markets") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);

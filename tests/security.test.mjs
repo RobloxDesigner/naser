@@ -160,7 +160,7 @@ ok(!/mailto:/i.test(html), 'no email links');
   const scripts = body.match(/<script\b[^>]*>/gi) || [];
   ok(scripts.length === 0 && !/<script[^>]*>[^<]/i.test(body) && !/\son[a-z]+="|mailto:/i.test(body), 'guide has no scripts, no inline handlers and no email links');
   const invites = body.match(/discord\.gg\/[A-Za-z0-9]+/g) || [];
-  ok(invites.every((i) => i === 'discord.gg/6q2w4ks72c') && !/KPvVC7GCtz|qdCMRwNpa8|55CTFUYt2|yNk6VtW9hC/.test(body), 'guide uses only the official Discord invite');
+  ok(invites.every((i) => i === 'discord.gg/M95UEUUpth') && !/KPvVC7GCtz|qdCMRwNpa8|55CTFUYt2|yNk6VtW9hC/.test(body), 'guide uses only the official Discord invite');
   ok((await (await call('/sitemap.xml')).text()).includes('https://www.naser.trade/guide'), 'guide is in the sitemap');
 }
 
@@ -186,7 +186,7 @@ ok(!/mailto:/i.test(html), 'no email links');
   ok(/id="welcome-open"/.test(home), 'footer can reopen the welcome popup');
   ok(!/<script>|\son[a-z]+="/i.test(home), 'welcome popup adds no inline script');
   const invites = home.match(/discord\.gg\/[A-Za-z0-9]+/g) || [];
-  ok(invites.length > 0 && invites.every((i) => i === 'discord.gg/6q2w4ks72c'), 'every Discord link is the main invite');
+  ok(invites.length > 0 && invites.every((i) => i === 'discord.gg/M95UEUUpth'), 'every Discord link is the main invite');
 }
 
 // Claim-your-name check

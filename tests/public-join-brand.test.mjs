@@ -12,7 +12,7 @@ test("public join link is a temporary redirect to the official Discord", async (
     for (const method of ["GET", "HEAD"]) {
       const response = await request(path, method);
       assert.equal(response.status, 302);
-      assert.equal(response.headers.get("location"), "https://discord.gg/6q2w4ks72c");
+      assert.equal(response.headers.get("location"), "https://discord.gg/M95UEUUpth");
       assert.equal(response.headers.get("cache-control"), "no-store");
     }
   }

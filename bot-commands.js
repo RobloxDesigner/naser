@@ -60,7 +60,7 @@ async function runBotCommand(raw, ctx = {}) {
   if (!parsed) return null;
   if (parsed.target && ctx.botName && parsed.target.toLowerCase() !== String(ctx.botName).toLowerCase()) return null;
   const site = String(ctx.site || "https://naser.trade").replace(/\/+$/, "");
-  const discord = ctx.discord || "https://discord.gg/6q2w4ks72c";
+  const discord = ctx.discord || "https://discord.gg/M95UEUUpth";
   const root = ctx.root || ""; // Root is invite-only: set ROOT_URL to the community invite link when you have one
   const p = ctx.prefix || "/";
   const reply = (text) => ({ text: fitBotText(text, ctx.maxLen) });
