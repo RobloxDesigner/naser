@@ -13,7 +13,7 @@ Do not expose private street addresses, personal phone numbers, school details o
 ## Social audience snapshot
 Source: user-provided Dec 1 profile screenshots; not live API data.
 Facebook Naser Fa: approximately 10,000 followers (rounded).
-Instagram @dev.naser: 4,769 followers; 13.3K views in last 30 days.
+Instagram @757MeeladFazlee: 4,769 followers; 13.3K views in last 30 days.
 TikTok @naser.him: 2,117 followers; 42.9K lifetime likes.
 X @devnaserhim: approximately 1,000 followers (rounded); blue badge shown.
 YouTube @naser.tradeoffical: 2 subscribers.

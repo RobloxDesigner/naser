@@ -29,7 +29,10 @@
 
   function render(me, pr) {
     const profile = pr && pr.profile;
-    const plan = (me.membership && me.membership.tier) || (pr && pr.plan) || "free";
+    // Same source as the public page and /api/profile: planOf() (owner/staff get Champion
+    // even without a Stripe row). Do not prefer me.membership.tier — that is billing-only
+    // and showed "Free" for @naser (UID 1) in staff views while the Dashboard showed Champion.
+    const plan = (pr && pr.plan) || me.plan || "free";
     $("dz-name").textContent = (profile && (profile.displayName || profile.handle)) || me.user.name;
     $("dz-uid").textContent = profile ? String(profile.uid) : "—";
     $("dz-plan").textContent = cap(plan);

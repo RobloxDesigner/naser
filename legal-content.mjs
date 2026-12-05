@@ -24,7 +24,7 @@ export function footer(c, { home = false } = {}) {
   return `<footer class="wrap footer">
     <span>${line}</span>${brandLine}
     <span>Paid plans and market features are for people 18 or older. Not financial advice. Not affiliated with FOMO, Axiom, Discord, Stripe or any wallet.</span>
-    <a href="https://www.instagram.com/dev.naser">Instagram</a><a href="https://x.com/devnaserhim">X</a><a href="https://www.youtube.com/@DevNaser">YouTube</a>
+    <a href="https://www.instagram.com/757meeladfazlee">Instagram</a><a href="https://x.com/devnaserhim">X</a><a href="https://www.youtube.com/@DevNaser">YouTube</a>
     <a href="/support">Support</a>
     <a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="/refunds">Refunds</a><a href="/disclosures">Disclosures</a><a href="/delete-account">Delete account</a>
     <a href="${DISCORD}">NASER HQ on Discord ↗</a>

@@ -11,19 +11,35 @@
   // The fixed footer is on every announcement, so it is shown once under the list instead of on each one.
   const FOOTER = /\n*Visit https:\/\/naser\.trade\n© 2026 NASER® \| Independent Digital Development\s*$/;
   const when = (ms) => new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-  // Only real naser.trade links become clickable. Look-alikes such as https://naser.trade.example.com or
-  // https://naser.trade@example.com stay plain text (same rule as bios on member pages).
-  const SITE_LINK = /(https:\/\/naser\.trade(?![\w@-]|\.\w)(?:\/[^\s]*)?)/;
-  const linkify = (textBody) => textBody.split(SITE_LINK).flatMap((part, i) => {
-    if (i % 2 === 0) return part ? [document.createTextNode(part)] : [];
-    const url = part.replace(/[.,;:!?)\]]+$/, "");
-    let href = "";
-    try { const u = new URL(url); if (u.origin === "https://naser.trade") href = u.href; } catch { /* plain text */ }
-    if (!href) return [document.createTextNode(part)];
-    const a = document.createElement("a");
-    a.className = "text-link"; a.href = href; a.textContent = url;
-    return url.length < part.length ? [a, document.createTextNode(part.slice(url.length))] : [a];
-  });
+  // http(s) URLs become clickable links. Text is never inserted as HTML. javascript:/data: and
+  // URLs with a username/password (https://naser.trade@evil.example) stay plain text.
+  const URL_RE = /\bhttps?:\/\/[^\s<>"']+/gi;
+  const linkify = (textBody) => {
+    const src = String(textBody), out = [];
+    let last = 0, match;
+    URL_RE.lastIndex = 0;
+    while ((match = URL_RE.exec(src))) {
+      const raw = match[0];
+      const punct = raw.match(/[.,;:!?)\]]+$/);
+      const url = punct ? raw.slice(0, raw.length - punct[0].length) : raw;
+      if (match.index > last) out.push(document.createTextNode(src.slice(last, match.index)));
+      let href = "";
+      try {
+        const u = new URL(url);
+        if ((u.protocol === "http:" || u.protocol === "https:") && !u.username && !u.password) href = u.href;
+      } catch { /* plain text */ }
+      if (href) {
+        const a = document.createElement("a");
+        a.className = "text-link"; a.href = href; a.textContent = url;
+        a.target = "_blank"; a.rel = "noopener noreferrer";
+        out.push(a);
+        if (punct) out.push(document.createTextNode(punct[0]));
+      } else out.push(document.createTextNode(raw));
+      last = match.index + raw.length;
+    }
+    if (last < src.length) out.push(document.createTextNode(src.slice(last)));
+    return out;
+  };
   fetch("/api/announcements").then((r) => (r.ok ? r.json() : null)).then((data) => {
     const items = Array.isArray(data?.announcements) ? data.announcements : [];
     if (!items.length) { if (status) status.textContent = "No announcements in the last 90 days."; return; }

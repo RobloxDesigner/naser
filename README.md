@@ -51,7 +51,7 @@ Only these are NASER HQ. Anything else is not us.
 | Discord | [discord.gg/6q2w4ks72c](https://discord.gg/6q2w4ks72c) |
 | Root | Naser Services (invite-only; ask in the Discord) |
 | TikTok | [@naser.him](https://www.tiktok.com/@naser.him) |
-| Instagram | [@dev.naser](https://www.instagram.com/dev.naser) |
+| Instagram | [@757MeeladFazlee](https://www.instagram.com/757meeladfazlee) |
 | X | [@devnaserhim](https://x.com/devnaserhim) |
 | Telegram | [t.me/naserhim](https://t.me/naserhim) |
 | Twitch | [twitch.tv/naserhim](https://www.twitch.tv/naserhim) |

@@ -33,5 +33,5 @@ Provide a demo Facebook or Google tester (Discord optional). Deletion path: Dash
 ## Before submit
 
 1. Complete Meta Business verification as Naser LLC.
-2. Confirm Facebook Page / Instagram @dev.naser are linked to the Business Manager owned by Gulwais Fazlee.
+2. Confirm Facebook Page / Instagram @757MeeladFazlee are linked to the Business Manager owned by Gulwais Fazlee.
 3. Set `FACEBOOK_APP_ID` / `FACEBOOK_APP_SECRET` on the Worker and register `https://www.naser.trade/auth/facebook/callback`.

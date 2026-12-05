@@ -1308,11 +1308,29 @@ window.naserLoadProfile = loadProfile;
     const headline = (lines.shift() || "").trim();
     const rest = lines.join("\n").trim();
     const linkify = (text) => {
-      const out = [];
-      for (const part of text.split(/(https:\/\/naser\.trade)/)) {
-        if (part === "https://naser.trade") { const a = document.createElement("a"); a.href = part; a.textContent = part; out.push(a); }
-        else out.push(document.createTextNode(part));
+      const src = String(text), out = [];
+      const re = /\bhttps?:\/\/[^\s<>"']+/gi;
+      let last = 0, match;
+      while ((match = re.exec(src))) {
+        const raw = match[0];
+        const punct = raw.match(/[.,;:!?)\]]+$/);
+        const url = punct ? raw.slice(0, raw.length - punct[0].length) : raw;
+        if (match.index > last) out.push(document.createTextNode(src.slice(last, match.index)));
+        let href = "";
+        try {
+          const u = new URL(url);
+          if ((u.protocol === "http:" || u.protocol === "https:") && !u.username && !u.password) href = u.href;
+        } catch { /* plain text */ }
+        if (href) {
+          const a = document.createElement("a");
+          a.className = "text-link"; a.href = href; a.textContent = url;
+          a.target = "_blank"; a.rel = "noopener noreferrer";
+          out.push(a);
+          if (punct) out.push(document.createTextNode(punct[0]));
+        } else out.push(document.createTextNode(raw));
+        last = match.index + raw.length;
       }
+      if (last < src.length) out.push(document.createTextNode(src.slice(last)));
       return out;
     };
     const bar = document.createElement("div"); bar.className = "announce-bar";
