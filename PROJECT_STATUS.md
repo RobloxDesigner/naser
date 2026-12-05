@@ -10,7 +10,7 @@ Release status: code on `main` tracks v5 product copy; production deploy is oper
 | --- | --- |
 | GitHub repository RobloxDesigner/naser | Active; Worker + D1 site source of truth |
 | Public product copy | Single NASER Membership; multi-provider sign-in; unified Discord invite `discord.gg/6q2w4ks72c` |
-| Legal pages | Generated from `legal.config.json` / `legal-content.mjs`; Naser LLC formed Dec 2, 2026; owner + attorney review flags set |
+| Legal pages | Generated from `legal.config.json` / `legal-content.mjs`; Naser LLC formed Dec 2, 2026; owner+manager reviewed; independent attorney review still pending (`attorneyReviewed: false`) |
 | Stripe live checkout | Live price `price_1UiqGvPb0aU1E1Eeye8jojhF` and promo `promo_1UiqH7Pb0aU1E1Ees2CVbSEP` wired in Worker; operator must keep secrets current |
 | Virginia LLC registration | Certificate of Organization supports formation Dec 2, 2026. Active SCC status, EIN, and ownership remain independently unverified |
 

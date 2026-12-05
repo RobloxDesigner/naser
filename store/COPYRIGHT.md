@@ -22,8 +22,8 @@
 ## Correct personal names (do not use translation misspellings)
 
 - Owner: **Gulwais Fazlee**
-- Manager / curator: **Meelad Naser Fazlee**
-- Rejected misspellings from live translation: Milad Fazli, Milad Fazlee, Meelad Fazli
+- Manager / curator: **Meelad Naser Fazlee** (short form **Meelad Fazlee** is OK)
+- Rejected misspellings / mishearings: Milad, Fazli, Osley, Gowais, Nazir LLC, Nazir
 
 ## Filing checklist (human action required)
 

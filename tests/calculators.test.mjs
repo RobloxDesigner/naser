@@ -42,9 +42,10 @@ ok(plan.weeks.length === 3 && plan.weeks[0].cap === 200 && plan.weeks[1].cap ===
 ok(api.planBudget(0).spendPool === 0 && api.planBudget(-5).cash === 0, "budget: non-positive cash is treated as zero");
 
 const home = read("index.html");
-ok(home.includes('id="story"') && home.includes("Overview of the past"), "home has past overview section");
+ok(home.includes('id="story"') && home.includes("Private development") && home.includes("Public release"), "home has private/public company timeline");
+ok(home.includes("Nov 29, 2026") && home.includes("2020"), "timeline stamps private 2020 and public Nov 29, 2026");
 ok(home.includes('id="tools"') && home.includes('id="trend-form"') && home.includes('id="budget-form"'), "home has trend and budget calculators");
-ok(home.includes("Dec 4–10, 2026") && home.includes('id="release-window"'), "home announces this week's release window");
+ok(home.includes("Dec 4–10, 2026") && home.includes('id="release-window"') && home.includes("data-public-since"), "home announces public release and store window");
 ok(home.includes('src="calculators.js"'), "home loads calculators.js");
 
 const styles = read("styles.css");

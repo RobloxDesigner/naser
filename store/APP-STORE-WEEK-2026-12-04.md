@@ -3,7 +3,11 @@
 Public release window announced on naser.trade: **Dec 4–10, 2026**. Store reviewer approval can land after this window.
 
 ## Done on the site this week
-- [x] Past overview / story section on the home page
+- [x] Past overview / story section on the home page (bedroom founder origin + succession plan)
+- [x] Mission section: grow audience, ads, revenue · kindness
+- [x] Locked legal names: Gulwais Fazlee · Meelad Naser Fazlee · Naser LLC
+- [x] Owner next-steps pack (`store/OWNER-NEXT-STEPS.md`)
+- [x] Honest attorney flag (`attorneyReviewed: false` until public attorney signs)
 - [x] Release date banner with countdown to end of window
 - [x] Trend calculator (road to 20K)
 - [x] December budget calculator (50% pool, weekly caps)

@@ -174,8 +174,20 @@
     setInterval(tick, 60000);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { bind(); reveal(); releaseClock(); });
-  else { bind(); reveal(); releaseClock(); }
+  function publicSinceChip() {
+    const el = document.getElementById("public-days");
+    const since = document.getElementById("release-window")?.dataset?.publicSince;
+    if (!el || !since) return;
+    const start = Date.parse(since);
+    if (!Number.isFinite(start)) return;
+    const days = Math.max(0, Math.floor((Date.now() - start) / 86400000));
+    el.textContent = days === 0
+      ? "Public release · day 0"
+      : `Public · day ${days} since Nov 29`;
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { bind(); reveal(); releaseClock(); publicSinceChip(); });
+  else { bind(); reveal(); releaseClock(); publicSinceChip(); }
 
   // Exported for tests via global (no module bundler on this site).
   globalThis.NaserCalculators = { projectTrend, planBudget, money, whole, clamp };

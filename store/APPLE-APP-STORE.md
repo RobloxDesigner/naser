@@ -5,8 +5,8 @@ Owned by Gulwais Fazlee. Managed / curated by Meelad Naser Fazlee. Entity: Naser
 ## Listing fields
 
 - Name: NASER HQ
-- Subtitle (≤30): Hustle kit. Get famous.
-- Promo text (≤170): The must-have hustle kit: claim naser.trade/u/you, link every social, and run your creator grind from one page. Sign in with Apple, Google, Facebook, or Discord.
+- Subtitle (≤30): Grow creators. Be kind.
+- Promo text (≤170): Built to help small creators and businesses grow audience, ads, and revenue with kindness. Claim naser.trade/u/you. Sign in with Apple, Google, Facebook, or Discord.
 - Category: Social Networking
 - Age rating: answer questionnaires honestly; 17+ is the safe default (UGC + market/crypto content)
 - Privacy policy: https://naser.trade/privacy
@@ -16,7 +16,7 @@ Owned by Gulwais Fazlee. Managed / curated by Meelad Naser Fazlee. Entity: Naser
 
 ## Keywords (≤100 chars)
 
-link in bio,profile page,creator,community,discord,socials,game id,membership
+link in bio,creator,business,audience,ads,revenue,profile,naser
 
 ## App Privacy nutrition label
 
@@ -45,4 +45,5 @@ link in bio,profile page,creator,community,discord,socials,game id,membership
 - Icon: `icons/icon-512.png`
 - Maskable: `icons/icon-maskable-512.png`
 - Web manifest: `manifest.webmanifest`
-- Still needed: 6.7" iPhone screenshots (1290×2796) of dashboard, profile, plans
+- Apple 6.7" home: `store/assets/screenshots/apple-6.7-home.png` (1290×2796)
+- Still needed before submit: 6.7" frames of dashboard, profile, and plans (owner polish)

@@ -7,7 +7,8 @@ Built from naser-repo (v4.x) plus current Dec 2026 product truth:
 - Sign-in: Apple, Google, Facebook, or Discord (Discord unlocks HQ roles and paid membership).
 - Twitch links go to https://www.twitch.tv/naserhim.
 - "Join Telegram" buttons go to https://t.me/naserhim.
-- Legal entity on public pages: **Naser LLC** (`legal.config.json`: formed, reviewed, attorneyReviewed).
+- Legal entity on public pages: **Naser LLC** (`legal.config.json`: formed, reviewed; attorneyReviewed false until public attorney signs).
+- Mission + bedroom founder story; locked names Gulwais Fazlee / Meelad Naser Fazlee; store owner path in `store/OWNER-NEXT-STEPS.md`.
 - Staff announcement draft no longer pre-fills the old V3.1 launch copy.
 - Footer version label: v5.
 
