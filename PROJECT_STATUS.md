@@ -1,8 +1,8 @@
 # NASER | Project status
 
-Review date: December 4, 2026 (Eastern time)
+Review date: December 5, 2026 (Eastern time)
 Website: https://naser.trade/
-Release status: code on `main` tracks v5 product copy; production deploy is operator-controlled (`deploy-v5.ps1` / Cloudflare Worker `naser-trade`).
+Release status: code on `main` tracks v5 product copy; production Worker last published ~Dec 5, 2026 5:53 PM Eastern (“Publish NASER HQ website guide and community letter”, version 108). New plain-language + guide-link fixes ship via PR from this update; production deploy remains operator-controlled (`deploy-v5.ps1`).
 
 ## Evidence and development progress
 

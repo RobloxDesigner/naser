@@ -488,13 +488,23 @@ input, select { background: #0b0a15; border-color: var(--line); }
 .welcome { width: min(100% - 2rem, 36rem); max-height: calc(100vh - 2rem); padding: 0; border: 1px solid var(--line, var(--edge)); border-radius: 1rem; background: linear-gradient(160deg, #151328, #0d0c18); color: var(--ink); box-shadow: 0 1.5rem 4rem #000c; }
 .welcome::backdrop { background: #050706cc; backdrop-filter: blur(3px); }
 .welcome-inner { padding: clamp(1.3rem, 4vw, 2rem); }
-.welcome h2 { font-size: clamp(2rem, 6vw, 2.8rem); }
+.welcome h2 { font-size: clamp(1.85rem, 5.5vw, 2.6rem); line-height: 1.1; margin-bottom: .35rem; }
 .welcome h2 span { color: var(--green); }
+.welcome-tagline { margin: 0 0 .35rem; font-size: clamp(1.15rem, 3.5vw, 1.45rem); font-weight: 750; color: var(--green); }
 .welcome-lead { margin: 1rem 0 .8rem; }
 .welcome-list { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .7rem; }
 .welcome-list li { padding: .75rem .9rem; border: 1px solid var(--edge); border-left: 3px solid var(--green); border-radius: .5rem; background: #0b110d; }
 .welcome-list span { color: var(--dim); }
 .welcome-note { margin: 0 0 1.2rem; }
+@media (max-width: 500px) {
+  .welcome { width: min(100% - 1rem, 36rem); max-height: calc(100dvh - 1rem); }
+  .welcome-inner { padding: 1rem 1rem 1.15rem; }
+  .welcome h2 { font-size: 1.55rem; }
+  .welcome-tagline { font-size: 1.05rem; margin-bottom: .15rem; }
+  .welcome-lead { margin: .7rem 0 .55rem; font-size: .95rem; }
+  .welcome-list { gap: .5rem; margin-bottom: .7rem; }
+  .welcome-list li { padding: .55rem .7rem; font-size: .92rem; }
+}
 .link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--dim); cursor: pointer; text-decoration: underline; }
 .link-button:hover { color: var(--green); }
 @media (prefers-reduced-motion: no-preference) { .welcome[open] { animation: welcome-in .2s ease-out; } }
