@@ -36,4 +36,16 @@ let none;
 try { none = await call('https://naser.com/guide'); } catch { none = null; }
 ok(!none || none.status !== 308, 'without ALIAS_HOSTS, naser.com is not redirected (behaviour unchanged)');
 
+for (const [path, method] of [["/u/UID/1", "GET"], ["/u/uid/1/", "HEAD"], ["/u/UID/1?ref=ignored", "GET"]]) {
+  r = await call("https://www.naser.trade" + path, { method });
+  ok(r.status === 302 && r.headers.get("location") === "/u/naser", method + " legacy UID 1 uses the canonical profile");
+}
+r = await call("https://www.naser.trade/u/UID/1", { method: "POST" });
+ok(r.status === 405 && r.headers.get("allow") === "GET, HEAD", "UID alias is read-only");
+r = await call("https://www.naser.trade/u/UID/2");
+ok(r.status === 404, "other UID paths are not aliased to the owner");
+r = await call("https://www.naser.trade/support");
+const support = await r.text();
+ok(r.status === 200 && support.includes('href="/guide#support"') && support.includes("Do not DM personal accounts"), "support directs users to official tickets first");
+
 if (failed) process.exit(1);

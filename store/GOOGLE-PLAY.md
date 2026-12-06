@@ -5,7 +5,7 @@ Owned by Gulwais Fazlee. Managed / curated by Meelad Naser Fazlee. Entity: Naser
 ## Listing fields
 
 - App name: NASER HQ
-- Short description (≤80): Make your own page, link your socials and join the NASER HQ community.
+- Short description (≤80): Claim your page. Grow audience, ads & revenue with kindness.
 - Full description: see `STORE-LISTING-V33.5.md`
 - Category: Social
 - Privacy policy: https://naser.trade/privacy
@@ -17,8 +17,8 @@ Owned by Gulwais Fazlee. Managed / curated by Meelad Naser Fazlee. Entity: Naser
 
 | Type | Collected | Shared | Purpose |
 | --- | --- | --- | --- |
-| Name (Discord username) | Yes | No | App functionality |
-| User IDs (Discord ID) | Yes | No | App functionality |
+| Name (provider username) | Yes | No | App functionality |
+| User IDs (provider / Discord ID) | Yes | No | App functionality |
 | Email (Stripe, paid only) | Yes | No | App functionality |
 | Purchase history | Yes | No | App functionality |
 | Photos (Discord avatar) | Yes | No | App functionality |
@@ -35,7 +35,8 @@ Owned by Gulwais Fazlee. Managed / curated by Meelad Naser Fazlee. Entity: Naser
 
 - Prefer organization Play account under Naser LLC + D-U-N-S.
 - Personal accounts need 12 closed testers for 14 days before production.
-- Feature graphic 1024×500 still needed; 512 icon is `icons/icon-512.png`.
+- Feature graphic: `store/assets/feature-graphic-1024x500.png` (1024×500). Icon: `icons/icon-512.png`.
+- Phone screenshot drafts: `store/assets/screenshots/play-phone-*.png` (home, story, mission, disclosures). Add dashboard/profile/plans before submit.
 
 ## Industry codes
 

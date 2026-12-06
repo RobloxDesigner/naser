@@ -84,7 +84,7 @@ sqlite.prepare(`INSERT INTO profiles (discord_id, handle, display_name, bio, lin
   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
   users.naser.id, 'naser', 'Naser', 'Developer & Trader · Technology, Software, Crypto.\nBuilding in public from Newport News, Virginia.',
   JSON.stringify([{ platform: 'website', value: 'https://naser.trade' }, { platform: 'x', value: 'devnaserhim' }, { platform: 'tiktok', value: 'naser.him' },
-    { platform: 'instagram', value: 'dev.naser' }, { platform: 'twitch', value: 'devnaser' }, { platform: 'youtube', value: 'DevNaser' },
+    { platform: 'instagram', value: '757meeladfazlee' }, { platform: 'twitch', value: 'devnaser' }, { platform: 'youtube', value: 'DevNaser' },
     { platform: 'telegram', value: 'naserhim' }, { platform: 'discord', value: 'dev.naser' }]),
   JSON.stringify([]),
   'green', 'hero', users.naser.avatar,

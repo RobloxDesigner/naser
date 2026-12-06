@@ -11,15 +11,15 @@ Use 18+ only as an audience/service eligibility label, not a personal age claim.
 Do not expose private street addresses, personal phone numbers, school details or birth dates.
 
 ## Social audience snapshot
-Source: user-provided Dec 1 profile screenshots; not live API data.
-Facebook Naser Fa: approximately 10,000 followers (rounded).
-Instagram @dev.naser: 4,769 followers; 13.3K views in last 30 days.
+Source: user-provided Dec 5 Instagram profile screenshot plus prior Dec 1–3 screenshots for other channels; not live API data.
+Facebook Naser Fa: approximately 10,000 followers (rounded; Dec 3).
+Instagram @757MeeladFazlee: 93 followers; 406 views in last 30 days (Dec 5 dashboard). Bio links: naser.trade (Naser Services) and naser.trade/u/naser (Brand).
 TikTok @naser.him: 2,117 followers; 42.9K lifetime likes.
 X @devnaserhim: approximately 1,000 followers (rounded); blue badge shown.
 YouTube @naser.tradeoffical: 2 subscribers.
 FOMO @devnaserhim: 11 followers.
 Pump.fun @naserhim: 8 followers (platform identification to verify).
-Combined: approximately 17,907 follows/subscriptions, not unique people. Next public goal: 100,000 total followers across official channels.
+Public brand-deals combined (Facebook + Instagram + TikTok): approximately 12,213 follows/subscriptions, not unique people. Next public goal: 100,000 total followers across official channels.
 Do not represent these as live counts. Display the snapshot date and rounded-count qualification.
 
 ## Version 20 release requirements

@@ -132,6 +132,24 @@ const memberStatus = get("member-status");
 const tierButtons = [...document.querySelectorAll("[data-tier]")];
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 let signedIn = false;
+let authProviders = {};
+
+function showAuthProviders(containerId, providers, next) {
+  const container = get(containerId);
+  if (!container) return false;
+  const list = providers || {};
+  let any = false;
+  for (const el of container.querySelectorAll("[data-provider]")) {
+    const on = Boolean(list[el.dataset.provider]);
+    el.hidden = !on;
+    if (on) {
+      any = true;
+      el.href = next ? `/auth/${el.dataset.provider}?next=${encodeURIComponent(next)}` : `/auth/${el.dataset.provider}`;
+    }
+  }
+  container.hidden = !any;
+  return any;
+}
 
 async function postJson(url, body) {
   const response = await fetch(url, { method: "POST", credentials: "same-origin",
@@ -149,12 +167,16 @@ async function loadMembership() {
     memberStatus.textContent = "Memberships are unavailable right now.";
     return;
   }
+  authProviders = me.providers || {};
   signedIn = Boolean(me.user);
-  get("member-login").hidden = signedIn || !me.enabled;
+  const discordOnly = { discord: Boolean(authProviders.discord) };
+  const showed = showAuthProviders("member-auth", discordOnly);
+  get("member-login").hidden = signedIn || showed || !me.enabled;
   get("member-logout").hidden = !signedIn;
   get("member-manage").hidden = !me.membership;
   if (!me.enabled) memberStatus.textContent = "Memberships open soon.";
-  else if (!signedIn) memberStatus.textContent = "Sign in with Discord to subscribe.";
+  else if (!signedIn) memberStatus.textContent = "Sign in with Discord to subscribe (membership is a Discord role).";
+  else if (me.user?.provider && me.user.provider !== "discord") memberStatus.textContent = `Signed in with ${me.user.provider}. Use Discord sign-in to subscribe.`;
   else if (me.membership) {
     const plan = me.membership.tier[0].toUpperCase() + me.membership.tier.slice(1);
     const state = me.membership.status === "trialing" ? "free trial" : me.membership.status === "past_due" ? "payment needed" : "active";
@@ -164,7 +186,8 @@ async function loadMembership() {
   for (const button of tierButtons) {
     const tier = button.dataset.tier;
     const current = me.membership?.tier === tier;
-    button.disabled = !me.enabled || !me.tiers[tier] || current || Boolean(me.membership);
+    const canPay = me.user?.provider === "discord" || /^[0-9]{15,25}$/.test(me.user?.id || "");
+    button.disabled = !me.enabled || !me.tiers[tier] || current || Boolean(me.membership) || (signedIn && !canPay);
     button.textContent = current ? "Current plan" : !me.enabled || !me.tiers[tier] ? "Opening soon" : "Subscribe";
     button.closest("[data-tier-card]").classList.toggle("current", current);
   }
@@ -782,7 +805,7 @@ const profileError = get("profile-error");
 const linkRows = get("link-rows");
 const idRows = get("id-rows");
 const ACCENTS = { green: "#78f2ac", gold: "#f5c95c", red: "#ff8087", blue: "#7cc4ff", purple: "#c3a6ff", pink: "#ff9ad5", white: "#f1f5ef" };
-const PLAN_NAMES = { free: "Free", silver: "Silver", gold: "Gold", champion: "Champion" };
+const PLAN_NAMES = { free: "Free", silver: "Silver", gold: "Gold", champion: "Champion", membership: "NASER Membership" };
 let perks = { links: 6, ids: 3, minHandle: 5, accent: false, banner: false };
 
 for (const [name, hex] of Object.entries(ACCENTS)) {
@@ -800,22 +823,26 @@ for (const [name, hex] of Object.entries(ACCENTS)) {
 }
 
 function applyPerks(plan) {
-  get("perk-note").textContent = plan === "free"
-    ? "Free page: 6 socials, 3 IDs, names of 5+ characters. Silver adds your Discord avatar, accent colors, 16 socials and 8 IDs. Gold adds banners, a view counter and short names."
-    : `${PLAN_NAMES[plan]} page: ${perks.links} socials, ${perks.ids} IDs${perks.banner ? ", banners, view counter and short names" : ", avatar and accent colors"}${plan === "champion" ? ", Champion glow and a pinned main link" : ""}.`;
+  const paid = plan && plan !== "free";
+  get("perk-note").textContent = !paid
+    ? "Free page: 6 socials, 3 IDs, names of 5+ characters. NASER Membership unlocks Discord avatar, accent colors, 16 socials, 8 IDs, banners, music, a view counter, short names, and a pinned main link."
+    : `${PLAN_NAMES[plan] || "Member"} page: ${perks.links} socials, ${perks.ids} IDs, banners, view counter, short names${perks.pin ? ", glow and a pinned main link" : ""}.`;
   for (const input of profileForm.querySelectorAll("[name=accent]")) input.disabled = !perks.accent;
   profileForm.elements.banner.disabled = !perks.banner;
   get("look-lock").hidden = perks.accent;
-  get("look-lock").textContent = "Silver";
+  get("look-lock").textContent = "Member";
   get("banner-lock").hidden = perks.banner;
-  // V30.5: custom background is Silver+, music is Gold+ (location, clock and call-out are free).
+  get("banner-lock").textContent = "Member";
+  // Paid membership unlocks custom background and music (location, clock and call-out stay free).
   profileForm.elements.background.disabled = !perks.background;
   get("bg-lock").hidden = Boolean(perks.background);
+  get("bg-lock").textContent = "Member";
   profileForm.elements.music.disabled = !perks.music;
   get("music-lock").hidden = Boolean(perks.music);
+  get("music-lock").textContent = "Member";
   get("handle-hint").textContent = perks.minHandle <= 3
     ? "3 to 20 lowercase letters, numbers or underscores."
-    : "5 to 20 lowercase letters, numbers or underscores. Gold unlocks 3 and 4 letter names.";
+    : "5 to 20 lowercase letters, numbers or underscores. NASER Membership unlocks 3 and 4 letter names.";
 }
 
 function setSteps(done) {
@@ -955,17 +982,28 @@ async function loadProfile() {
     profileStatus.textContent = "Profiles are unavailable right now.";
     return;
   }
-  // The editor only opens once Discord confirms you're in NASER HQ with the Member role.
-  // The server checks again on every save, so hiding the form here is for clarity, not security.
+  // Editor opens when Discord Member role is present, or when signed in via Apple/Google/Facebook.
   const access = me.access;
   const eligible = Boolean(me.user && access?.eligible);
-  get("profile-login").hidden = Boolean(me.user) || !me.enabled;
-  get("profile-join").hidden = !(me.user && access && !access.inServer);
-  get("profile-recheck").hidden = !(me.user && access && !access.eligible);
+  const social = me.user?.provider && me.user.provider !== "discord";
+  authProviders = me.providers || authProviders;
+  const showed = showAuthProviders("profile-auth", me.providers || authProviders);
+  get("profile-login").hidden = Boolean(me.user) || showed || !me.enabled;
+  get("profile-join").hidden = !(me.user && !social && access && !access.inServer);
+  get("profile-recheck").hidden = !(me.user && !social && access && !access.eligible);
   get("profile-steps").hidden = !me.enabled;
   profileForm.hidden = !eligible;
   if (!me.enabled) profileStatus.textContent = "Profiles open soon.";
-  else if (!me.user) { setSteps(0); profileStatus.textContent = "Sign in with Discord to start."; }
+  else if (!me.user) { setSteps(0); profileStatus.textContent = "Sign in with Apple, Google, Facebook, or Discord to start."; }
+  else if (social && eligible) {
+    setSteps(me.profile ? 4 : 3);
+    perks = me.perks;
+    applyPerks(me.plan);
+    profileStatus.textContent = me.profile
+      ? `Signed in with ${me.user.provider} as ${me.user.name} · ${PLAN_NAMES[me.plan]} page.`
+      : `Signed in with ${me.user.provider} as ${me.user.name}. Claim your free page below.`;
+    fillProfile(me.user, me.profile);
+  }
   else if (!access) { setSteps(1); profileStatus.textContent = `Signed in as ${me.user.name}. We couldn't check your Discord roles just now. Try again in a minute.`; get("profile-recheck").hidden = false; }
   else if (!access.inServer) { setSteps(1); profileStatus.textContent = `Signed in as ${me.user.name}. Join the NASER HQ Discord server, then get the Member role.`; }
   else if (!access.eligible) {
@@ -1043,7 +1081,7 @@ window.naserLoadProfile = loadProfile;
 /* ---------- v4 welcome: shown once per browser (again for v3 visitors), reopened from the footer ---------- */
 {
   const welcome = get("welcome");
-  const SEEN = "naser-welcome-v4";
+  const SEEN = "naser-welcome-v5";
   const remember = () => { try { localStorage.setItem(SEEN, "1"); } catch { /* private mode: fine */ } };
   const open = () => { if (welcome && !welcome.open && typeof welcome.showModal === "function") welcome.showModal(); };
   if (welcome) {
@@ -1089,7 +1127,7 @@ window.naserLoadProfile = loadProfile;
         claimStatus.classList.add("loss");
         return;
       }
-      claimStatus.textContent = `naser.trade/u/${handle} is free. Sign in with Discord to claim it.`;
+      claimStatus.textContent = `naser.trade/u/${handle} is free. Sign in with Apple, Google, Facebook, or Discord to claim it.`;
       claimStatus.classList.add("profit");
       try { sessionStorage.setItem("naser-claim", handle); } catch { /* private mode */ }
       const editorHandle = get("profile-form")?.elements.handle;
@@ -1270,11 +1308,29 @@ window.naserLoadProfile = loadProfile;
     const headline = (lines.shift() || "").trim();
     const rest = lines.join("\n").trim();
     const linkify = (text) => {
-      const out = [];
-      for (const part of text.split(/(https:\/\/naser\.trade)/)) {
-        if (part === "https://naser.trade") { const a = document.createElement("a"); a.href = part; a.textContent = part; out.push(a); }
-        else out.push(document.createTextNode(part));
+      const src = String(text), out = [];
+      const re = /\bhttps?:\/\/[^\s<>"']+/gi;
+      let last = 0, match;
+      while ((match = re.exec(src))) {
+        const raw = match[0];
+        const punct = raw.match(/[.,;:!?)\]]+$/);
+        const url = punct ? raw.slice(0, raw.length - punct[0].length) : raw;
+        if (match.index > last) out.push(document.createTextNode(src.slice(last, match.index)));
+        let href = "";
+        try {
+          const u = new URL(url);
+          if ((u.protocol === "http:" || u.protocol === "https:") && !u.username && !u.password) href = u.href;
+        } catch { /* plain text */ }
+        if (href) {
+          const a = document.createElement("a");
+          a.className = "text-link"; a.href = href; a.textContent = url;
+          a.target = "_blank"; a.rel = "noopener noreferrer";
+          out.push(a);
+          if (punct) out.push(document.createTextNode(punct[0]));
+        } else out.push(document.createTextNode(raw));
+        last = match.index + raw.length;
       }
+      if (last < src.length) out.push(document.createTextNode(src.slice(last)));
       return out;
     };
     const bar = document.createElement("div"); bar.className = "announce-bar";
@@ -1298,25 +1354,20 @@ window.naserLoadProfile = loadProfile;
 
   const form = get("staff-announce-form");
   if (!form) return;
-  const DEFAULT_MESSAGE = `🚀 NASER Services V3.1 is officially live.
+  const DEFAULT_MESSAGE = `🚀 NASER Services update — Naser LLC
 
 Your own page. One link. One community.
 
-After extensive development, we are officially releasing Naser Services to the public.
-
-What's included:
-• Custom personal profile pages
-• Discord account integration
-• Unique member UIDs
-• Social links and gaming profiles
-• Silver, Gold and Champion memberships
+What's live now:
+• Free pages at naser.trade/u/you
+• Sign in with Apple, Google, Facebook, or Discord
+• NASER Membership: $10 your first month, then $100/month
 • Portfolio and PnL builder
-• Live Solana market panels
-• Community leaderboards.
+• Live Solana market panels and leaderboards
 • Discord and Root bot commands
-• Community support system
+• Support tickets in NASER HQ Discord
 
-This is the beginning of a new chapter for NASER HQ.`;
+Not financial advice. Memberships are 18+.`;
   let footer = "";
   let nextAllowedAt = 0;
   const send = get("staff-announce-send");

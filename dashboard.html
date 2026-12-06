@@ -28,8 +28,13 @@
 
     <section id="dz-signin" class="dz-box dz-signin" hidden>
       <h1>Sign in to see your dashboard</h1>
-      <p>Your page, UID, plan, views and setup steps in one place. Sign in with the Discord account you use in NASER HQ.</p>
-      <a class="dz-btn dz-discord" href="/auth/discord?next=dashboard">Continue with Discord</a>
+      <p>Your page, UID, plan, views and setup steps in one place. Apple, Google, Facebook, or Discord.</p>
+      <div class="auth-providers dz-auth">
+        <a class="dz-btn" href="/auth/apple?next=dashboard">Continue with Apple</a>
+        <a class="dz-btn" href="/auth/google?next=dashboard">Continue with Google</a>
+        <a class="dz-btn" href="/auth/facebook?next=dashboard">Continue with Facebook</a>
+        <a class="dz-btn dz-discord" href="/auth/discord?next=dashboard">Continue with Discord</a>
+      </div>
       <p class="dz-fine">No page yet? <a href="/home#profile">Make your own page</a> in about a minute.</p>
     </section>
 
@@ -133,7 +138,7 @@
       </div>
     </div>
 
-    <p class="dz-foot dz-fine">Naser Services · v30.5 · <a href="/guide">How it works</a> · <a href="/home#privacy">Privacy</a> · <button type="button" class="dz-link" id="dz-logout" hidden>Sign out</button></p>
+    <p class="dz-foot dz-fine">Naser Services · v30.5 · <a href="/guide">How it works</a> <a href="/ads">Plan a brand ad</a> · <a href="/home#privacy">Privacy</a> · <button type="button" class="dz-link" id="dz-logout" hidden>Sign out</button></p>
   </main>
 </body>
 </html>

@@ -20,10 +20,10 @@ const [dashboardHtml, dashboardScript, profitsScript] = await Promise.all([
   readFile(new URL("dashboard.html", root), "utf8"), readFile(new URL("dashboard.js", root), "utf8"), readFile(new URL("profits.js", root), "utf8")
 ]);
 const verifyHtml = swapFooter(await readFile(new URL("verify.html", root), "utf8"), false);
-const [rawHtml, css, rawScript, image, rawWorker, rawProfileHtml, profileScript, rawGuideHtml, updatesScript] = await Promise.all([
+const [rawHtml, css, rawScript, image, rawWorker, rawProfileHtml, profileScript, rawGuideHtml, updatesScript, calculatorsScript] = await Promise.all([
   read("index.html", "utf8"), read("styles.css", "utf8"), read("site.js", "utf8"),
   read("hero.jpg"), read("worker.mjs", "utf8"), read("profile.html", "utf8"), read("profile.js", "utf8"), read("guide.html", "utf8"),
-  read("updates.js", "utf8")
+  read("updates.js", "utf8"), read("calculators.js", "utf8")
 ]);
 const html = swapFooter(rawHtml, true), profileHtml = swapFooter(rawProfileHtml, false), guideHtml = swapFooter(rawGuideHtml, false);
 // Live-site market quotes: one shared source inlined into both the browser script and the Worker.
@@ -71,26 +71,41 @@ const versioned = (page) => withAppHead(page)
   .replace(/(src=")(\/?)site\.js"/g, `$1/site.js?v=${stamp(script)}"`)
   .replace(/(src=")(\/?)profile\.js"/g, `$1/profile.js?v=${stamp(profileScript)}"`)
   .replace(/(src=")(\/?)updates\.js"/g, `$1/updates.js?v=${stamp(updatesScript)}"`)
+  .replace(/(src=")(\/?)calculators\.js"/g, `$1/calculators.js?v=${stamp(calculatorsScript)}"`)
   .replace(/(src=")(\/?)globe\.js"/g, `$1/globe.js?v=${stamp(globeScript)}"`)
   .replace(/(src=")(\/?)dashboard\.js"/g, `$1/dashboard.js?v=${stamp(dashboardScript)}"`)
   .replace(/(src=")(\/?)profits\.js"/g, `$1/profits.js?v=${stamp(profitsScript)}"`);
 
 await mkdir(new URL("dist/server/", root), { recursive: true });
 // A short id of this build, so a page cached at the edge by an older deploy is never served after a new one.
-const buildId = stamp(html + guideHtml + profileHtml + supportHtml + script + worker + JSON.stringify(legal));
+const adPlannerHtml = await readFile(new URL("ad-planner.html", root), "utf8");
+const buildId = stamp(adPlannerHtml + html + guideHtml + profileHtml + supportHtml + script + worker + JSON.stringify(legal));
 const legalEntries = LEGAL_PATHS.map((p) => `  "${p}": { type: "text/html; charset=utf-8", body: ${JSON.stringify(withAppHead(renderLegalPage(p, legal)))} },`).join("\n");
 // RFC 9116 contact file (Cloudflare's security scan asks for one). The Expires date must be refreshed once a year.
 const securityTxt = `Contact: mailto:${legal.supportEmail}\nContact: https://www.naser.trade/u/naser\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: en\nCanonical: https://www.naser.trade/.well-known/security.txt\n`;
+// Placeholders until Play App Signing / Apple Team credentials are pasted (see store/PUBLISH-CHECKLIST.md).
+const assetLinks = JSON.stringify([{
+  relation: ["delegate_permission/common.handle_all_urls"],
+  target: { namespace: "android_app", package_name: "trade.naser.hq",
+    sha256_cert_fingerprints: ["REPLACE_WITH_PLAY_APP_SIGNING_SHA256"] }
+}], null, 2);
+const appleAppSite = JSON.stringify({
+  applinks: { apps: [], details: [{ appID: "TEAMID.trade.naser.hq", paths: ["*", "/"] }] },
+  webcredentials: { apps: ["TEAMID.trade.naser.hq"] }
+}, null, 2);
 await write("dist/server/index.js", worker.replace('const BUILD_ID = "dev";', () => `const BUILD_ID = "${buildId}";`).replace(
   'import pages from "./assets.mjs";',
   () => `const pages = {
 ${legalEntries}
   "/.well-known/security.txt": { type: "text/plain; charset=utf-8", body: ${JSON.stringify(securityTxt)} },
+  "/.well-known/assetlinks.json": { type: "application/json; charset=utf-8", body: ${JSON.stringify(assetLinks)} },
+  "/.well-known/apple-app-site-association": { type: "application/json; charset=utf-8", body: ${JSON.stringify(appleAppSite)} },
   "/security.txt": { type: "text/plain; charset=utf-8", body: ${JSON.stringify(securityTxt)} },
   "/home": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(html))} },
   "/profile.html": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(profileHtml))} },
   "/profits": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(profitsHtml))} },
   "/dashboard": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(dashboardHtml))} },
+  "/ads": { type: "text/html; charset=utf-8", body: ${JSON.stringify(adPlannerHtml)} },
   "/guide": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(guideHtml))} },
   "/verify": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(verifyHtml))} },
   "/staff": { type: "text/html; charset=utf-8", body: ${JSON.stringify(withAppHead(staffHtml))} },
@@ -107,8 +122,8 @@ const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www
 await mkdir(new URL("dist/public/", root), { recursive: true });
 const asset = (name, contents) => writeFile(new URL(`dist/public/${name}`, root), contents);
 await Promise.all([
-  asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript), asset("globe.js", globeScript),
-  asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image), asset("staff.js", staffScript), asset("dashboard.js", dashboardScript), asset("profits.js", profitsScript),
+  asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript), asset("calculators.js", calculatorsScript), asset("globe.js", globeScript),
+  asset("ad-planner.js", await readFile(new URL("ad-planner.js", root))), asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image), asset("staff.js", staffScript), asset("dashboard.js", dashboardScript), asset("profits.js", profitsScript),
   asset("report.js", reportScript), asset("delete-account.js", deleteScript), asset("manifest.webmanifest", manifest), asset("sw.js", swScript), asset("favicon.svg", faviconSvg),
   ...ICONS.map((name, i) => asset(name, iconFiles[i])),
   // CSS and JS are linked with a content hash (?v=…), so a long immutable cache is safe; images get a day.
@@ -118,6 +133,7 @@ await Promise.all([
     "/site.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/profile.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/updates.js", "  Cache-Control: public, max-age=31536000, immutable",
+    "/calculators.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/globe.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/dashboard.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/profits.js", "  Cache-Control: public, max-age=31536000, immutable",
@@ -138,6 +154,8 @@ await Promise.all([
 const preview = html
   .replace('<link rel="stylesheet" href="styles.css">', () => `<style>\n${css.replace('url("hero.jpg")', `url("data:image/jpeg;base64,${image.toString("base64")}")`)}\n</style>`)
   .replace('<script src="site.js" defer></script>', "")
+  .replace('<script src="updates.js" defer></script>', "")
+  .replace('<script src="calculators.js" defer></script>', "")
   .replace('<script src="globe.js" defer></script>', "")
-  .replace("</body>", () => `<script>\n${script}\n</script>\n<script>\n${globeScript}\n</script>\n</body>`);
+  .replace("</body>", () => `<script>\n${script}\n</script>\n<script>\n${updatesScript}\n</script>\n<script>\n${calculatorsScript}\n</script>\n<script>\n${globeScript}\n</script>\n</body>`);
 await write("preview.html", preview);
