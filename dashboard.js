@@ -3,7 +3,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-  const PLAN = { free: "Free", silver: "Silver", gold: "Gold", champion: "Champion" };
+  const PLAN = { free: "Free", silver: "Silver", gold: "Gold", champion: "Champion", membership: "NASER Membership" };
   const cap = (s) => PLAN[s] || (s ? s[0].toUpperCase() + s.slice(1) : "Free");
   const day = (ms) => new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   function ago(ms) {
@@ -29,14 +29,17 @@
 
   function render(me, pr) {
     const profile = pr && pr.profile;
-    const plan = (me.membership && me.membership.tier) || (pr && pr.plan) || "free";
+    // Same source as the public page and /api/profile: planOf() (owner/staff get Champion
+    // even without a Stripe row). Do not prefer me.membership.tier — that is billing-only
+    // and showed "Free" for @naser (UID 1) in staff views while the Dashboard showed Champion.
+    const plan = (pr && pr.plan) || me.plan || "free";
     $("dz-name").textContent = (profile && (profile.displayName || profile.handle)) || me.user.name;
     $("dz-uid").textContent = profile ? String(profile.uid) : "—";
     $("dz-plan").textContent = cap(plan);
     // V30.5: your own stats are always visible to you; the public view counter stays a Gold perk.
     const stats = (profile && profile.stats) || { views: 0, impressions: 0, clicks: 0, linkClicks: {} };
     $("dz-views").textContent = profile ? stats.views.toLocaleString() : "—";
-    $("dz-views-note").textContent = !profile ? "Make a page first" : typeof profile.views === "number" ? "Shown on your page" : "Only you see this (Gold shows it on your page)";
+    $("dz-views-note").textContent = !profile ? "Make a page first" : typeof profile.views === "number" ? "Shown on your page" : "Only you see this (Membership shows it on your page)";
     $("dz-impr").textContent = stats.impressions.toLocaleString();
     $("dz-uviews").textContent = stats.views.toLocaleString();
     $("dz-clicks").textContent = stats.clicks.toLocaleString();
@@ -66,7 +69,7 @@
       ["Add a photo", !!(profile && profile.avatar)],
       ["Post a call-out", !!(profile && profile.callOut)],
       ["Set a location or live clock", !!(profile && (profile.location || profile.timezone))],
-      ["Add a custom background (Silver)", !!(profile && profile.background)],
+      ["Add a custom background (Member)", !!(profile && profile.background)],
       ["Reach 100 views (Verified)", !!(profile && profile.verified)]
     ];
     const done = steps.filter((s) => s[1]).length;
@@ -82,9 +85,9 @@
     if (m) {
       const when = m.periodEnd ? (m.status === "trialing" ? "Trial ends " : "Renews ") + day(m.periodEnd) : "";
       $("dz-member").textContent = cap(m.tier) + " · " + (m.status === "trialing" ? "free trial" : m.status) + (when ? " · " + when : "");
-      $("dz-upgrade").textContent = m.tier === "champion" ? "Compare plans" : "Upgrade";
+      $("dz-upgrade").textContent = (m.tier === "membership" || m.tier === "champion") ? "Manage plan" : "Upgrade";
     } else {
-      $("dz-member").textContent = "Free plan. Every paid plan starts with a free trial.";
+      $("dz-member").textContent = "Free plan. NASER Membership is $10 your first month, then $100/month.";
     }
 
     // Last activity (real events only)

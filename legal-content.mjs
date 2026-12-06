@@ -1,6 +1,6 @@
 // Footer and legal pages (/privacy, /terms, /refunds, /disclosures), built from legal.config.json by build.mjs.
 // Until the LLC exists the pages name the individual owner; flip "formed" and they name the company instead.
-// Draft wording comes from the "Naser Services LLC - Legal Pack (Draft)" and the Ownership & Business Disclosure doc.
+// Legal entity name must match the Virginia SCC certificate exactly (Naser LLC). Public brand is Naser Services (NASER HQ).
 // No street address is published here on purpose: a home address does not belong on a public site.
 
 export const LEGAL_PATHS = ["/privacy", "/terms", "/refunds", "/disclosures"];
@@ -9,17 +9,23 @@ const DISCORD = `${SITE}/u/naser`;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // "we" in the policies: the company once it exists, otherwise the project and its owner.
-const who = (c) => c.formed ? `${esc(c.entityName)}, a Virginia limited liability company` : `NASER (naser.trade), owned by ${esc(c.legalOwner)} and published by ${esc(c.publicName)} in Newport News, Virginia`;
+const jurisdiction = (c) => esc(c.jurisdiction || "Virginia");
+const who = (c) => c.formed ? `${esc(c.entityName)}, a ${jurisdiction(c)} limited liability company` : `NASER (naser.trade), owned by ${esc(c.legalOwner)} and published by ${esc(c.publicName)} in Newport News, Virginia`;
 const company = (c) => c.formed ? esc(c.entityName) : "NASER";
+const publicBrand = (c) => esc(c.publicBrand || "Naser Services (NASER HQ)");
 
 export function footer(c, { home = false } = {}) {
   const line = c.formed
-    ? `© 2026 ${esc(c.entityName)}`
-    : `© 2026 ${esc(c.brand)} · Owned by ${esc(c.legalOwner)} · Managed by ${esc(c.managerName || c.publicName)} · In partnership with <a href="${esc(c.partnerUrl)}" rel="noopener">${esc(c.partnerName)}</a>`;
+    ? `© 2026 ${esc(c.entityName)} · Owned by ${esc(c.legalOwner)} · Curated by ${esc(c.managerName || c.publicName)}`
+    : `© 2026 ${esc(c.brand)} · Owned by ${esc(c.legalOwner)} · Curated by ${esc(c.managerName || c.publicName)} · In partnership with <a href="${esc(c.partnerUrl)}" rel="noopener">${esc(c.partnerName)}</a>`;
+  const brandLine = c.formed
+    ? `<span>${esc(c.brand)} is a brand of ${esc(c.entityName)}</span><span>${publicBrand(c)} is a brand of ${esc(c.entityName)}</span>`
+    : "";
   return `<footer class="wrap footer">
-    <span>${line}</span>
+    <span>${line}</span>${brandLine}
     <span>Paid plans and market features are for people 18 or older. Not financial advice. Not affiliated with FOMO, Axiom, Discord, Stripe or any wallet.</span>
-    <a href="https://www.instagram.com/dev.naser">Instagram</a><a href="https://x.com/devnaserhim">X</a><a href="https://www.youtube.com/@DevNaser">YouTube</a>
+    <a href="https://www.instagram.com/757meeladfazlee">Instagram</a><a href="https://x.com/devnaserhim">X</a><a href="https://www.youtube.com/@DevNaser">YouTube</a>
+    <a href="/support">Support</a>
     <a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="/refunds">Refunds</a><a href="/disclosures">Disclosures</a><a href="/delete-account">Delete account</a>
     <a href="${DISCORD}">NASER HQ on Discord ↗</a>
     <a href="/guide">Guide</a>${home ? `
@@ -53,7 +59,7 @@ const SHELL = (c, title, description, body, path) => `<!doctype html>
       <p class="label">${esc(title)}</p>
       <h1>${esc(title)}.</h1>
       <p class="muted">Last updated ${esc(c.updated)}.</p>${c.reviewed ? `
-      <p class="muted small">Reviewed by ${esc(c.reviewedBy || "the owner")}. This page is general information and has not been reviewed by an attorney. Questions: ${esc(c.supportEmail)}.</p>` : `
+      <p class="muted small">Reviewed by ${esc(c.reviewedBy || "the owner")}.${c.attorneyReviewed ? " This page has been reviewed by an attorney." : " This page is general information and has not been reviewed by an attorney."} Questions: ${esc(c.supportEmail)}.</p>` : `
       <p class="muted small"><strong>Under review.</strong> These pages are being finalised and may change. Questions: ${esc(c.supportEmail)}.</p>`}
 ${body}
     </section>
@@ -80,7 +86,8 @@ const privacy = (c) => `
       <p><strong>How long we keep it.</strong> Your page, links, game IDs, avatar, page stats and linked wallet stay until you delete them or delete your account. Visit counters that stop repeat counting are cleared after about 2 days. Payment and subscription records (plan, amounts, dates and Stripe IDs) are kept for up to 7 years for tax, accounting and fraud rules. Support requests are kept only as long as needed to help you and to prevent abuse. Database backups roll off within 30 days.</p>
       <p><strong>Delete your account.</strong> Sign in and use <a class="text-link" href="/delete-account">naser.trade/delete-account</a> (also linked at the bottom of every page). It removes your page, stats, linked wallet, staff application and plan roles, and cancels any paid subscription right away. It keeps only the payment records described above. It does not delete your Discord account. You can also email ${esc(c.supportEmail)} and we will delete your account within ${esc(c.responseDays)} days.</p>
       <p><strong>The NASER app.</strong> The app is naser.trade installed on your phone. It collects nothing beyond what this page lists and uses the same sign-in and the same account deletion.</p>
-      <p><strong>Your choices.</strong> You can ask us to see, correct or delete your information, or cancel your subscription, by opening a Discord ticket or emailing ${esc(c.supportEmail)}. We will answer within ${esc(c.responseDays)} days. You can also cancel with the Manage subscription link in Stripe. Depending on where you live (for example the EU, UK or California) you may have further rights to access, correct or delete personal data, or to object to processing; contact us to make a request.</p>
+      <p><strong>Your choices.</strong> You can ask us to see, correct or delete your information, or cancel your subscription, by opening a Discord ticket or emailing ${esc(c.supportEmail)}. We will answer within ${esc(c.responseDays)} days. You can also cancel with the Manage subscription link in Stripe.</p>
+      <p><strong>Where we operate.</strong> naser.trade is available worldwide where the law allows it. People in the EU, EEA and UK have GDPR rights to access, delete and take a copy of their information. People in Canada are covered by PIPEDA. Email ${esc(c.supportEmail)} to use those rights.</p>
       <p><strong>Age.</strong> Profile pages are for ages 13 and up. Paid plans and market features are for people 18 or older. We do not knowingly collect data from children under 13. If you think we have, tell us and we will delete it.</p>
       <p><strong>Security.</strong> We use reputable providers and limit access, but no system is perfectly secure.</p>
       <p><strong>Third-party sites.</strong> Links to Discord, Root, Telegram, Stripe, Solscan, Jupiter and other sites follow those sites' own policies.</p>
@@ -89,7 +96,7 @@ const privacy = (c) => `
 const terms = (c) => `
       <p><strong>1. Who we are.</strong> These terms are between you and ${who(c)} ("${company(c)}", "we"). By signing in with Discord or buying a plan you agree to them.</p>
       <p><strong>2. Who can use paid plans.</strong> You must be 18 or older to buy a plan or use market features. We may end access if we learn you are under 18.</p>
-      <p><strong>3. Memberships.</strong> Plans (Silver, Gold and Champion) are billed monthly through Stripe in USD, plus any tax shown at checkout. The price you see at checkout is the price you pay. Plans renew until you cancel. Trials, including the free 30-day Discord role trial, are limited to one per person and may be changed or ended.</p>
+      <p><strong>3. Memberships.</strong> NASER Membership is one plan, billed monthly in USD through Stripe, plus any tax shown at checkout. The first month is $10 and each month after that is $100, until you cancel. The free 30-day Discord role trial is separate, needs no card, and is limited to one per person. Payout and withdrawal features are only available in countries supported by our payment partner, Stripe. The site is available worldwide where the law allows it.</p>
       <p><strong>4. Cancelling.</strong> You can cancel any time through Manage or cancel subscription, or by asking in a Discord ticket. Access continues to the end of the paid period. See the <a class="text-link" href="/refunds">Refund and Cancellation Policy</a>.</p>
       <p><strong>5. Your page and content.</strong> You own what you post. You give us permission to display it on naser.trade. You may not post illegal, hateful, deceptive or infringing content, or content about minors that is sexual or unsafe. We may remove content or accounts that break these rules.</p>
       <p><strong>6. Community rules.</strong> Follow the NASER HQ Discord rules. Staff decisions about roles and bans are final.</p>
@@ -98,15 +105,15 @@ const terms = (c) => `
       <p><strong>9. Our interests in coins and projects.</strong> Where the owner, staff or partners hold, promote or are paid for a token, wallet or project, the related post says so. See also <a class="text-link" href="/disclosures">Disclosures</a>.</p>
       <p><strong>10. No affiliation.</strong> ${company(c)} is independent and not affiliated with FOMO, Axiom, Discord, Stripe, Telegram or any wallet or exchange.</p>
       <p><strong>11. Service changes.</strong> We may change or stop features. We do not promise uninterrupted access.</p>
-      <p><strong>12. Limits of liability.</strong> The service is provided as is. To the extent Virginia law allows, we are not liable for indirect losses, and our total liability is limited to what you paid us in the last 3 months.</p>
-      <p><strong>13. Trademarks.</strong> ${esc(c.brand)} is our brand. Do not use it in a way that suggests you are us.</p>
-      <p><strong>14. Disputes and law.</strong> Virginia law applies.</p>
+      <p><strong>12. Limits of liability.</strong> The service is provided as is. To the extent ${jurisdiction(c)} law allows, we are not liable for indirect losses, and our total liability is limited to what you paid us in the last 3 months.</p>
+      <p><strong>13. Trademarks.</strong> ${esc(c.brand)} and ${publicBrand(c)} are brands of ${company(c)}. Do not use them in a way that suggests you are us.</p>
+      <p><strong>14. Disputes and law.</strong> ${jurisdiction(c)} law applies.</p>
       <p><strong>15. Contact.</strong> ${esc(c.supportEmail)} or a Discord ticket in the NASER HQ server. For legal notices, write to ${esc(c.legalEmail)}.</p>`;
 
 const refunds = (c) => `
       <ul>
         <li><strong>Cancel any time.</strong> Use Manage or cancel subscription, or open a Discord ticket. Cancelling stops the next charge. Access continues to the end of the period you paid for.</li>
-        <li><strong>Free trials.</strong> The free 30-day Discord role trial needs no card and has no charge. Paid-plan trials (all three plans 7 days) end automatically in a paid plan unless you cancel first.</li>
+        <li><strong>Free trials.</strong> The free 30-day Discord role trial needs no card and has no charge. NASER Membership has no free Stripe trial. The first paid month is $10, then $100 each month.</li>
         <li><strong>Refunds.</strong> ${c.refundOption === "B"
           ? "If you ask within 7 days of a charge and have not used the paid features, we refund it."
           : "Because digital access starts immediately, charges are non-refundable, except where required by law or where we charged you in error."} Duplicate or mistaken charges are always refunded.</li>
@@ -119,8 +126,13 @@ const disclosures = (c) => `
       <h2>Who owns and runs naser.trade</h2>
       <dl class="metrics">
         <div><dt>Website</dt><dd>https://www.naser.trade</dd></div>
-        <div><dt>${c.formed ? "Company" : "Owner"}</dt><dd>${c.formed ? `${esc(c.entityName)}, a Virginia limited liability company` : `${esc(c.legalOwner)} (age 18 or older)`}</dd></div>
-        <div><dt>Managed and published by</dt><dd>${esc(c.publicName)}</dd></div>
+        <div><dt>${c.formed ? "Legal name" : "Owner"}</dt><dd>${c.formed ? `${esc(c.entityName)}, a ${jurisdiction(c)} limited liability company` : `${esc(c.legalOwner)} (age 18 or older)`}</dd></div>${c.formed ? `
+        <div><dt>Public brand</dt><dd>${publicBrand(c)}</dd></div>
+        <div><dt>Formation date</dt><dd>${esc(c.formationDate || "See Virginia SCC certificate of organization")}</dd></div>
+        <div><dt>Jurisdiction</dt><dd>${jurisdiction(c)}</dd></div>
+        <div><dt>Business structure</dt><dd>Limited liability company (LLC)</dd></div>
+        <div><dt>Owned by</dt><dd>${esc(c.legalOwner)}</dd></div>` : ""}
+        <div><dt>Managed and published by</dt><dd>${esc(c.managerName || c.publicName)}</dd></div>
         <div><dt>Partner</dt><dd><a class="text-link" href="${esc(c.partnerUrl)}" rel="noopener">${esc(c.partnerName)}</a></dd></div>
         <div><dt>Business type</dt><dd>${c.formed ? "Independent digital development, operated by the company above" : "Independent digital development (sole-owner project; not yet a registered company)"}</dd></div>
         <div><dt>Employees</dt><dd>0. Volunteer staff roles exist in the NASER HQ Discord; no one other than the owner and manager listed here is authorised to act or sign for NASER.</dd></div>
@@ -133,7 +145,7 @@ const disclosures = (c) => `
       <p><strong>Positions.</strong> The owner, staff or partners may hold, buy or sell assets that are written about, and may change their minds without notice. Where one is promoted or paid for, the post says so.</p>
       <p><strong>Referral and affiliate links.</strong> Some links, including FOMO, include a referral code. A reward may be paid if you sign up or trade through them. They are marked "sponsored" in the page code.</p>
       <p><strong>Sponsored content.</strong> Placements in "Community shoutouts" and Premium Ad spots are paid or arranged and are labelled Sponsored. A sponsor's claims are its own and are not endorsed.</p>
-      <p><strong>Availability.</strong> This site is provided from the United States for general information. It is not directed at any person in a place where publishing or accessing it would be unlawful. Local laws on crypto promotion differ by country.</p>
+      <p><strong>Availability.</strong> naser.trade is available worldwide where the law allows it, including Canada and Europe. It is not offered where publishing or using it would be unlawful. Local laws on crypto promotion differ by country. Payout and withdrawal features are only available in countries supported by our payment partner, Stripe. Prices are billed in USD. Stripe may convert the charge for the card you use.</p>
       <p><strong>Market data and custody.</strong> Quotes are supplied by third parties and may be delayed or incorrect. The site is read-only software: it does not process crypto payments, hold wallets, execute swaps or guarantee availability. Voluntary donations go directly from your own wallet to the address in the giving section; they are not processed by this site, are not a purchase or investment, and are generally non-refundable. Never share a seed phrase or private key.</p>
       <p><strong>Metrics.</strong> Visit and follower figures are owner estimates or dated snapshots and are not audited.</p>
       <p><strong>Official channels (only these are us).</strong> Website, <a class="text-link" href="${DISCORD}">naser.trade/u/naser</a>, and the accounts listed there. Beware of impersonators: any other account, server or website claiming to be NASER HQ is not affiliated with us. Staff will never DM you first for money, wallet keys or passwords.</p>`;

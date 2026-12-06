@@ -52,6 +52,7 @@ ok(core.parseBotCommand('@devnaserhim @someone /socials', { stripMentions: true 
 ok(core.fitBotText('a'.repeat(600), 270).length <= 270, 'long text is cut to the platform limit');
 const root_ = await core.runBotCommand('!help', { prefix: '!', site: 'https://www.naser.trade' });
 ok(root_.text.includes('!profile <handle>') && root_.text.includes('Soon you will be able to use the Root and Discord bot from your browser'), 'Root help uses the ! prefix and shows the browser note');
+ok(root_.text.includes('from your browser at\nhttps://www.naser.trade\nPublic info about this project:\nhttps://www.naser.trade\n'), 'help footer puts sentences and URLs on separate lines');
 ok(/Project started \d+ days? ago\./.test(root_.text) || /Project started today\./.test(root_.text), 'help shows how long ago the project started');
 const links = (await core.runBotCommand('/links', { site: 'https://www.naser.trade' })).text;
 ok(!/youtube/i.test(links) && links.includes('twitch.tv/naserhim') && links.includes('it is not us'), 'links list only official accounts and the impersonation warning');
@@ -60,7 +61,7 @@ const roles = (await core.runBotCommand('/role', { site: 'https://www.naser.trad
 ok(roles.includes('Update your roles by signing in to Discord or Root via the bot. Soon.') && !roles.includes('@everyone'), '/roles explains how to update roles and never pings @everyone');
 
 const trial = (await core.runBotCommand('/trial', { site: 'https://www.naser.trade' })).text;
-ok(trial.includes('$100 plan for 1 month free before public release') && trial.includes('subject to eligibility'), '/trial shows the free-month offer and its eligibility condition');
+ok(trial.includes('$100 Discord role free for 30 days') && trial.includes('subject to eligibility'), '/trial shows the free Discord role offer and its eligibility condition');
 
 // ---- Telegram ----
 const tg = (text, type = 'private', secret = 'tg-secret') => post('/api/bot/telegram', { message: { text, chat: { id: 123, type } } }, { 'X-Telegram-Bot-Api-Secret-Token': secret });

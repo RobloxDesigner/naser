@@ -47,6 +47,6 @@ sqlite.exec("UPDATE announcements SET created_at = created_at - 91 * 86400000 WH
 ok((await (await call('/api/announcements')).json()).announcements.length === 1, 'announcements older than 90 days are hidden');
 ok(page.includes('id="updates-feed"') && page.includes('href="#updates"') && /\/updates\.js\?v=/.test(page), 'homepage has the Updates hub, nav link and script');
 const guide = await (await call('/guide')).text();
-ok(guide.includes('id="updates"') && guide.includes('id="plans"') && /Silver, Gold and Champion/.test(guide) && /App Store week/.test(guide), 'guide shows updates, plans and App Store week note');
+ok(guide.includes('How to make your page') && guide.includes('NASER Membership') && /discord\.gg\/6q2w4ks72c/.test(guide) && /App Store week/.test(guide) && !/<script\b/i.test(guide), 'guide covers setup, membership, App Store week and the official Discord invite without scripts');
 const js = await call('/updates.js');
 ok(js.status === 200 && (await js.text()).includes('/api/announcements'), 'updates.js is served');

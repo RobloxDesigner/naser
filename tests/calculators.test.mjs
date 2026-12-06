@@ -30,8 +30,8 @@ ok(api && typeof api.projectTrend === "function" && typeof api.planBudget === "f
 const hit = api.projectTrend({ current: 20000, dailyNet: 10, target: 20000 });
 ok(hit.reached === true && hit.days === 0, "trend: already at target is reached");
 
-const grow = api.projectTrend({ current: 16879, dailyNet: 40, target: 20000 });
-ok(!grow.reached && grow.days === Math.ceil((20000 - 16879) / 40) && grow.remaining === 20000 - 16879, "trend: projects days from Dec snapshot to 20K");
+const grow = api.projectTrend({ current: 12213, dailyNet: 40, target: 20000 });
+ok(!grow.reached && grow.days === Math.ceil((20000 - 12213) / 40) && grow.remaining === 20000 - 12213, "trend: projects days from Dec snapshot to 20K");
 
 const stalled = api.projectTrend({ current: 100, dailyNet: 0, target: 200 });
 ok(!stalled.reached && !Number.isFinite(stalled.days) && stalled.paceNeeded === 100 / 30, "trend: zero growth asks for a 30-day pace");
@@ -42,9 +42,10 @@ ok(plan.weeks.length === 3 && plan.weeks[0].cap === 200 && plan.weeks[1].cap ===
 ok(api.planBudget(0).spendPool === 0 && api.planBudget(-5).cash === 0, "budget: non-positive cash is treated as zero");
 
 const home = read("index.html");
-ok(home.includes('id="story"') && home.includes("Overview of the past"), "home has past overview section");
+ok(home.includes('id="story"') && home.includes("Private development") && home.includes("Public release"), "home has private/public company timeline");
+ok(home.includes("Nov 29, 2026") && home.includes("2020"), "timeline stamps private 2020 and public Nov 29, 2026");
 ok(home.includes('id="tools"') && home.includes('id="trend-form"') && home.includes('id="budget-form"'), "home has trend and budget calculators");
-ok(home.includes("Dec 4–10, 2026") && home.includes('id="release-window"'), "home announces this week's release window");
+ok(home.includes("Dec 4–10, 2026") && home.includes('id="release-window"') && home.includes("data-public-since"), "home announces public release and store window");
 ok(home.includes('src="calculators.js"'), "home loads calculators.js");
 
 const styles = read("styles.css");

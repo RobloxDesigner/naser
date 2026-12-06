@@ -6,7 +6,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const src = readFileSync(root + '/dist/server/index.js', 'utf8');
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default;
 const sqlite = new DatabaseSync(':memory:');
-for (const f of ['0000_public_feed', '0001_memberships', '0008_profits']) sqlite.exec(readFileSync(root + `/migrations/${f}.sql`, 'utf8'));
+for (const f of ['0000_public_feed', '0001_memberships', '0003_profiles', '0004_profile_perks', '0007_profile_activity', '0008_profits', '0011_member_ledger_views', '0015_membership_plan']) sqlite.exec(readFileSync(root + `/migrations/${f}.sql`, 'utf8'));
 const mk = (sql, args = []) => ({
   bind: (...a) => mk(sql, a),
   first: async () => sqlite.prepare(sql).get(...args) ?? null,
@@ -15,7 +15,7 @@ const mk = (sql, args = []) => ({
 });
 const env = { DB: { prepare: (s) => mk(s) }, SITE_ORIGIN: 'https://naser.trade', SESSION_SECRET: 'sess', STRIPE_WEBHOOK_SECRET: 'whsec',
   DISCORD_CLIENT_ID: '1', DISCORD_CLIENT_SECRET: 's', DISCORD_BOT_TOKEN: 'b', DISCORD_GUILD_ID: '999999999999999999',
-  STRIPE_SECRET_KEY: 'sk', STRIPE_PRICE_GOLD: 'price_g', OWNER_DISCORD_IDS: '123456789012345678' };
+  STRIPE_SECRET_KEY: 'sk', STRIPE_PRICE_MEMBERSHIP: 'price_g', OWNER_DISCORD_IDS: '123456789012345678' };
 globalThis.fetch = async () => new Response('?', { status: 500 });
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
 const call = (path, init = {}) => worker.fetch(new Request('https://naser.trade' + path, init), env, { waitUntil() {} });
@@ -28,7 +28,7 @@ await hook(inv);
 const t = sqlite.prepare('SELECT * FROM profit_total').get();
 ok(Number(t.sales) === 1 && Number(t.gross_cents) === 10000, 'sale recorded once (idempotent)');
 ok(Number(t.net_cents) === 10000 - 320, 'net = $100 - 2.9% - 30c');
-ok(sqlite.prepare("SELECT plan FROM sales WHERE id='in_1'").get().plan === 'gold', 'plan taken from price id');
+ok(sqlite.prepare("SELECT plan FROM sales WHERE id='in_1'").get().plan === 'membership', 'plan taken from price id');
 await hook({ type: 'invoice.paid', created: 1700000001, data: { object: { id: 'in_free', customer: 'c', amount_paid: 0, lines: { data: [{ price: { id: 'price_g' } }] } } } });
 ok(Number(sqlite.prepare('SELECT * FROM profit_total').get().sales) === 1, 'free-trial invoice is not a sale');
 await hook({ type: 'invoice.paid', created: 1700000002, data: { object: { id: 'in_100', customer: 'c', amount_paid: 10000, lines: { data: [{ price: { id: 'price_other' } }] } } } });
