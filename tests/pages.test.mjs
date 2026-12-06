@@ -62,6 +62,18 @@ for (const path of ['/', '/guide', '/u/naser']) {
 // Links on the main pages go through the profile page.
 const home = await (await call('/home')).text();
 const guide = await (await call('/guide')).text();
+
+// Homepage deep links into the guide must land on real section ids (and trial/wallet tips).
+const guideIds = new Set([...guide.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id));
+const homeGuideLinks = [...home.matchAll(/\bhref="\/guide#([^"]+)"/g)].map(([, fragment]) => fragment);
+ok(homeGuideLinks.length > 0, 'home links to guide sections');
+for (const fragment of new Set([...homeGuideLinks, 'connect', 'page', 'trial'])) {
+  ok(guideIds.has(fragment), `guide deep link #${fragment} resolves`);
+}
+for (const fragment of ['build', 'trial']) {
+  ok(guide.includes(`href="/home#${fragment}"`) && home.includes(`id="${fragment}"`), `guide link to /home#${fragment} resolves`);
+}
+
 const officialFallbacks = new Set(["https://discord.gg/6q2w4ks72c","https://t.me/naserhim","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://www.instagram.com/757meeladfazlee","https://www.facebook.com/profile.php?id=61584451554254","https://fomo.family/profile/devnaserhim","https://www.twitch.tv/naserhim","https://www.youtube.com/@DevNaser"]);
 const safetyLinks = new Set(["https://www.facebook.com/ReportingFraud","https://safety.google/safety/"]);
 const socialFallbacks = [...(home + guide).matchAll(/href="(https:\/\/(?:discord\.gg|t\.me|x\.com|www\.(?:tiktok|instagram|facebook|youtube|twitch)\.(?:com|tv)|fomo\.family)[^"\s]*)"/g)].map((m) => m[1]);

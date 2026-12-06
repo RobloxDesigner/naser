@@ -51,3 +51,12 @@ State at start: build OK, all 11 test files passed. State at end: build OK, all 
 - Public copy aligned to one NASER Membership plan; launch checklist and bot `/plans` / `/trial` text refreshed.
 - Twitch bio icon points at `twitch.tv/naserhim`; footer version label set to v5.
 - Docs refreshed: README, PROJECT_STATUS, CHANGES-v5.
+
+## 2026-12-05 (plain-language update)
+
+- Homepage, guide, and support rewritten in short beginner English for older users and people new to the internet.
+- Restored missing guide deep links from the home page: `#page`, `#trial`, `#connect` (plus regression tests).
+- Support copy corrected: Apple / Google / Facebook sign-in are live (not “planned only”).
+- Automated suite: `PLACEHOLDER_BUILD=1 node build.mjs` then `node --test` on all test files except the long-running `dev-server.mjs` — 30 pass.
+- PC worker was not connected for this run; local desktop/mobile preview used instead. Owner can reconnect with `agent worker start` for on-PC retest.
+- Still open / owner: merge Countershift PR #43 + `deploy-v5.ps1`; live site lag behind `main` until deploy.
