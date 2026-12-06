@@ -49,6 +49,12 @@ There is **no** local password database and **no** NASER-issued OTP/security-cod
 3. Stripe Checkout inside a thin iOS wrapper can fail Apple 3.1.1; sell memberships on the website or add IAP.
 4. Cloudflare challenge can block non-browser scrapers; that is intentional edge security.
 
+## FBI Countershift (Dec 2026)
+
+Public FBI Cyber campaign: https://www.fbi.gov/countershift (TikTok launch from @fbi). Naser LLC readiness map, secret kill-switches, SI/AI human-approval rules, and IC3 reporting path: `docs/countershift-readiness.md`. Public disclosure policy: `/security-policy` (also linked from `security.txt`).
+
+Session kill-switch: set Worker var `SESSION_EPOCH` and redeploy; cookies that lack that epoch are rejected immediately.
+
 ## Pass criteria used for this pack
 
 - [x] Discord OAuth state + session HMAC verified in tests
@@ -58,3 +64,5 @@ There is **no** local password database and **no** NASER-issued OTP/security-cod
 - [x] No NASER password store
 - [x] Official Discord invite unified to `6q2w4ks72c`
 - [x] Copyright and legal names locked to Gulwais Fazlee / Meelad Naser Fazlee / Naser LLC
+- [x] Session epoch kill-switch covered in `tests/auth-security-deep.test.mjs`
+- [x] security.txt Policy URL + `/security-policy` page
