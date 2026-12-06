@@ -39,6 +39,7 @@ Owner and manager have already reviewed legal pages. An independent attorney has
 | EIN | Owner action |
 | D-U-N-S | Owner action |
 | Stripe live verification / appeal | Owner action (see `docs/business-setup-2026-12-04.md`) |
+| FBI Countershift cyber playbook | See `docs/countershift-readiness.md` (session kill-switch, IC3, secret inventory) |
 | Demo reviewer account | Owner action |
 | More phone screenshots (dashboard / profile / plans) | Owner polish |
 
