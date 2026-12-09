@@ -201,6 +201,10 @@ function membershipReady(env) {
 const tierAvailable = (env, tier) => tier === "membership" && Boolean(membershipPrice(env));
 const siteOrigin = (request, env) => env.SITE_ORIGIN || new URL(request.url).origin;
 
+// Optional public var SESSION_EPOCH: when set, every signed-in cookie must carry the same epoch.
+// Bump it (and redeploy) to cut off stolen sessions in minutes — Countershift "defend at machine speed".
+const sessionEpoch = (env) => String(env.SESSION_EPOCH || "").trim();
+
 async function sessionOf(request, env) {
   if (!env.SESSION_SECRET) return null;
   const raw = readCookies(request).naser_session;
@@ -208,7 +212,10 @@ async function sessionOf(request, env) {
   if (!body || !signature || !safeEqual(signature, await hmacHex(env.SESSION_SECRET, body))) return null;
   try {
     const session = JSON.parse(b64uDecode(body));
-    return isSessionUid(session.uid) && session.exp > Date.now() ? session : null;
+    if (!isSessionUid(session.uid) || !(session.exp > Date.now())) return null;
+    const epoch = sessionEpoch(env);
+    if (epoch && session.epoch !== epoch) return null;
+    return session;
   } catch {
     return null;
   }
@@ -216,13 +223,16 @@ async function sessionOf(request, env) {
 
 async function makeSession(env, user, staff = false) {
   // staff is only a hint for showing the dashboard; every staff action re-checks Discord (see staffLevel).
-  const body = b64uEncode(JSON.stringify({
+  const payload = {
     uid: user.id,
     name: String(user.username || user.name || "member").slice(0, 40),
     provider: user.provider || "discord",
     staff: Boolean(staff),
     exp: Date.now() + 7 * 86400000
-  }));
+  };
+  const epoch = sessionEpoch(env);
+  if (epoch) payload.epoch = epoch;
+  const body = b64uEncode(JSON.stringify(payload));
   return `${body}.${await hmacHex(env.SESSION_SECRET, body)}`;
 }
 

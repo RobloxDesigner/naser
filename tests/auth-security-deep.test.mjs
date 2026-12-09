@@ -122,6 +122,24 @@ const cookieMap = (header) => Object.fromEntries((header || '').split(/,(?=[^;]+
   const txt = await call('/.well-known/security.txt');
   const body = await txt.text();
   ok(txt.status === 200 && /Contact:/.test(body) && /Canonical:/.test(body), 'security.txt is published');
+  ok(/Policy:\s*https:\/\/www\.naser\.trade\/security-policy/.test(body), 'security.txt Policy points at /security-policy');
+  const policy = await call('/security-policy');
+  const policyBody = await policy.text();
+  ok(policy.status === 200 && /Security policy/i.test(policyBody) && /ic3\.gov/i.test(policyBody), 'security-policy page is published');
+}
+
+// 5b) SESSION_EPOCH kill-switch rejects stale cookies (Countershift: cut off stolen sessions)
+{
+  const locked = { ...env, SESSION_EPOCH: '2026-12-05-1' };
+  const callEpoch = (path, init = {}) => worker.fetch(new Request(`https://naser.trade${path}`, init), locked, { waitUntil() {} });
+  const staleBody = Buffer.from(JSON.stringify({ uid: USER, name: 'alice', exp: Date.now() + 86400000 })).toString('base64url');
+  const staleSig = createHmac('sha256', 'sess-deep-test').update(staleBody).digest('hex');
+  const stale = await (await callEpoch('/api/me', { headers: { Cookie: `naser_session=${staleBody}.${staleSig}` } })).json();
+  ok(stale.user === null, 'cookie without matching SESSION_EPOCH is rejected');
+  const freshBody = Buffer.from(JSON.stringify({ uid: USER, name: 'alice', epoch: '2026-12-05-1', exp: Date.now() + 86400000 })).toString('base64url');
+  const freshSig = createHmac('sha256', 'sess-deep-test').update(freshBody).digest('hex');
+  const fresh = await (await callEpoch('/api/me', { headers: { Cookie: `naser_session=${freshBody}.${freshSig}` } })).json();
+  ok(fresh.user?.id === USER, 'cookie with matching SESSION_EPOCH is accepted');
 }
 
 // 6) Official join route + copyright / curator facts stay correct on the homepage

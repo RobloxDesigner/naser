@@ -34,6 +34,7 @@ migrations_dir = "migrations"
 # Public settings (IDs, not secrets). Secrets are added with `npx wrangler@4 secret put NAME`:
 # Store every credential as a Worker secret (wrangler secret put). Never commit credentials.
 # Social login secrets: GOOGLE_CLIENT_SECRET, APPLE_PRIVATE_KEY (or APPLE_CLIENT_SECRET), FACEBOOK_APP_SECRET
+# Optional: SESSION_EPOCH = "2026-12-05"  # bump + redeploy to invalidate all sign-in cookies
 [vars]
 SITE_ORIGIN = "https://www.example.com"
 DISCORD_CLIENT_ID = "REPLACE_ME"
