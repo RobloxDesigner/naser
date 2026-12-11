@@ -169,8 +169,9 @@ ok(!/mailto:/i.test(html), 'no email links');
   const before = globalThis.fetch;
   let called = false;
   globalThis.fetch = async (url, init) => {
-    const u = String(url);
-    if (u.includes('api.stripe.com')) called = true;
+    let host = "";
+    try { host = new URL(String(url)).hostname; } catch { host = ""; }
+    if (host === "api.stripe.com") called = true;
     return before(url, init);
   };
   store.clear();
