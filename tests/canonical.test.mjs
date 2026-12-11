@@ -12,7 +12,9 @@ let r = await call('https://naser.trade/u/alice?x=1');
 ok(r.status === 308 && r.headers.get('location') === 'https://www.naser.trade/u/alice?x=1', 'bare domain redirects to www with path and query');
 
 r = await call('https://naser.trade/');
-ok(r.status === 308 && r.headers.get('location') === 'https://www.naser.trade/', 'bare domain home redirects to www');
+ok(r.status === 302 && r.headers.get('location') === 'https://www.naser.trade/guide', 'bare domain root redirects once to the guide');
+r = await call('https://www.naser.trade/');
+ok(r.status === 302 && r.headers.get('location') === 'https://www.naser.trade/guide', 'www root redirects once to the guide');
 
 let hooked;
 try { hooked = await call('https://naser.trade/api/stripe/webhook', { method: 'POST', body: '{}' }); } catch { hooked = null; }

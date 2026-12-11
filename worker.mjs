@@ -195,8 +195,9 @@ const readCookies = (request) => {
 const setCookie = (name, value, maxAge) => `${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
 
 function membershipReady(env) {
+  // Discord sign-in does not depend on Stripe. The Stripe account is closed, so those keys are not required.
   return ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_BOT_TOKEN", "DISCORD_GUILD_ID",
-    "SESSION_SECRET", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"].every((name) => Boolean(env[name]));
+    "SESSION_SECRET"].every((name) => Boolean(env[name]));
 }
 const tierAvailable = (env, tier) => tier === "membership" && Boolean(membershipPrice(env));
 const siteOrigin = (request, env) => env.SITE_ORIGIN || new URL(request.url).origin;
@@ -603,16 +604,7 @@ async function membershipRoute(request, env, path) {
     const member = isDiscordUid(session.uid)
       ? await env.DB.prepare("SELECT * FROM memberships WHERE discord_id = ?").bind(session.uid).first()
       : null;
-    if (member?.stripe_subscription_id && env.STRIPE_SECRET_KEY && ["trialing", "active", "past_due", "unpaid", "incomplete"].includes(member.status)) {
-      try {
-        await stripeApi(env, `subscriptions/${encodeURIComponent(member.stripe_subscription_id)}`, {}, undefined, "DELETE");
-      } catch (error) {
-        // An already-cancelled subscription is fine; anything else stops here so nobody keeps paying for an account that is gone.
-        if (!/no such subscription|already.*cancel/i.test(String(error?.message))) {
-          return json({ error: "We couldn't cancel your subscription, so nothing was deleted. Try again, use Manage subscription, or email support." }, 502);
-        }
-      }
-    }
+    // The Stripe account is closed, so deletion does not call Stripe. Local payment rows stay for the retention rules.
     const page = await env.DB.prepare("SELECT uid FROM profiles WHERE discord_id = ?").bind(session.uid).first();
     const wallet = await env.DB.prepare("SELECT address FROM wallets WHERE discord_id = ?").bind(session.uid).first();
     const statements = [];
@@ -640,49 +632,8 @@ async function membershipRoute(request, env, path) {
   if (path === "/api/membership/checkout" || path === "/api/membership/portal") {
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
     if (!sameOrigin()) return json({ error: "Forbidden" }, 403);
-    const session = await sessionOf(request, env);
-    if (!session) return json({ error: "Sign in with Discord first" }, 401);
-    if (!isDiscordUid(session.uid)) return json({ error: "Link Discord (Sign in with Discord) to subscribe. Membership roles are Discord roles." }, 403);
-    const row = await env.DB.prepare("SELECT * FROM memberships WHERE discord_id = ?").bind(session.uid).first();
-    try {
-      if (path === "/api/membership/portal") {
-        if (!row?.stripe_customer_id) return json({ error: "No subscription to manage" }, 404);
-        const portal = await stripeApi(env, "billing_portal/sessions", { customer: row.stripe_customer_id, return_url: `${origin}/#membership` });
-        return json({ url: portal.url });
-      }
-      const body = await boundedJson(request).catch(() => null);
-      const tier = body?.tier;
-      if (!Object.hasOwn(TIERS, tier) || !tierAvailable(env, tier)) return json({ error: "That plan is not available" }, 400);
-      // Paid roles unlock premium channels, so buyers must already be verified members (same role as profiles).
-      if (roleIds(env.PROFILE_REQUIRED_ROLE).length > 0) {
-        let info;
-        try { info = await discordMember(env, session.uid); } catch { return json({ error: "Couldn't check your Discord roles. Try again shortly." }, 502); }
-        if (!info.eligible) {
-          return json({ error: info.inServer ? "Get the Member role in NASER HQ before subscribing." : "Join NASER HQ on Discord and get the Member role before subscribing." }, 403);
-        }
-      }
-      if (grantedTier(row)) return json({ error: "You already have a plan. Use Manage subscription to change it." }, 409);
-      const params = {
-        mode: "subscription", "line_items[0][price]": membershipPrice(env), "line_items[0][quantity]": "1",
-        client_reference_id: session.uid, success_url: `${origin}/#membership`, cancel_url: `${origin}/#membership`,
-        "subscription_data[metadata][discord_id]": session.uid, "subscription_data[metadata][tier]": tier,
-        "metadata[discord_id]": session.uid,
-        // FIRSTMONTH10 is applied for the customer. Stripe rejects allow_promotion_codes when discounts is set.
-        "discounts[0][promotion_code]": membershipPromo(env)
-      };
-      if (row?.stripe_customer_id) params.customer = row.stripe_customer_id;
-      if (env.STRIPE_AUTOMATIC_TAX === "true") params["automatic_tax[enabled]"] = "true";
-      // v25 referrals: a first-time buyer who came through someone's invite link (cookie set by /i/<UID>).
-      const refUid = Number(readCookies(request).naser_ref);
-      if (!row && Number.isSafeInteger(refUid) && refUid > 0) {
-        const ref = await env.DB.prepare("SELECT discord_id FROM profiles WHERE uid = ? AND hidden = 0 AND eligible = 1").bind(refUid).first().catch(() => null);
-        if (ref && ref.discord_id !== session.uid) params["subscription_data[metadata][referrer_id]"] = ref.discord_id;
-      }
-      const checkout = await stripeApi(env, "checkout/sessions", params);
-      return json({ url: checkout.url });
-    } catch {
-      return json({ error: "Could not reach the payment provider. Try again shortly." }, 502);
-    }
+    // The Stripe account is permanently closed. Do not create a Checkout session or a billing-portal session.
+    return json({ error: "Paid checkout is closed." }, 410);
   }
 
   if (path === "/api/stripe/webhook" && request.method === "POST") {
@@ -2010,7 +1961,7 @@ const PAGE_TTL = 300, PROFILE_TTL = 60; // seconds a page shell may be served fr
 
 
 /* ---------- 24/7 monitoring and security alerts ----------
-   A cron trigger (every 5 minutes) checks the site, database, Stripe and Discord, and posts to a Discord channel when
+   A cron trigger (every 5 minutes) checks the site, database and Discord, and posts to a Discord channel when
    something breaks, keeps failing, or recovers. Security events (bad webhook signatures, server errors) alert at most
    once every 10 minutes per type. Optional secrets: ALERT_WEBHOOK_URL (a Discord webhook) and HEARTBEAT_URL (a
    healthchecks.io style ping URL that also alerts you if this Worker stops running altogether). */
@@ -2041,8 +1992,6 @@ async function securityEvent(env, type, detail) {
     await sendAlert(env, "warning", `Security alert: ${type}`, detail);
   } catch { /* alerting must never break a request */ }
 }
-// Stripe's error type/code/message without any key material, so an alert says why a call was refused.
-const stripeWhy = (body) => body?.error ? ` (${[body.error.type, body.error.code, String(body.error.message || "").replace(/\b[rs]k_(?:live|test)_\w+/g, "[key]").slice(0, 110)].filter(Boolean).join(": ")})` : "";
 async function monitorChecks(env, ctx) {
   const origin = env.SITE_ORIGIN || "https://www.naser.trade";
   const results = [];
@@ -2056,7 +2005,16 @@ async function monitorChecks(env, ctx) {
     if (needle && !(await response.text()).includes(needle)) throw new Error(`${path} is missing "${needle}"`);
     return `${path} 200`;
   };
-  await check("Front page", () => page("/", "Naser"));
+  await check("Front page", async () => {
+    const response = await app.fetch(new Request(origin + "/"), env, ctx);
+    const guideHome = new URL("https://www.naser.trade/guide");
+    let target = null;
+    try { target = new URL(response.headers.get("Location") || ""); } catch { target = null; }
+    if (response.status !== 302 || target?.href !== guideHome.href) {
+      throw new Error(`/ returned ${response.status} ${response.headers.get("Location") || ""}`);
+    }
+    return "one hop to guide";
+  });
   await check("Full site", () => page("/home", "Naser"));
   await check("Guide", () => page("/guide"));
   await check("Memberships API", async () => {
@@ -2066,22 +2024,6 @@ async function monitorChecks(env, ctx) {
     return "enabled";
   });
   await check("Database", async () => { await env.DB.prepare("SELECT 1 AS ok").first(); });
-  await check("Stripe", async () => {
-    const response = await fetch("https://api.stripe.com/v1/prices/" + encodeURIComponent(membershipPrice(env)), { headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}` }, signal: AbortSignal.timeout(8000) });
-    const price = await response.json().catch(() => ({}));
-    if (!response.ok || price.active !== true) throw new Error(`price check ${response.status}${stripeWhy(price)}`);
-    if (price.livemode !== true) throw new Error("Stripe key is not in live mode");
-  });
-  await check("Stripe webhook", async () => {
-    const response = await fetch("https://api.stripe.com/v1/webhook_endpoints?limit=20", { headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}` }, signal: AbortSignal.timeout(8000) });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(`webhook list ${response.status}${stripeWhy(data)}`);
-    const live = (data.data || []).filter((endpoint) => endpoint.status === "enabled" && /\/api\/stripe\/webhook$/.test(endpoint.url));
-    if (!live.length) throw new Error("no enabled Stripe webhook points at /api/stripe/webhook");
-    const events = new Set(live.flatMap((endpoint) => endpoint.enabled_events || []));
-    const missing = ["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"].filter((type) => !events.has(type) && !events.has("*"));
-    if (missing.length) throw new Error(`webhook is missing events: ${missing.join(", ")}`);
-  });
   await check("Discord bot", async () => {
     const response = await fetch(`https://discord.com/api/v10/guilds/${env.DISCORD_GUILD_ID}`, { headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` }, signal: AbortSignal.timeout(8000) });
     if (!response.ok) throw new Error(`Discord returned ${response.status}`);
@@ -2132,6 +2074,11 @@ const app = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
+    // One hop from either host to the guide. This runs before the canonical-host redirect so / does not bounce twice.
+    const guideHome = new URL("https://www.naser.trade/guide");
+    if (path === "/" && (request.method === "GET" || request.method === "HEAD")) {
+      return new Response(null, { status: 302, headers: { Location: guideHome.href, "Cache-Control": "no-store" } });
+    }
     // One canonical host: sign-in cookies and same-origin checks only work on SITE_ORIGIN.
     // ALIAS_HOSTS (comma-separated, e.g. "naser.com,www.naser.com") are other domains that also 308 to the canonical host,
     // keeping path and query, so search engines fold them into one brand. Empty or unset means no aliases (nothing changes).

@@ -20,14 +20,13 @@ test("public join link is a temporary redirect to the official Discord", async (
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("allow"), "GET, HEAD");
 });
-test("homepage has service metadata even when a database is unavailable", async () => {
+test("root redirects once to the guide even when a database is unavailable", async () => {
   const response = await request("/");
-  assert.equal(response.status, 200);
-  const html = await response.text();
-  assert.match(html, /<title>Naser Services \(NASER HQ\) \| Your own page\. One link\.<\/title>/);
-  assert.match(html, /<meta name="description" content="Naser Services \(NASER HQ\) is an online service/);
-  assert.equal((html.match(/<meta name="description"/g) || []).length, 1);
-  assert.match(html, /<link rel="canonical" href="https:\/\/www\.naser\.trade\/">/);
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get("location"), "https://www.naser.trade/guide");
+  const home = await request("/home");
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /Naser Services/);
 });
 test("individual profile pages retain their own metadata", async () => {
   const response = await request("/u/example");

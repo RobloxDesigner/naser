@@ -9,20 +9,18 @@ const env = { SITE_ORIGIN: 'https://www.naser.trade' };
 const call = (path, host = 'www.naser.trade', init = {}) => worker.fetch(new Request(`https://${host}${path}`, init), env, { waitUntil() {} });
 
 let r = await call('/');
-let page = await r.text();
-ok(r.status === 200 && /<meta name="robots" content="index, follow">/.test(page) && !/noindex/.test(page), 'front page is the hub and is indexable');
-ok(/<link rel="canonical" href="https:\/\/www\.naser\.trade\/">/.test(page), 'front page canonical is the site root');
-ok(page.includes('id="membership"') && page.includes('data-tier="membership"') && page.includes('$10 your first month, then $100/month') && page.includes('id="member-manage"'), 'hub has the single membership plan');
+ok(r.status === 302 && r.headers.get('location') === 'https://www.naser.trade/guide', 'root redirects once to the guide');
+r = await call('/u/naser'); let page = await r.text();
+ok(r.status === 200 && page.includes('id="membership"') && page.includes('Paid checkout is closed') && page.includes('id="member-manage"') && !/Subscribe/.test(page), 'hub keeps membership and does not offer a subscribe button');
 ok(page.includes('/profile.js?v='), 'hub loads the profile script');
-r = await call('/u/naser'); page = await r.text();
-ok(r.status === 200 && page.includes('id="membership"'), '/u/naser serves the same hub');
+ok(r.status === 200 && page.includes('id="membership"'), '/u/naser serves the hub');
 r = await call('/home'); page = await r.text();
 ok(r.status === 200 && page.includes('Welcome to Naser Services'), 'full site lives at /home');
 const external = [...page.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"/g)].map((m) => m[1]).filter((u) => !/^https?:\/\/(www\.)?naser\.trade(\/|$)/.test(u));
 const officialFallbacks = new Set(["https://discord.gg/6q2w4ks72c","https://t.me/naserhim","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://www.instagram.com/757meeladfazlee","https://www.facebook.com/profile.php?id=61584451554254","https://fomo.family/profile/devnaserhim","https://www.twitch.tv/naserhim","https://www.youtube.com/@DevNaser"]);
 ok(external.every((u) => officialFallbacks.has(u) || /^https:\/\/(dexscreener\.com\/|powercabtaxi\.com(\/|$))/.test(u)), '/home outbound links use approved official destinations');
 r = await call('/', 'naser.trade');
-ok(r.status === 308 && r.headers.get('location') === 'https://www.naser.trade/', 'bare domain goes to the hub');
+ok(r.status === 302 && r.headers.get('location') === 'https://www.naser.trade/guide', 'bare domain root redirects once to the guide');
 let threw = false;
 try { await worker.scheduled({ cron: '*/5 * * * *' }, env, { waitUntil: (p) => p.catch(() => { threw = true; }) }); } catch { threw = true; }
 ok(!threw, 'monitor cron runs without crashing when the database is missing');

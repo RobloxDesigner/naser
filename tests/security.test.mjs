@@ -93,13 +93,13 @@ discordDown = false;
 store.clear();
 const checkout = (cookie) => call('/api/membership/checkout', { method: 'POST', body: '{"tier":"membership"}', headers: { Cookie: cookie, Origin: 'https://naser.trade', 'Content-Type': 'application/json' } });
 r = await checkout(carol);
-ok(r.status === 403 && stripeCalls === 0, 'no Member role: cannot start a checkout');
-ok((await checkout(alice)).status === 200 && stripeCalls === 1, 'verified member can check out');
+ok(r.status === 410 && stripeCalls === 0, 'checkout is closed even without the Member role');
+ok((await checkout(alice)).status === 410 && stripeCalls === 0, 'paid checkout is closed and does not call Stripe');
 
 // Canonical host and headers
 r = await call('/u/alice?x=1', {}, 'www.naser.trade');
 ok(r.status === 308 && r.headers.get('location') === 'https://naser.trade/u/alice?x=1', 'www redirects to the canonical host');
-r = await call('/');
+r = await call('/home');
 const csp = r.headers.get('content-security-policy') || '';
 ok(/script-src 'self'/.test(csp) && /frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp) && !/script-src[^;]*(unsafe-inline|unsafe-eval)/.test(csp), 'strict Content-Security-Policy on pages');
 ok(r.headers.get('cross-origin-opener-policy') === 'same-origin', 'COOP set');
@@ -164,18 +164,18 @@ ok(!/mailto:/i.test(html), 'no email links');
   ok((await (await call('/sitemap.xml')).text()).includes('https://www.naser.trade/guide'), 'guide is in the sitemap');
 }
 
-// Promo codes (e.g. FIRST72) can be entered at Stripe checkout
+// Paid checkout stays closed even when a member is signed in.
 {
   const before = globalThis.fetch;
-  let body = null;
+  let called = false;
   globalThis.fetch = async (url, init) => {
     const u = String(url);
-    if (u.includes('checkout/sessions')) { body = new URLSearchParams(init.body); return Response.json({ url: 'https://checkout.stripe.com/x' }); }
+    if (u.includes('api.stripe.com')) called = true;
     return before(url, init);
   };
   store.clear();
   const r = await call('/api/membership/checkout', { method: 'POST', body: '{"tier":"membership"}', headers: { Cookie: alice, Origin: 'https://naser.trade', 'Content-Type': 'application/json' } });
-  ok(r.status === 200 && body?.get('discounts[0][promotion_code]') === 'promo_1UiqH7Pb0aU1E1Ees2CVbSEP' && !body?.has('allow_promotion_codes') && body?.get('line_items[0][price]') === 'price_1UiqGvPb0aU1E1Eeye8jojhF', 'checkout applies the first-month code and the membership price');
+  ok(r.status === 410 && !called, 'checkout does not call Stripe');
   globalThis.fetch = before;
 }
 

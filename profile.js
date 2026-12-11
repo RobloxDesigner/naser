@@ -344,12 +344,6 @@ if (["naser.trade", "www.naser.trade"].includes(location.hostname)) {
   const buttons = [...section.querySelectorAll("[data-tier]")];
   const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
   let signedIn = false;
-  async function postJson(url, body) {
-    const response = await fetch(url, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "Something went wrong");
-    return data;
-  }
   async function load() {
     let me;
     try { me = await (await fetch("/api/me", { credentials: "same-origin" })).json(); }
@@ -359,30 +353,27 @@ if (["naser.trade", "www.naser.trade"].includes(location.hostname)) {
     get("member-logout").hidden = !signedIn;
     get("member-manage").hidden = !me.membership;
     if (!me.enabled) status.textContent = "Memberships open soon.";
-    else if (!signedIn) status.textContent = "Sign in with Discord to subscribe.";
+    else if (!signedIn) status.textContent = "Paid checkout is closed. Sign in to use your page.";
     else if (me.membership) {
       const plan = me.membership.tier[0].toUpperCase() + me.membership.tier.slice(1);
       const state = me.membership.status === "trialing" ? "free trial" : me.membership.status === "past_due" ? "payment needed" : "active";
       const until = me.membership.periodEnd ? ` · renews or ends ${date.format(me.membership.periodEnd)}` : "";
       status.textContent = `Signed in as ${me.user.name}. Your plan: ${plan} (${state})${until}.`;
-    } else status.textContent = `Signed in as ${me.user.name}. Pick a plan below.`;
+    } else status.textContent = `Signed in as ${me.user.name}. Paid checkout is closed.`;
     for (const button of buttons) {
       const tier = button.dataset.tier, current = me.membership?.tier === tier;
-      button.disabled = !me.enabled || !me.tiers?.[tier] || current || Boolean(me.membership);
-      button.textContent = current ? "Current plan" : !me.enabled || !me.tiers?.[tier] ? "Opening soon" : "Subscribe";
-      button.closest("[data-tier-card]").classList.toggle("current", current);
+      button.disabled = true;
+      button.textContent = current ? "Current plan" : "Checkout closed";
+      button.closest("[data-tier-card]")?.classList.toggle("current", current);
     }
   }
   for (const button of buttons) {
-    button.addEventListener("click", async () => {
-      if (!signedIn) { location.href = "/auth/discord"; return; }
-      button.disabled = true;
-      try { location.href = (await postJson("/api/membership/checkout", { tier: button.dataset.tier })).url; }
-      catch (error) { status.textContent = error.message; button.disabled = false; }
+    button.addEventListener("click", () => {
+      status.textContent = "Paid checkout is closed.";
     });
   }
-  get("member-manage").addEventListener("click", async () => {
-    try { location.href = (await postJson("/api/membership/portal")).url; } catch (error) { status.textContent = error.message; }
+  get("member-manage").addEventListener("click", () => {
+    status.textContent = "Paid checkout is closed.";
   });
   get("member-logout").addEventListener("click", async () => {
     await fetch("/api/membership/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
