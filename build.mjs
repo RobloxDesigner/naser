@@ -35,7 +35,12 @@ const staffHtml = await read("staff.html", "utf8");
 const staffScript = await read("staff.js", "utf8");
 const withQuotes = (source) => source.replace("/* MARKET_QUOTE_SOURCE */", () => marketQuotes);
 const script = withQuotes(rawScript);
-const worker = withQuotes(rawWorker).replace("/* BOT_COMMANDS_SOURCE */", () => botCommands);
+const azureHubSource = await read("azure-hub.mjs", "utf8");
+if (!rawWorker.includes("/* AZURE_HUB_SOURCE */")) {
+  console.error("worker.mjs is missing /* AZURE_HUB_SOURCE */.");
+  process.exit(1);
+}
+const worker = withQuotes(rawWorker).replace("/* BOT_COMMANDS_SOURCE */", () => botCommands).replace("/* AZURE_HUB_SOURCE */", () => azureHubSource);
 if (/mailto:|__CONTACT_EMAIL__/.test(verifyHtml + staffHtml + html + script + profileHtml + profileScript + guideHtml + updatesScript)) {
   console.error("Found an email link. Contact is Discord only: remove it before building.");
   process.exit(1);
@@ -52,6 +57,16 @@ const globeScript = `(() => {\n${cobeLocal}\n${await read("globe.js", "utf8")}\n
 // browsers fetch the new files at once instead of mixing new pages with a cached old stylesheet.
 const { createHash } = await import("node:crypto");
 const stamp = (text) => createHash("sha256").update(text).digest("hex").slice(0, 10);
+const [azureCss, azureJs, azureHubPage, azureSubmitPage, azureFeaturedPage, azureResultsPage] = await Promise.all([
+  read("azure-hub.css", "utf8"), read("azure-hub.js", "utf8"),
+  read("azure-hub.html", "utf8"), read("azure-hub-submit.html", "utf8"), read("azure-hub-featured.html", "utf8"),
+  read("azure-hub-results.html", "utf8")
+]);
+const azurePublic = azureHubPage + azureSubmitPage + azureFeaturedPage + azureResultsPage + azureJs + azureCss + azureHubSource;
+if (/gmail\.com|rosexdev1|devnaser61|api\.stripe\.com|squareup\.com|checkout\.stripe\.com/i.test(azurePublic)) {
+  console.error("Azure Hub must not include a personal Gmail address or a live payment API.");
+  process.exit(1);
+}
 // V30.5: report page, app support (manifest, icons, offline helper) and the favicon on every page.
 const [reportHtml, reportScript, deleteHtml, deleteScript, manifest, swScript, faviconSvg, supportHtmlRaw] = await Promise.all([
   read("report.html", "utf8"), read("report.js", "utf8"), read("delete-account.html", "utf8"), read("delete-account.js", "utf8"), read("manifest.webmanifest", "utf8"), read("sw.js", "utf8"), read("favicon.svg", "utf8"),
@@ -74,12 +89,14 @@ const versioned = (page) => withAppHead(page)
   .replace(/(src=")(\/?)calculators\.js"/g, `$1/calculators.js?v=${stamp(calculatorsScript)}"`)
   .replace(/(src=")(\/?)globe\.js"/g, `$1/globe.js?v=${stamp(globeScript)}"`)
   .replace(/(src=")(\/?)dashboard\.js"/g, `$1/dashboard.js?v=${stamp(dashboardScript)}"`)
-  .replace(/(src=")(\/?)profits\.js"/g, `$1/profits.js?v=${stamp(profitsScript)}"`);
+  .replace(/(src=")(\/?)profits\.js"/g, `$1/profits.js?v=${stamp(profitsScript)}"`)
+  .replace(/(href=")(\/?)azure-hub\.css"/g, `$1/azure-hub.css?v=${stamp(azureCss)}"`)
+  .replace(/(src=")(\/?)azure-hub\.js"/g, `$1/azure-hub.js?v=${stamp(azureJs)}"`);
 
 await mkdir(new URL("dist/server/", root), { recursive: true });
 // A short id of this build, so a page cached at the edge by an older deploy is never served after a new one.
 const adPlannerHtml = await readFile(new URL("ad-planner.html", root), "utf8");
-const buildId = stamp(adPlannerHtml + html + guideHtml + profileHtml + supportHtml + script + worker + JSON.stringify(legal));
+const buildId = stamp(adPlannerHtml + html + guideHtml + profileHtml + supportHtml + azureHubPage + azureSubmitPage + azureFeaturedPage + azureResultsPage + script + worker + JSON.stringify(legal));
 const legalEntries = LEGAL_PATHS.map((p) => `  "${p}": { type: "text/html; charset=utf-8", body: ${JSON.stringify(withAppHead(renderLegalPage(p, legal)))} },`).join("\n");
 // RFC 9116 contact file (Cloudflare's security scan asks for one). The Expires date must be refreshed once a year.
 const securityTxt = `Contact: mailto:${legal.supportEmail}\nContact: https://www.naser.trade/u/naser\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: en\nCanonical: https://www.naser.trade/.well-known/security.txt\n`;
@@ -111,18 +128,23 @@ ${legalEntries}
   "/staff": { type: "text/html; charset=utf-8", body: ${JSON.stringify(withAppHead(staffHtml))} },
   "/report": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(reportHtml))} },
   "/delete-account": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(deleteHtml))} },
-  "/support": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(supportHtml))} }
+  "/support": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(supportHtml))} },
+  "/azure-hub": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(azureHubPage))} },
+  "/azure-hub/submit": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(azureSubmitPage))} },
+  "/azure-hub/results": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(azureResultsPage))} },
+  "/azure-hub/featured": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(azureFeaturedPage))} }
 };`
 ));
 
 // Static files are served by Workers Assets (binding ASSETS, directory dist/public): Cloudflare answers them
 // from its edge without running the Worker. Only the HTML pages (CSP headers, profile cards) and /api stay in code.
 const ROBOTS = "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /profits\nDisallow: /dashboard\nDisallow: /report\nSitemap: https://www.naser.trade/sitemap.xml\n";
-const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/home</loc></url><url><loc>https://www.naser.trade/guide</loc></url><url><loc>https://www.naser.trade/verify</loc></url><url><loc>https://www.naser.trade/u/naser</loc></url><url><loc>https://www.naser.trade/delete-account</loc></url><url><loc>https://www.naser.trade/support</loc></url>' + LEGAL_PATHS.map((p) => `<url><loc>https://www.naser.trade${p}</loc></url>`).join("") + '</urlset>';
+const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.naser.trade/</loc></url><url><loc>https://www.naser.trade/azure-hub/submit</loc></url><url><loc>https://www.naser.trade/azure-hub/results</loc></url><url><loc>https://www.naser.trade/azure-hub/featured</loc></url><url><loc>https://www.naser.trade/u/naser</loc></url><url><loc>https://www.naser.trade/delete-account</loc></url><url><loc>https://www.naser.trade/support</loc></url>' + LEGAL_PATHS.map((p) => `<url><loc>https://www.naser.trade${p}</loc></url>`).join("") + '</urlset>';
 await mkdir(new URL("dist/public/", root), { recursive: true });
 const asset = (name, contents) => writeFile(new URL(`dist/public/${name}`, root), contents);
 await Promise.all([
   asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript), asset("calculators.js", calculatorsScript), asset("globe.js", globeScript),
+  asset("azure-hub.css", azureCss), asset("azure-hub.js", azureJs),
   asset("ad-planner.js", await readFile(new URL("ad-planner.js", root))), asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image), asset("staff.js", staffScript), asset("dashboard.js", dashboardScript), asset("profits.js", profitsScript),
   asset("report.js", reportScript), asset("delete-account.js", deleteScript), asset("manifest.webmanifest", manifest), asset("sw.js", swScript), asset("favicon.svg", faviconSvg),
   ...ICONS.map((name, i) => asset(name, iconFiles[i])),
@@ -137,6 +159,8 @@ await Promise.all([
     "/globe.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/dashboard.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/profits.js", "  Cache-Control: public, max-age=31536000, immutable",
+    "/azure-hub.css", "  Cache-Control: public, max-age=31536000, immutable",
+    "/azure-hub.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/report.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/delete-account.js", "  Cache-Control: public, max-age=31536000, immutable",
     // The offline helper and manifest must update promptly; icons can be cached for a day.

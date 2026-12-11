@@ -273,22 +273,24 @@ async function resolveAuthAccount(env, { provider, subject, name, email }) {
   return { id: `acct:${accountId}`, username: String(name || "member").slice(0, 40), provider };
 }
 
+const OAUTH_NEXT = {
+  staff: "/staff",
+  dashboard: "/dashboard",
+  report: "/report",
+  delete: "/delete-account",
+  "azure-submit": "/azure-hub/submit",
+  "azure-featured": "/azure-hub/featured"
+};
+
 function oauthNextCookies(request) {
   const nextPage = new URL(request.url).searchParams.get("next");
-  return nextPage === "staff" || nextPage === "dashboard" || nextPage === "report" || nextPage === "delete"
-    ? [setCookie("naser_next", nextPage, 600)] : [];
+  return Object.hasOwn(OAUTH_NEXT, nextPage || "") ? [setCookie("naser_next", nextPage, 600)] : [];
 }
 
 function oauthLanding(origin, request, staff = false) {
-  const goStaffPage = readCookies(request).naser_next === "staff";
-  const goDashboard = readCookies(request).naser_next === "dashboard";
-  const goReport = readCookies(request).naser_next === "report";
-  const goDelete = readCookies(request).naser_next === "delete";
-  if (goStaffPage) return `${origin}/staff`;
-  if (goDashboard) return `${origin}/dashboard`;
-  if (goReport) return `${origin}/report`;
-  if (goDelete) return `${origin}/delete-account`;
-  return `${origin}${staff ? "/home#staff" : "/#profile"}`;
+  const next = OAUTH_NEXT[readCookies(request).naser_next];
+  if (next) return `${origin}${next}`;
+  return `${origin}${staff ? "/staff" : "/"}`;
 }
 
 async function finishSocialLogin(env, request, origin, identity, clearCookies) {
@@ -425,17 +427,17 @@ async function membershipRoute(request, env, path) {
     const state = params.get("state");
     const expected = readCookies(request).naser_oauth;
     const clear = setCookie("naser_oauth", "", 0);
-    if (!code || !state || !expected || !safeEqual(state, expected)) return redirect(`${origin}/#membership`, [clear]);
+    if (!code || !state || !expected || !safeEqual(state, expected)) return redirect(`${origin}/`, [clear]);
     const tokenResponse = await fetch("https://discord.com/api/v10/oauth2/token", {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, client_secret: env.DISCORD_CLIENT_SECRET,
         grant_type: "authorization_code", code, redirect_uri: `${origin}/auth/discord/callback` })
     });
-    if (!tokenResponse.ok) return redirect(`${origin}/#membership`, [clear]);
+    if (!tokenResponse.ok) return redirect(`${origin}/`, [clear]);
     const { access_token: accessToken } = await tokenResponse.json();
     const userResponse = await fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: `Bearer ${accessToken}` } });
     const user = userResponse.ok ? await userResponse.json() : null;
-    if (!user || !isDiscordUid(user.id)) return redirect(`${origin}/#membership`, [clear]);
+    if (!user || !isDiscordUid(user.id)) return redirect(`${origin}/`, [clear]);
     // Add the person to the NASER HQ server (no-op if already a member), then re-apply any paid role.
     await discordApi(env, `/guilds/${env.DISCORD_GUILD_ID}/members/${user.id}`,
       { method: "PUT", body: JSON.stringify({ access_token: accessToken }) }).catch(() => {});
@@ -454,7 +456,7 @@ async function membershipRoute(request, env, path) {
 
   // Google / Facebook / Apple — App Store 4.8 equivalent login paths (same free profile access as Discord).
   if (path === "/auth/google" && request.method === "GET") {
-    if (!googleReady(env)) return redirect(`${origin}/#profile`);
+    if (!googleReady(env)) return redirect(`${origin}/`);
     const state = crypto.randomUUID();
     const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     url.search = new URLSearchParams({
@@ -469,7 +471,7 @@ async function membershipRoute(request, env, path) {
     const expected = readCookies(request).naser_oauth;
     const clear = [setCookie("naser_oauth", "", 0)];
     if (!googleReady(env) || !params.get("code") || !params.get("state") || !expected || !safeEqual(params.get("state"), expected)) {
-      return redirect(`${origin}/#profile`, clear);
+      return redirect(`${origin}/`, clear);
     }
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -478,13 +480,13 @@ async function membershipRoute(request, env, path) {
         redirect_uri: `${origin}/auth/google/callback`, grant_type: "authorization_code"
       })
     });
-    if (!tokenResponse.ok) return redirect(`${origin}/#profile`, clear);
+    if (!tokenResponse.ok) return redirect(`${origin}/`, clear);
     const { access_token: accessToken } = await tokenResponse.json();
     const profileResponse = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
       headers: { Authorization: `Bearer ${accessToken}` }
     });
     const profile = profileResponse.ok ? await profileResponse.json() : null;
-    if (!profile?.sub) return redirect(`${origin}/#profile`, clear);
+    if (!profile?.sub) return redirect(`${origin}/`, clear);
     return finishSocialLogin(env, request, origin, {
       provider: "google", subject: String(profile.sub),
       name: profile.name || profile.email || "Google member", email: profile.email || null
@@ -492,7 +494,7 @@ async function membershipRoute(request, env, path) {
   }
 
   if (path === "/auth/facebook" && request.method === "GET") {
-    if (!facebookReady(env)) return redirect(`${origin}/#profile`);
+    if (!facebookReady(env)) return redirect(`${origin}/`);
     const state = crypto.randomUUID();
     const url = new URL("https://www.facebook.com/v21.0/dialog/oauth");
     url.search = new URLSearchParams({
@@ -507,7 +509,7 @@ async function membershipRoute(request, env, path) {
     const expected = readCookies(request).naser_oauth;
     const clear = [setCookie("naser_oauth", "", 0)];
     if (!facebookReady(env) || !params.get("code") || !params.get("state") || !expected || !safeEqual(params.get("state"), expected)) {
-      return redirect(`${origin}/#profile`, clear);
+      return redirect(`${origin}/`, clear);
     }
     const tokenUrl = new URL("https://graph.facebook.com/v21.0/oauth/access_token");
     tokenUrl.search = new URLSearchParams({
@@ -515,11 +517,11 @@ async function membershipRoute(request, env, path) {
       redirect_uri: `${origin}/auth/facebook/callback`, code: params.get("code")
     }).toString();
     const tokenResponse = await fetch(tokenUrl);
-    if (!tokenResponse.ok) return redirect(`${origin}/#profile`, clear);
+    if (!tokenResponse.ok) return redirect(`${origin}/`, clear);
     const { access_token: accessToken } = await tokenResponse.json();
     const profileResponse = await fetch(`https://graph.facebook.com/v21.0/me?fields=id,name,email&access_token=${encodeURIComponent(accessToken)}`);
     const profile = profileResponse.ok ? await profileResponse.json() : null;
-    if (!profile?.id) return redirect(`${origin}/#profile`, clear);
+    if (!profile?.id) return redirect(`${origin}/`, clear);
     return finishSocialLogin(env, request, origin, {
       provider: "facebook", subject: String(profile.id),
       name: profile.name || "Facebook member", email: profile.email || null
@@ -527,7 +529,7 @@ async function membershipRoute(request, env, path) {
   }
 
   if (path === "/auth/apple" && request.method === "GET") {
-    if (!appleReady(env)) return redirect(`${origin}/#profile`);
+    if (!appleReady(env)) return redirect(`${origin}/`);
     const state = crypto.randomUUID();
     const url = new URL("https://appleid.apple.com/auth/authorize");
     url.search = new URLSearchParams({
@@ -552,10 +554,10 @@ async function membershipRoute(request, env, path) {
       state = params.get("state") || "";
     }
     if (!appleReady(env) || !code || !state || !expected || !safeEqual(state, expected)) {
-      return redirect(`${origin}/#profile`, clear);
+      return redirect(`${origin}/`, clear);
     }
     let clientSecret;
-    try { clientSecret = await appleClientSecret(env); } catch { return redirect(`${origin}/#profile`, clear); }
+    try { clientSecret = await appleClientSecret(env); } catch { return redirect(`${origin}/`, clear); }
     const tokenResponse = await fetch("https://appleid.apple.com/auth/token", {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
@@ -563,13 +565,13 @@ async function membershipRoute(request, env, path) {
         grant_type: "authorization_code", redirect_uri: `${origin}/auth/apple/callback`
       })
     });
-    if (!tokenResponse.ok) return redirect(`${origin}/#profile`, clear);
+    if (!tokenResponse.ok) return redirect(`${origin}/`, clear);
     const tokens = await tokenResponse.json();
     const parts = String(tokens.id_token || "").split(".");
-    if (parts.length < 2) return redirect(`${origin}/#profile`, clear);
+    if (parts.length < 2) return redirect(`${origin}/`, clear);
     let claims;
-    try { claims = JSON.parse(b64uDecode(parts[1])); } catch { return redirect(`${origin}/#profile`, clear); }
-    if (!claims?.sub) return redirect(`${origin}/#profile`, clear);
+    try { claims = JSON.parse(b64uDecode(parts[1])); } catch { return redirect(`${origin}/`, clear); }
+    if (!claims?.sub) return redirect(`${origin}/`, clear);
     let name = "Apple member";
     if (userJson) {
       try {
@@ -647,7 +649,7 @@ async function membershipRoute(request, env, path) {
     try {
       if (path === "/api/membership/portal") {
         if (!row?.stripe_customer_id) return json({ error: "No subscription to manage" }, 404);
-        const portal = await stripeApi(env, "billing_portal/sessions", { customer: row.stripe_customer_id, return_url: `${origin}/#membership` });
+        const portal = await stripeApi(env, "billing_portal/sessions", { customer: row.stripe_customer_id, return_url: `${origin}/dashboard` });
         return json({ url: portal.url });
       }
       const body = await boundedJson(request).catch(() => null);
@@ -664,7 +666,7 @@ async function membershipRoute(request, env, path) {
       if (grantedTier(row)) return json({ error: "You already have a plan. Use Manage subscription to change it." }, 409);
       const params = {
         mode: "subscription", "line_items[0][price]": membershipPrice(env), "line_items[0][quantity]": "1",
-        client_reference_id: session.uid, success_url: `${origin}/#membership`, cancel_url: `${origin}/#membership`,
+        client_reference_id: session.uid, success_url: `${origin}/dashboard`, cancel_url: `${origin}/dashboard`,
         "subscription_data[metadata][discord_id]": session.uid, "subscription_data[metadata][tier]": tier,
         "metadata[discord_id]": session.uid,
         // FIRSTMONTH10 is applied for the customer. Stripe rejects allow_promotion_codes when discounts is set.
@@ -2004,6 +2006,8 @@ async function replyOnX(env, tweetId, text) {
   } catch { /* dropped on purpose: X would reject a retry as a duplicate */ }
 }
 
+/* AZURE_HUB_SOURCE */
+
 // Replaced with a content hash by build.mjs, so an older deploy's cached pages are never served after a newer one.
 const BUILD_ID = "dev";
 const PAGE_TTL = 300, PROFILE_TTL = 60; // seconds a page shell may be served from the edge cache
@@ -2056,9 +2060,9 @@ async function monitorChecks(env, ctx) {
     if (needle && !(await response.text()).includes(needle)) throw new Error(`${path} is missing "${needle}"`);
     return `${path} 200`;
   };
-  await check("Front page", () => page("/", "Naser"));
-  await check("Full site", () => page("/home", "Naser"));
-  await check("Guide", () => page("/guide"));
+  await check("Front page", () => page("/", "Newport News"));
+  await check("Results", () => page("/azure-hub/results", "Results"));
+  await check("Submit", () => page("/azure-hub/submit", "Business name"));
   await check("Memberships API", async () => {
     const response = await app.fetch(new Request(origin + "/api/me"), env, ctx);
     const data = await response.json().catch(() => ({}));
@@ -2144,6 +2148,15 @@ const app = {
       }
     }
     // Public community link. Never forward query parameters or request bodies to Discord.
+    if (path === "/azure-hub/" || path === "/azure-hub/submit/" || path === "/azure-hub/results/" || path === "/azure-hub/featured/") {
+      return redirect(path.replace(/\/$/, ""));
+    }
+    if (path === "/home" || path === "/guide" || path === "/ads" || path === "/verify") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" } });
+      }
+      return redirect("/");
+    }
     if (path === "/join" || path === "/join/") {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" } });
@@ -2224,7 +2237,7 @@ const app = {
       } catch { return json({ error: "Bad request" }, 400); }
     }
 
-    if (path.startsWith("/api/staff/")) {
+    if (path.startsWith("/api/staff/") && path !== "/api/staff/directory") {
       try {
         if (!env.DB || !env.SESSION_SECRET) return json({ error: "Staff dashboard is not set up yet" }, 503);
         return await staffRoute(request, env, path);
@@ -2239,6 +2252,14 @@ const app = {
       } catch (error) {
         ctx.waitUntil(securityEvent(env, "memberships-error", `Memberships route ${path} threw: ${String(error?.message || error).slice(0, 200)}`));
         return json({ error: "Memberships unavailable" }, 503);
+      }
+    }
+
+    if (path === "/api/azure-hub/listings" || path === "/api/azure-hub/checkout/placeholder" || path === "/api/staff/directory") {
+      try {
+        return await azureHubRoute(request, env, path);
+      } catch {
+        return json({ error: "Directory unavailable" }, 503);
       }
     }
 
@@ -2299,12 +2320,13 @@ const app = {
     if (invite) {
       const uid = Number(invite[1]);
       const known = env.DB ? await env.DB.prepare("SELECT 1 AS one FROM profiles WHERE uid = ? AND hidden = 0 AND eligible = 1").bind(uid).first().catch(() => null) : null;
-      return redirect(`${siteOrigin(request, env)}/u/naser${known ? "?invited=1" : ""}#membership`, known ? [setCookie("naser_ref", String(uid), 30 * 86400)] : []);
+      return redirect(`${siteOrigin(request, env)}/`, known ? [setCookie("naser_ref", String(uid), 30 * 86400)] : []);
     }
 
-    // The front page is the NASER Hub (the /u/naser profile with plans, buy and manage). The full old site lives at /home.
-    const hubPage = path === "/";
-    const asset = profilePage || hubPage ? pages["/profile.html"] : Object.hasOwn(pages, path) ? pages[path] : null;
+    // The public front page is the Newport News directory. /home, /guide, /ads and /verify redirect above.
+    const directoryHome = path === "/" || path === "/azure-hub";
+    const hubPage = false;
+    const asset = directoryHome ? pages["/azure-hub"] : profilePage ? pages["/profile.html"] : Object.hasOwn(pages, path) ? pages[path] : null;
     // Static files (CSS, JS, images, robots, sitemap) live in Workers Assets and are normally answered before this
     // Worker runs; this fallback only covers a request that reaches the Worker for one of them.
     if (!asset) return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Page not found", { status: 404 });
@@ -2314,7 +2336,7 @@ const app = {
     // The page shells (home, guide, legal pages, /u/*) are the same for everyone, so they are kept at the edge for a few
     // minutes instead of being rebuilt (and the profile card re-read from D1) on every visit. Browsers still revalidate.
     const cache = globalThis.caches?.default;
-    const cacheable = cache && request.method === "GET" && (profilePage || hubPage || path === "/home" || path === "/guide" || path === "/verify" || LEGAL_PAGE_PATHS.has(path));
+    const cacheable = cache && request.method === "GET" && (profilePage || directoryHome || LEGAL_PAGE_PATHS.has(path));
     const edgeKey = new Request(`https://cache.naser.internal/page/${BUILD_ID}${path.toLowerCase().replace(/\/$/, "") || "/"}`);
     let body = null;
     if (cacheable) {

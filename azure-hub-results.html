@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c3d86">
+  <meta name="robots" content="index, follow">
+  <title>Newport News results — Azure Hub | naser.trade</title>
+  <meta name="description" content="Approved Newport News business listings on Azure Hub. Featured cards sit at the top. Sample previews are marked.">
+  <link rel="canonical" href="https://www.naser.trade/azure-hub/results">
+  <link rel="stylesheet" href="/azure-hub.css">
+  <script src="/azure-hub.js" defer></script>
+</head>
+<body class="azure" data-page="results">
+  <a class="skip" href="#results">Skip to results</a>
+  <header class="top">
+    <a class="brand" href="/">
+      <span class="mark" aria-hidden="true">757</span>
+      <span><strong>Azure Hub</strong><small>Newport News small businesses on naser.trade</small></span>
+    </a>
+    <nav aria-label="Directory">
+      <a href="/">Directory</a>
+      <a href="/azure-hub/submit">Submit your business</a>
+      <a href="/azure-hub/results" aria-current="page">Results</a>
+      <a href="/azure-hub/featured">Featured · $19</a>
+      <a href="/auth/google">Sign in</a>
+      <a href="/auth/discord">Discord</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/staff" id="nav-staff" hidden>Staff</a>
+    </nav>
+  </header>
+  <main class="band">
+    <p class="kicker">Approved listings</p>
+    <h1>Newport News results</h1>
+    <p class="lead">This grid shows listings staff have approved. Pending submissions stay off this page. Sample cards are previews, not live businesses. An empty search stays on Newport News. A search word looks across the 757 directory.</p>
+    <form id="results-search" class="search" action="/azure-hub/results" method="get" role="search">
+      <label>Search
+        <input id="q" name="q" type="search" maxlength="80" placeholder="Name, category, or street in Newport News">
+      </label>
+      <button class="button primary" type="submit">Search</button>
+      <a class="button" href="/azure-hub/results?city=all">All 757 cities</a>
+    </form>
+    <p id="directory-status" class="status" role="status">Loading approved listings…</p>
+    <div id="results" class="wall" aria-live="polite"></div>
+  </main>
+  <footer class="foot">
+    <p>Questions and security reports: security@naser.trade</p>
+    <p><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a> · <a href="/disclosures">Disclosures</a> · <a href="/azure-hub/submit">Submit your business</a></p>
+  </footer>
+</body>
+</html>

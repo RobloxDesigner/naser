@@ -128,7 +128,7 @@
     bsteps.forEach(([label, ok]) => blist.append(el("li", (ok ? "✅ " : "⬜ ") + label, ok ? "" : "todo")));
     $("dz-brand-apply").textContent = bdone === bsteps.length ? "✨ Apply for brand deals" : "Apply anyway (open a ticket)";
     const add = el("a", "+ Add link");
-    add.href = "/home#profile";
+    add.href = "/azure-hub/submit";
     grid.append(add);
 
     // Staff and owner

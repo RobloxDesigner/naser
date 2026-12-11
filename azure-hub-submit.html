@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c3d86">
+  <meta name="robots" content="noindex">
+  <title>Submit your business — Azure Hub | naser.trade</title>
+  <meta name="description" content="Submit a Newport News business to Azure Hub. Sign in with Google or Discord. Staff approve the listing before it appears in results.">
+  <link rel="canonical" href="https://www.naser.trade/azure-hub/submit">
+  <link rel="stylesheet" href="/azure-hub.css">
+  <script src="/azure-hub.js" defer></script>
+</head>
+<body class="azure" data-page="submit">
+  <a class="skip" href="#listing-form">Skip to the form</a>
+  <header class="top">
+    <a class="brand" href="/">
+      <span class="mark" aria-hidden="true">757</span>
+      <span><strong>Azure Hub</strong><small>Newport News small businesses on naser.trade</small></span>
+    </a>
+    <nav aria-label="Directory">
+      <a href="/">Directory</a>
+      <a href="/azure-hub/submit" aria-current="page">Submit your business</a>
+      <a href="/azure-hub/results">Results</a>
+      <a href="/azure-hub/featured">Featured · $19</a>
+      <a href="/auth/google?next=azure-submit">Sign in</a>
+      <a href="/auth/discord?next=azure-submit">Discord</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/staff" id="nav-staff" hidden>Staff</a>
+    </nav>
+  </header>
+  <main class="band">
+    <p class="kicker">Free listing</p>
+    <h1>Submit your Newport News business.</h1>
+    <p class="lead">Anyone can search the directory. Sign in to submit. Google, Discord, Apple, and Facebook all use this form. Staff review the listing before it shows on the results page. This form does not charge the $19 Featured Listing.</p>
+    <section id="signin-gate" class="panel">
+      <h2>Sign in to submit</h2>
+      <div class="actions">
+        <a class="button primary" href="/auth/google?next=azure-submit">Sign in with Google</a>
+        <a class="button" href="/auth/discord?next=azure-submit">Sign in with Discord</a>
+      </div>
+      <p class="fine">Apple and Facebook work too: <a href="/auth/apple?next=azure-submit">Apple</a> · <a href="/auth/facebook?next=azure-submit">Facebook</a></p>
+    </section>
+    <p id="signed-in" class="note" hidden></p>
+    <form id="listing-form" class="panel form-grid" hidden>
+      <h2>Listing details</h2>
+      <label>Business name <input name="businessName" required maxlength="80" autocomplete="organization"></label>
+      <label>Category
+        <select name="category" required>
+          <option value="">Choose a category</option>
+          <option>Food &amp; Drink</option>
+          <option>Home Services</option>
+          <option>Retail &amp; Makers</option>
+          <option>Creative &amp; Tech</option>
+          <option>Wellness</option>
+          <option>Auto</option>
+          <option>Events</option>
+          <option>Other</option>
+        </select>
+      </label>
+      <label>Address <input name="address" required maxlength="160" autocomplete="street-address" placeholder="123 Main Street, Newport News, VA"></label>
+      <label>Phone <input name="phone" required maxlength="40" autocomplete="tel" placeholder="(757) 555-0100"></label>
+      <label>Short description <textarea name="description" required minlength="20" maxlength="280" placeholder="What you do for Newport News customers."></textarea></label>
+      <label>Optional photo <input name="photoUrl" type="url" inputmode="url" placeholder="https:// image address"></label>
+      <p class="fine">The listing is saved as pending. It appears in the public results grid only after a staff member approves it.</p>
+      <p id="form-alert" class="alert" role="alert" hidden></p>
+      <div id="form-done" class="note" role="status" hidden></div>
+      <button class="button primary" type="submit">Submit for approval</button>
+    </form>
+  </main>
+  <footer class="foot">
+    <p>Questions and security reports: security@naser.trade</p>
+    <p><a href="/">Directory</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a> · <a href="/disclosures">Disclosures</a></p>
+  </footer>
+</body>
+</html>

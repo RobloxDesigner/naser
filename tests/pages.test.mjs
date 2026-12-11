@@ -54,34 +54,17 @@ if (config.formed) {
   ok(disclosures.includes(config.legalOwner) && /not yet a registered company/.test(disclosures), 'before the LLC exists the owner is named, not a company');
   ok(!/\bNaser LLC\b/.test(await (await call('/')).text()), 'the home page does not claim an LLC that is not formed yet');
 }
-for (const path of ['/', '/guide', '/u/naser']) {
+for (const path of ['/', '/azure-hub/results', '/u/naser']) {
   const html = await (await call(path)).text();
   ok(html.includes('href="/privacy"') && html.includes('href="/terms"') && html.includes('href="/refunds"') && html.includes('href="/disclosures"'), `${path} footer links to the four legal pages`);
 }
 
-// Links on the main pages go through the profile page.
-const home = await (await call('/home')).text();
-const guide = await (await call('/guide')).text();
-
-// Homepage deep links into the guide must land on real section ids (and trial/wallet tips).
-const guideIds = new Set([...guide.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id));
-const homeGuideLinks = [...home.matchAll(/\bhref="\/guide#([^"]+)"/g)].map(([, fragment]) => fragment);
-ok(homeGuideLinks.length > 0, 'home links to guide sections');
-for (const fragment of new Set([...homeGuideLinks, 'connect', 'page', 'trial'])) {
-  ok(guideIds.has(fragment), `guide deep link #${fragment} resolves`);
-}
-for (const fragment of ['build', 'trial']) {
-  ok(guide.includes(`href="/home#${fragment}"`) && home.includes(`id="${fragment}"`), `guide link to /home#${fragment} resolves`);
-}
-
-const officialFallbacks = new Set(["https://discord.gg/6q2w4ks72c","https://t.me/naserhim","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://www.instagram.com/757meeladfazlee","https://www.facebook.com/profile.php?id=61584451554254","https://fomo.family/profile/devnaserhim","https://www.twitch.tv/naserhim","https://www.youtube.com/@DevNaser"]);
-const safetyLinks = new Set(["https://www.facebook.com/ReportingFraud","https://safety.google/safety/"]);
-const socialFallbacks = [...(home + guide).matchAll(/href="(https:\/\/(?:discord\.gg|t\.me|x\.com|www\.(?:tiktok|instagram|facebook|youtube|twitch)\.(?:com|tv)|fomo\.family)[^"\s]*)"/g)].map((m) => m[1]);
-const youtubeOfficial = 'https://www.youtube.com/@DevNaser';
-ok(socialFallbacks.every((url) => officialFallbacks.has(url) || safetyLinks.has(url)) && [...officialFallbacks].filter((url) => url !== youtubeOfficial).every((url) => home.includes('href="'+url+'"')), 'home social links point directly to the approved accounts');
-ok(/discord\.gg\/6q2w4ks72c/.test(guide) && /App Store week/.test(guide), 'guide keeps the official Discord invite and App Store week note');
-ok(!/verified-account/.test(home), 'no Verified account badge is shown until each channel is confirmed');
-ok(!home.includes('Owner, NASER HQ'), 'the bio card no longer calls Meelad the owner');
+const home = await call('/home');
+const guide = await call('/guide');
+ok(home.status === 302 && home.headers.get('location') === '/' && guide.status === 302 && guide.headers.get('location') === '/', 'home and guide redirect to the directory');
+const directory = await (await call('/')).text();
+ok(directory.includes('href="/azure-hub/submit"') && directory.includes('href="/azure-hub/results"') && directory.includes('href="/azure-hub/featured"') && directory.includes('href="/dashboard"'), 'directory nav is submit, results, featured, and dashboard');
+ok(!/NASER Membership|\$100\/month/.test(directory), 'directory does not advertise the old membership');
 
 // security.txt
 const sec = await (await call('/.well-known/security.txt')).text();

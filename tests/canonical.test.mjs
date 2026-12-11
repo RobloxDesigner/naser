@@ -46,6 +46,6 @@ r = await call("https://www.naser.trade/u/UID/2");
 ok(r.status === 404, "other UID paths are not aliased to the owner");
 r = await call("https://www.naser.trade/support");
 const support = await r.text();
-ok(r.status === 200 && support.includes('href="/guide#support"') && support.includes("Do not DM personal accounts"), "support directs users to official tickets first");
+ok(r.status === 200 && support.includes("Do not DM personal accounts") && support.includes("security@naser.trade") && support.includes('href="/azure-hub/submit"'), "support directs users to the directory and not personal messages");
 
 if (failed) process.exit(1);

@@ -19,7 +19,7 @@ for (const [path, word] of [['/privacy', 'What we collect'], ['/terms', 'Members
 }
 const refunds = await (await call('/refunds')).text();
 ok(!/Champion 1 day/i.test(refunds) && /no free Stripe trial/.test(refunds) && /\$10/.test(refunds) && /\$100/.test(refunds), 'refund page describes the $10 first month and no Stripe trial');
-for (const path of ['/', '/guide', '/verify', '/u/naser']) {
+for (const path of ['/', '/azure-hub/results', '/azure-hub/submit', '/u/naser']) {
   const html = await (await call(path)).text();
   ok(html.includes('href="/privacy"') && html.includes('href="/terms"') && html.includes('href="/refunds"') && html.includes('href="/disclosures"'), `${path} footer links to the four legal pages`);
   ok(config.formed || !/\bNaser LLC\b/.test(html), `${path} does not claim an LLC that is not formed yet`);

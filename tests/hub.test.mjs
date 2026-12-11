@@ -10,17 +10,14 @@ const call = (path, host = 'www.naser.trade', init = {}) => worker.fetch(new Req
 
 let r = await call('/');
 let page = await r.text();
-ok(r.status === 200 && /<meta name="robots" content="index, follow">/.test(page) && !/noindex/.test(page), 'front page is the hub and is indexable');
+ok(r.status === 200 && /<meta name="robots" content="index, follow">/.test(page) && !/noindex/.test(page), 'front page is the directory and is indexable');
 ok(/<link rel="canonical" href="https:\/\/www\.naser\.trade\/">/.test(page), 'front page canonical is the site root');
-ok(page.includes('id="membership"') && page.includes('data-tier="membership"') && page.includes('$10 your first month, then $100/month') && page.includes('id="member-manage"'), 'hub has the single membership plan');
-ok(page.includes('/profile.js?v='), 'hub loads the profile script');
+ok(page.includes('Newport News') && page.includes('name="q"') && page.includes('$19') && !page.includes('id="membership"') && !page.includes('$100/month'), 'front page is the Newport News directory, not the membership plan');
+ok(page.includes('/azure-hub.js?v='), 'directory loads its script');
 r = await call('/u/naser'); page = await r.text();
-ok(r.status === 200 && page.includes('id="membership"'), '/u/naser serves the same hub');
-r = await call('/home'); page = await r.text();
-ok(r.status === 200 && page.includes('Welcome to Naser Services'), 'full site lives at /home');
-const external = [...page.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"/g)].map((m) => m[1]).filter((u) => !/^https?:\/\/(www\.)?naser\.trade(\/|$)/.test(u));
-const officialFallbacks = new Set(["https://discord.gg/6q2w4ks72c","https://t.me/naserhim","https://x.com/devnaserhim","https://www.tiktok.com/@naser.him","https://www.instagram.com/757meeladfazlee","https://www.facebook.com/profile.php?id=61584451554254","https://fomo.family/profile/devnaserhim","https://www.twitch.tv/naserhim","https://www.youtube.com/@DevNaser"]);
-ok(external.every((u) => officialFallbacks.has(u) || /^https:\/\/(dexscreener\.com\/|powercabtaxi\.com(\/|$))/.test(u)), '/home outbound links use approved official destinations');
+ok(r.status === 200 && !page.includes('id="membership"'), '/u/naser no longer sells a membership');
+r = await call('/home');
+ok(r.status === 302 && r.headers.get('location') === '/', 'old full site redirects to the directory');
 r = await call('/', 'naser.trade');
 ok(r.status === 308 && r.headers.get('location') === 'https://www.naser.trade/', 'bare domain goes to the hub');
 let threw = false;

@@ -152,16 +152,16 @@ ok(!/mailto:/i.test(html), 'no email links');
   globalThis.fetch = before;
 }
 
-// Guide page (standalone field guide: no JS; CSP still applied by the Worker)
+// Public directory replaces the old guide. CSP still applies, and the old guide redirects home.
 {
   const guide = await call('/guide');
-  const body = await guide.text();
-  ok(guide.status === 200 && /How to make your page/.test(body) && guide.headers.get('content-security-policy'), '/guide is served with the security headers');
-  const scripts = body.match(/<script\b[^>]*>/gi) || [];
-  ok(scripts.length === 0 && !/<script[^>]*>[^<]/i.test(body) && !/\son[a-z]+="|mailto:/i.test(body), 'guide has no scripts, no inline handlers and no email links');
-  const invites = body.match(/discord\.gg\/[A-Za-z0-9]+/g) || [];
-  ok(invites.every((i) => i === 'discord.gg/6q2w4ks72c') && !/KPvVC7GCtz|qdCMRwNpa8|55CTFUYt2|yNk6VtW9hC/.test(body), 'guide uses only the official Discord invite');
-  ok((await (await call('/sitemap.xml')).text()).includes('https://www.naser.trade/guide'), 'guide is in the sitemap');
+  ok(guide.status === 302 && guide.headers.get('location') === '/', '/guide is taken down');
+  const directory = await call('/');
+  const body = await directory.text();
+  ok(directory.status === 200 && directory.headers.get('content-security-policy'), 'directory is served with the security headers');
+  ok(!/<script>|\son[a-z]+="|mailto:/i.test(body) && body.includes('security@naser.trade'), 'directory has no inline handlers or mailto links, and names the security contact');
+  ok(!/KPvVC7GCtz|qdCMRwNpa8|55CTFUYt2|yNk6VtW9hC/.test(body), 'directory does not publish retired Discord invites');
+  ok((await (await call('/sitemap.xml')).text()).includes('https://www.naser.trade/azure-hub/results'), 'results page is in the sitemap');
 }
 
 // Promo codes (e.g. FIRST72) can be entered at Stripe checkout
@@ -179,14 +179,13 @@ ok(!/mailto:/i.test(html), 'no email links');
   globalThis.fetch = before;
 }
 
-// v3 welcome popup: present, CSP-safe, explains the site, only one Discord invite
+// The old welcome popup lived on /home. That route now redirects to the directory.
 {
-  const home = await (await call('/home')).text();
-  ok(/<dialog id="welcome"/.test(home) && /Welcome to Naser Services/.test(home), 'homepage has the v3 welcome popup');
-  ok(/id="welcome-open"/.test(home), 'footer can reopen the welcome popup');
-  ok(!/<script>|\son[a-z]+="/i.test(home), 'welcome popup adds no inline script');
-  const invites = home.match(/discord\.gg\/[A-Za-z0-9]+/g) || [];
-  ok(invites.length > 0 && invites.every((i) => i === 'discord.gg/6q2w4ks72c'), 'every Discord link is the main invite');
+  const retired = await call('/home');
+  ok(retired.status === 302 && retired.headers.get('location') === '/', 'old homepage redirects to the directory');
+  const home = await (await call('/')).text();
+  ok(!/<dialog id="welcome"/.test(home) && home.includes('name="q"'), 'directory search replaces the old welcome popup');
+  ok(!/<script>|\son[a-z]+="/i.test(home), 'directory adds no inline script');
 }
 
 // Claim-your-name check
@@ -197,7 +196,7 @@ ok(!/mailto:/i.test(html), 'no email links');
   ok((await check('N a s e r')).valid === false, 'name check: invalid names rejected');
   const fresh = await check('brand_new_42');
   ok(fresh.valid === true && fresh.available === true, 'name check: free name available (200, no 404)');
-  ok((await (await call('/home')).text()).includes('id="claim-form"'), 'homepage opens with the claim-your-name box');
+  ok((await call('/home')).status === 302, 'claim-your-name box is no longer a public page');
 }
 
 // Profile link previews (Discord/X unfurls)
@@ -214,16 +213,16 @@ ok(!/mailto:/i.test(html), 'no email links');
   const evil = await (await call('/u/naser')).text();
   ok(!/<script>alert|<img src=x/.test(evil) && /&lt;script&gt;/.test(evil), 'profile unfurl escapes HTML in names and bios');
   ok(!/og:title/.test(await (await call('/u/nobody_here_1')).text()), 'unknown profile gets the generic card');
-  const home = await (await call('/home')).text();
-  ok(/og:title" content="NASER HQ · Built 2020–2026\. Public since Nov 29\.">/.test(home) && /theme-color" content="#0b0f14"/.test(home) && /fonts\.googleapis\.com/.test(csp), 'homepage link card and font CSP updated');
+  const home = await (await call('/')).text();
+  ok(/Azure Hub — Newport News small businesses/.test(home) && /theme-color" content="#0c3d86"/.test(home) && /fonts\.googleapis\.com/.test(home + csp), 'directory link card and font CSP are set');
 }
 
 // Cache-busting: pages reference versioned CSS/JS, and versioned URLs still resolve
 {
-  const home = await (await call('/home')).text();
-  const css = home.match(/href="(\/styles\.css\?v=[0-9a-f]{10})"/);
-  const js = home.match(/src="(\/site\.js\?v=[0-9a-f]{10})"/);
-  ok(css && js, 'homepage links versioned styles.css and site.js');
+  const home = await (await call('/')).text();
+  const css = home.match(/href="(\/azure-hub\.css\?v=[0-9a-f]{10})"/);
+  const js = home.match(/src="(\/azure-hub\.js\?v=[0-9a-f]{10})"/);
+  ok(css && js, 'directory links versioned azure-hub.css and azure-hub.js');
   ok(css && (await call(css[1])).status === 200 && js && (await call(js[1])).status === 200, 'versioned asset URLs are served');
   const prof = await (await call('/u/naser')).text();
   ok(/\/profile\.js\?v=[0-9a-f]{10}/.test(prof) && /\/styles\.css\?v=/.test(prof), 'profile page links versioned assets');

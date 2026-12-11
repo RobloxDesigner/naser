@@ -26,7 +26,7 @@ textarea{min-height:100px;resize:vertical}.check{display:flex;gap:10px;align-ite
 </head>
 <body>
 <main>
-  <p><a href="/">&larr; NASER HQ</a></p>
+  <p><a href="/">&larr; Newport News directory</a> · <a href="/dashboard">Dashboard</a></p>
   <h1>Join the NASER HQ staff</h1>
   <p class="mut">Apply with your Discord account. Staff must be 18 or older. Right now there are <b id="staffCount">0</b> staff. Naser (Meelad) reviews every application.</p>
 
@@ -61,6 +61,12 @@ textarea{min-height:100px;resize:vertical}.check{display:flex;gap:10px;align-ite
     </div>
     <p class="mut" id="reviewNote"></p>
     <div id="apps"></div>
+  </section>
+
+  <section class="card" id="directory-review" hidden>
+    <h2>Directory listings waiting for approval</h2>
+    <p class="mut">Pending Newport News listings stay off the public results grid until you approve them.</p>
+    <div id="directory-apps"></div>
   </section>
 
   <p id="msg" role="status"></p>

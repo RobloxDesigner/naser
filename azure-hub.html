@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c3d86">
+  <meta name="robots" content="index, follow">
+  <title>Azure Hub — Newport News small businesses | naser.trade</title>
+  <meta name="description" content="Free directory for Newport News small businesses, side hustles, and new founders. Search local listings, submit your business, and feature it once for $19.">
+  <link rel="canonical" href="https://www.naser.trade/">
+  <link rel="stylesheet" href="/azure-hub.css">
+  <script src="/azure-hub.js" defer></script>
+</head>
+<body class="azure" data-page="directory">
+  <a class="skip" href="#search">Skip to search</a>
+  <header class="top">
+    <a class="brand" href="/">
+      <span class="mark" aria-hidden="true">757</span>
+      <span><strong>Azure Hub</strong><small>Newport News small businesses on naser.trade</small></span>
+    </a>
+    <nav aria-label="Directory">
+      <a href="/" aria-current="page">Directory</a>
+      <a href="/azure-hub/submit">Submit your business</a>
+      <a href="/azure-hub/results">Results</a>
+      <a href="/azure-hub/featured">Featured · $19</a>
+      <a href="/auth/google">Sign in</a>
+      <a href="/auth/discord">Discord</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/staff" id="nav-staff" hidden>Staff</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <p class="kicker">Newport News · Hampton Roads 757</p>
+        <h1>Newport News small businesses, in one free directory.</h1>
+        <p class="lead">Azure Hub lists Newport News shops, side hustles, and new founders at no charge. Search the city first. The wider 757 — Norfolk, Virginia Beach, Hampton, Chesapeake, Portsmouth, and Suffolk — stays in the same directory when a listing names that city.</p>
+        <form id="search" class="search" action="/azure-hub/results" method="get" role="search">
+          <label>Search Newport News businesses
+            <input name="q" type="search" maxlength="80" placeholder="Bakery, electrician, Hilton Village, Jefferson Ave">
+          </label>
+          <button class="button primary" type="submit">Search</button>
+        </form>
+        <p class="fine">Alignable, BNI, and many chambers bill monthly or yearly. A basic Azure Hub listing is free. Featured placement is $19 once. No subscription.</p>
+        <div class="actions">
+          <a class="button primary" href="/azure-hub/submit">Submit your business</a>
+          <a class="button" href="/azure-hub/results">Browse Newport News results</a>
+        </div>
+      </div>
+      <aside class="price-card">
+        <p class="kicker">Newport News first</p>
+        <p class="price">$0 <span>to be listed after staff approval</span></p>
+        <p class="price">$19 <span>once to be featured</span></p>
+        <p class="fine">Featured Listing: top placement in your category, extra room for a photo, and a Verified Local badge. Pay once. It does not renew.</p>
+        <a class="button" href="/azure-hub/featured">See the $19 upgrade</a>
+      </aside>
+    </section>
+    <section class="band" aria-labelledby="preview-title">
+      <h2 id="preview-title">Featured in Newport News</h2>
+      <p id="directory-status" class="status" role="status">Loading Newport News listings…</p>
+      <div id="directory" class="wall" aria-live="polite"></div>
+    </section>
+  </main>
+  <footer class="foot">
+    <p>Azure Hub is the Newport News directory on naser.trade, operated by Naser LLC. Sample cards are fictional previews, not live businesses. New submissions stay pending until staff approve them.</p>
+    <p>Questions and security reports: security@naser.trade</p>
+    <p><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refunds">Refunds</a> · <a href="/disclosures">Disclosures</a></p>
+  </footer>
+</body>
+</html>
