@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://www.naser.trade/">
+<title>NASER · Find work. Hire talent. Offer services.</title>
+<meta name="description" content="NASER connects job seekers, freelancers and businesses. Build a professional profile, find work, hire talent and offer your services.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NASER">
+<meta property="og:title" content="NASER · Find work. Hire talent. Offer services.">
+<meta property="og:description" content="Build a professional profile, find work, hire talent and offer your services. Free to join.">
+<meta property="og:url" content="https://www.naser.trade/">
+<meta property="og:image" content="https://www.naser.trade/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{
+  --bg:#ffffff;--ink:#0b0b0c;--muted:#5b6270;--line:#e5e7eb;--soft:#f5f6f8;
+  --blue:#1d4ed8;--blue-ink:#ffffff;--blue-soft:#eaf0ff;--card:#ffffff;--warn:#8a5a00;--warn-bg:#fff6e0;
+  --radius:14px;--shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px rgba(16,24,40,.06);
+}
+[data-theme="dark"]{
+  --bg:#0d0f12;--ink:#f3f4f6;--muted:#a3a9b5;--line:#262a31;--soft:#15181d;
+  --blue:#5b8cff;--blue-ink:#0d0f12;--blue-soft:#17213a;--card:#12151a;--warn:#ffcf70;--warn-bg:#2a2210;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:8px;z-index:9}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
+
+/* Header */
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(180%) blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:24px;height:64px}
+.logo{font-weight:800;letter-spacing:.06em;font-size:20px;text-decoration:none}
+.logo span{color:var(--blue)}
+nav.main{display:flex;gap:4px;flex:1}
+nav.main a{text-decoration:none;color:var(--muted);font-weight:500;font-size:15px;padding:8px 10px;border-radius:8px}
+nav.main a:hover{color:var(--ink);background:var(--soft)}
+.actions{display:flex;gap:8px;align-items:center;margin-left:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:10px 16px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--blue-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.icon-btn{width:40px;height:40px;padding:0}
+@media (max-width:900px){nav.main{display:none}.actions .hide-sm{display:none}}
+
+/* Hero */
+.hero{padding:72px 0 40px;text-align:center}
+.eyebrow{display:inline-block;font-size:13px;font-weight:600;color:var(--blue);background:var(--blue-soft);padding:6px 12px;border-radius:999px}
+h1{font-size:clamp(36px,6vw,64px);line-height:1.04;letter-spacing:-.03em;margin:18px auto 14px;max-width:820px}
+.lead{font-size:clamp(17px,2.2vw,20px);color:var(--muted);max-width:620px;margin:0 auto}
+.search{margin:32px auto 0;max-width:760px;display:grid;grid-template-columns:1.4fr 1fr auto;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:var(--shadow)}
+.search label{display:flex;flex-direction:column;text-align:left;padding:6px 12px;border-radius:10px}
+.search label:focus-within{background:var(--soft)}
+.search small{font-size:12px;font-weight:600;color:var(--muted)}
+.search input,.search select{border:0;background:transparent;font:inherit;color:var(--ink);padding:2px 0;outline:none}
+@media (max-width:640px){.search{grid-template-columns:1fr}}
+.trust{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 22px;margin-top:22px;color:var(--muted);font-size:14px}
+.trust b{color:var(--ink)}
+
+/* Sections */
+section{padding:56px 0}
+section.alt{background:var(--soft)}
+.head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+h2{font-size:clamp(26px,3.4vw,36px);letter-spacing:-.02em;line-height:1.15;margin:0}
+.sub{color:var(--muted);margin:6px 0 0}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+@media (max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr}.g2{grid-template-columns:1fr}}
+@media (max-width:520px){.g4{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;transition:border-color .15s,transform .15s,box-shadow .15s}
+a.card{text-decoration:none;display:block}
+a.card:hover{border-color:var(--ink);transform:translateY(-2px);box-shadow:var(--shadow)}
+.card h3{margin:10px 0 4px;font-size:18px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.ico{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--blue-soft);color:var(--blue);font-size:20px}
+.note{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--warn);background:var(--warn-bg);padding:6px 10px;border-radius:8px}
+.chip{display:inline-block;font-size:13px;padding:4px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--ink)}
+
+/* Jobs */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.filters select{font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.job{display:flex;justify-content:space-between;gap:16px;align-items:center}
+.job .co{color:var(--muted);font-size:14px}
+.job .pay{font-weight:700;white-space:nowrap}
+.job .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius)}
+@media (max-width:640px){.job{flex-direction:column;align-items:flex-start}}
+
+/* Services */
+.svc .price{margin-top:10px;font-weight:700}
+.svc .price small{color:var(--muted);font-weight:500}
+
+/* Profile */
+.profile{max-width:440px;padding:0;overflow:hidden}
+.banner{height:84px;background:linear-gradient(120deg,var(--blue),#0b0b0c)}
+.pbody{padding:0 22px 22px}
+.avatar{width:72px;height:72px;border-radius:50%;border:4px solid var(--card);background:var(--soft);display:grid;place-items:center;font-weight:800;font-size:24px;margin-top:-36px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:16px 0;padding:12px 0}
+.stats b{display:block;font-size:20px}.stats span{font-size:13px;color:var(--muted)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.ok{color:#15803d;font-weight:600;font-size:14px}
+.checks li{margin:10px 0;padding-left:28px;position:relative;list-style:none}
+.checks li::before{content:"✓";position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-size:12px;font-weight:800}
+.checks{padding:0;margin:0}
+
+/* Steps */
+.step b.n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px}
+
+/* Join */
+.join{text-align:center}
+.providers{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:20px}
+.fine{color:var(--muted);font-size:13px;margin-top:14px}
+
+footer{border-top:1px solid var(--line);padding:36px 0;color:var(--muted);font-size:14px}
+footer .cols{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+footer nav{display:flex;gap:16px;flex-wrap:wrap}
+footer a{text-decoration:none}footer a:hover{color:var(--ink)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="/" aria-label="NASER home">NASER<span>.</span></a>
+    <nav class="main" aria-label="Main">
+      <a href="#jobs">Find Jobs</a>
+      <a href="#services">Services</a>
+      <a href="#hire">Hire Talent</a>
+      <a href="#profiles">Network</a>
+      <a href="#trust">Verification</a>
+    </nav>
+    <div class="actions">
+      <button class="btn icon-btn" id="theme" type="button" aria-label="Switch to dark mode" title="Dark mode">☾</button>
+      <a class="btn hide-sm" href="#join">Sign in</a>
+      <a class="btn primary" href="#join">Join free</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="hero wrap">
+    <span class="eyebrow">Jobs · Freelance services · Professional network</span>
+    <h1>Your skills. Your network. Your future.</h1>
+    <p class="lead">Find work, hire talent and offer your services — all from one professional profile. Free to join.</p>
+
+    <form class="search" id="search" role="search" aria-label="Search example jobs">
+      <label><small>What</small><input id="q" type="search" placeholder="Job title or skill" autocomplete="off"></label>
+      <label><small>Where</small>
+        <select id="where" aria-label="Location">
+          <option value="">All locations</option>
+          <option>Newport News</option><option>Norfolk</option><option>Hampton</option><option>Remote</option>
+        </select>
+      </label>
+      <button class="btn primary" type="submit">Search</button>
+    </form>
+    <div class="trust">
+      <span><b>Free</b> profiles and job search</span>
+      <span>Starting in <b>Hampton Roads, VA</b></span>
+      <span>Badges only after a <b>real check</b></span>
+    </div>
+  </div>
+
+  <section class="alt" id="roles" aria-labelledby="roles-h">
+    <div class="wrap">
+      <div class="head"><div><h2 id="roles-h">How will you use NASER?</h2><p class="sub">Pick one to start. You can switch anytime — one account does it all.</p></div></div>
+      <div class="grid g4">
+        <a class="card" href="#join" data-role="seeker"><div class="ico" aria-hidden="true">🔎</div><h3>Job seeker</h3><p>Search local and remote jobs and apply in a few taps.</p></a>
+        <a class="card" href="#join" data-role="freelancer"><div class="ico" aria-hidden="true">🛠️</div><h3>Freelancer</h3><p>List your services, set your prices and get booked.</p></a>
+        <a class="card" href="#join" data-role="business"><div class="ico" aria-hidden="true">🏢</div><h3>Business</h3><p>Post jobs, review applicants and hire faster.</p></a>
+        <a class="card" href="#join" data-role="professional"><div class="ico" aria-hidden="true">🤝</div><h3>Professional</h3><p>Build your reputation and grow your network.</p></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="jobs" aria-labelledby="jobs-h">
+    <div class="wrap">
+      <div class="head">
+        <div><h2 id="jobs-h">Find your next opportunity</h2><p class="sub" id="count" aria-live="polite">4 example opportunities</p></div>
+        <span class="note">Examples only — job listings open soon</span>
+      </div>
+      <div class="filters">
+        <select id="f-city" aria-label="City"><option value="">All cities</option><option>Newport News</option><option>Norfolk</option><option>Hampton</option><option>Remote</option></select>
+        <select id="f-type" aria-label="Employment type"><option value="">All types</option><option>Full-time</option><option>Part-time</option><option>Contract</option><option>Freelance</option></select>
+      </div>
+      <div class="grid" id="job-list"></div>
+    </div>
+  </section>
+
+  <section class="alt" id="services" aria-labelledby="svc-h">
+    <div class="wrap">
+      <div class="head">
+        <div><h2 id="svc-h">Offer your skills</h2><p class="sub">Sellers set their own prices, delivery times and service area.</p></div>
+        <span class="note">Example pricing</span>
+      </div>
+      <div class="grid g4">
+        <div class="card svc"><div class="ico" aria-hidden="true">💻</div><h3>Web Development</h3><div class="price"><small>From</small> $150</div></div>
+        <div class="card svc"><div class="ico" aria-hidden="true">🎨</div><h3>Graphic Design</h3><div class="price"><small>From</small> $25</div></div>
+        <div class="card svc"><div class="ico" aria-hidden="true">🎬</div><h3>Video Editing</h3><div class="price"><small>From</small> $40</div></div>
+        <div class="card svc"><div class="ico" aria-hidden="true">📣</div><h3>Social Media</h3><div class="price"><small>From</small> $100</div></div>
+        <div class="card svc"><div class="ico" aria-hidden="true">⌨️</div><h3>Programming</h3><div class="price"><small>From</small> $75</div></div>
+        <div class="card svc"><div class="ico" aria-hidden="true">📊</div><h3>Business Consulting</h3><div class="price"><small>From</small> $50</div></div>
+        <div class="card svc"><div class="ico" aria-hidden="true">📷</div><h3>Photography</h3><div class="price"><small>From</small> $100</div></div>
+        <div class="card svc"><div class="ico" aria-hidden="true">✍️</div><h3>Writing &amp; Translation</h3><div class="price"><small>From</small> $20</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="profiles" aria-labelledby="prof-h">
+    <div class="wrap grid g2" style="align-items:center;gap:40px">
+      <div id="hire">
+        <h2 id="prof-h">One profile that gets you hired</h2>
+        <p class="sub">Your page at <b>naser.trade/u/yourname</b> shows clients and employers what you can do.</p>
+        <ul class="checks" style="margin-top:20px">
+          <li>Skills, experience, certifications and portfolio</li>
+          <li>Availability, hourly rate and a “Hire me” button</li>
+          <li>Reviews from real clients after real work</li>
+          <li>Private messages with employers and customers</li>
+          <li>Share anywhere with a link or QR code</li>
+        </ul>
+        <div class="row" style="margin-top:22px"><a class="btn primary" href="#join">Create my profile</a></div>
+      </div>
+      <figure style="margin:0">
+        <div class="card profile">
+          <div class="banner" aria-hidden="true"></div>
+          <div class="pbody">
+            <div class="avatar" aria-hidden="true">AM</div>
+            <h3 style="margin:10px 0 0">Alex Morgan</h3>
+            <div style="color:var(--muted)">Full-Stack Developer</div>
+            <div style="font-size:14px;color:var(--muted);margin-top:4px">Virginia, United States · <span class="ok">Open to work</span></div>
+            <div class="stats"><div><b>128</b><span>Connections</span></div><div><b>24</b><span>Projects</span></div><div><b>4.9</b><span>Rating</span></div></div>
+            <div class="tags"><span class="chip">JavaScript</span><span class="chip">Web Development</span><span class="chip">Python</span><span class="chip">UI Design</span></div>
+            <div class="row"><span class="btn" aria-disabled="true">Connect</span><span class="btn" aria-disabled="true">Message</span><span class="btn dark" aria-disabled="true">Hire me</span></div>
+          </div>
+        </div>
+        <figcaption class="fine">Example profile with fictional information.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="alt" id="how" aria-labelledby="how-h">
+    <div class="wrap">
+      <div class="head"><div><h2 id="how-h">Get started in three steps</h2></div></div>
+      <div class="grid g3">
+        <div class="card step"><b class="n">1</b><h3>Join free</h3><p>Sign in with Google, Apple, Facebook or Discord. No new password.</p></div>
+        <div class="card step"><b class="n">2</b><h3>Build your profile</h3><p>Add your skills, experience and what you’re looking for.</p></div>
+        <div class="card step"><b class="n">3</b><h3>Connect and get to work</h3><p>Apply to jobs, list a service or start hiring.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="trust" aria-labelledby="trust-h">
+    <div class="wrap">
+      <div class="head"><div><h2 id="trust-h">Badges you can trust</h2><p class="sub">Every badge means a check was actually completed. Badges are never sold.</p></div></div>
+      <div class="grid g4">
+        <div class="card"><div class="ico" aria-hidden="true">✉️</div><h3>Email verified</h3><p>Confirmed control of the account email.</p></div>
+        <div class="card"><div class="ico" aria-hidden="true">🪪</div><h3>Identity verified</h3><p>Identity confirmed through an approved process.</p></div>
+        <div class="card"><div class="ico" aria-hidden="true">🏢</div><h3>Verified business</h3><p>Business registration and ownership reviewed.</p></div>
+        <div class="card"><div class="ico" aria-hidden="true">🎓</div><h3>Verified credential</h3><p>A qualification independently confirmed.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt join" id="join" aria-labelledby="join-h">
+    <div class="wrap">
+      <h2 id="join-h">Join NASER</h2>
+      <p class="sub" id="join-sub">Free profiles, networking and job search.</p>
+      <div class="providers">
+        <a class="btn" href="/auth/google">Continue with Google</a>
+        <a class="btn" href="/auth/apple">Continue with Apple</a>
+        <a class="btn" href="/auth/facebook">Continue with Facebook</a>
+        <a class="btn" href="/auth/discord">Continue with Discord</a>
+      </div>
+      <p class="fine">Hiring, selling and payments are for adults 18+. By joining you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <div><a class="logo" href="/">NASER<span>.</span></a><div style="margin-top:6px">Connect. Work. Earn. Grow.</div><div style="margin-top:6px">__OWNER_LINE__</div></div>
+    <nav aria-label="Footer">
+      <a href="/guide">Guide</a><a href="/support">Support</a><a href="/verify">Verify</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a><a href="/disclosures">Disclosures</a><a href="/delete-account">Delete account</a><a href="https://discord.gg/6q2w4ks72c" rel="noopener">Discord</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="/home.js" defer></script>
+</body>
+</html>

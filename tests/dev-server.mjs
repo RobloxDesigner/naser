@@ -100,7 +100,7 @@ createServer(async (req, res) => {
   const url = new URL(req.url, origin);
   if (url.pathname === '/dev/login') {
     const user = users[url.searchParams.get('as') || 'free'] || users.free;
-    res.writeHead(302, { 'Set-Cookie': cookie(user), Location: url.searchParams.get('to') || '/#profile' });
+    res.writeHead(302, { 'Set-Cookie': cookie(user), Location: url.searchParams.get('to') || '/u/naser#profile' });
     return res.end();
   }
   const chunks = []; for await (const c of req) chunks.push(c);

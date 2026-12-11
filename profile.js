@@ -198,7 +198,7 @@ async function load() {
       status.textContent = `There's no page called ${handle.toLowerCase()} yet.`;
       const claim = document.createElement("a");
       claim.className = "button primary";
-      claim.href = "/#profile";
+      claim.href = "/u/naser#profile";
       claim.textContent = "Claim it ↗";
       status.after(claim);
       return;

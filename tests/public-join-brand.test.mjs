@@ -24,8 +24,8 @@ test("homepage has service metadata even when a database is unavailable", async 
   const response = await request("/");
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /<title>Naser Services \(NASER HQ\) \| Your own page\. One link\.<\/title>/);
-  assert.match(html, /<meta name="description" content="Naser Services \(NASER HQ\) is an online service/);
+  assert.match(html, /<title>NASER · Find work\. Hire talent\. Offer services\.<\/title>/);
+  assert.match(html, /<meta name="description" content="NASER connects job seekers, freelancers and businesses\./);
   assert.equal((html.match(/<meta name="description"/g) || []).length, 1);
   assert.match(html, /<link rel="canonical" href="https:\/\/www\.naser\.trade\/">/);
 });
@@ -34,5 +34,5 @@ test("individual profile pages retain their own metadata", async () => {
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /<meta name="robots" content="noindex">/);
-  assert.doesNotMatch(html, /<title>Naser Services \(NASER HQ\) \| Your own page/);
+  assert.doesNotMatch(html, /<title>NASER · Find work/);
 });

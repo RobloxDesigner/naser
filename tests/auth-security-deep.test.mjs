@@ -82,7 +82,7 @@ const cookieMap = (header) => Object.fromEntries((header || '').split(/,(?=[^;]+
   const set = (start.headers.getSetCookie?.() || []).join('\n') || (start.headers.get('set-cookie') || '');
   const state = set.match(/naser_oauth=([^;]+)/)?.[1];
   const bad = await call(`/auth/discord/callback?code=abc&state=forged`, { headers: { Cookie: `naser_oauth=${state}` } });
-  ok(bad.status === 302 && (bad.headers.get('location') || '').endsWith('/#membership'), 'forged OAuth state is rejected');
+  ok(bad.status === 302 && (bad.headers.get('location') || '').endsWith('/u/naser#membership'), 'forged OAuth state is rejected');
   const good = await call(`/auth/discord/callback?code=abc&state=${state}`, { headers: { Cookie: `naser_oauth=${state}; naser_next=dashboard` } });
   const goodSet = (good.headers.getSetCookie?.() || []).join('\n') || (good.headers.get('set-cookie') || '');
   ok(good.status === 302 && (good.headers.get('location') || '').endsWith('/dashboard'), 'valid Discord callback lands on dashboard');

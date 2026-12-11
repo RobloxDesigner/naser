@@ -288,7 +288,7 @@ function oauthLanding(origin, request, staff = false) {
   if (goDashboard) return `${origin}/dashboard`;
   if (goReport) return `${origin}/report`;
   if (goDelete) return `${origin}/delete-account`;
-  return `${origin}${staff ? "/home#staff" : "/#profile"}`;
+  return `${origin}${staff ? "/home#staff" : "/u/naser#profile"}`;
 }
 
 async function finishSocialLogin(env, request, origin, identity, clearCookies) {
@@ -425,17 +425,17 @@ async function membershipRoute(request, env, path) {
     const state = params.get("state");
     const expected = readCookies(request).naser_oauth;
     const clear = setCookie("naser_oauth", "", 0);
-    if (!code || !state || !expected || !safeEqual(state, expected)) return redirect(`${origin}/#membership`, [clear]);
+    if (!code || !state || !expected || !safeEqual(state, expected)) return redirect(`${origin}/u/naser#membership`, [clear]);
     const tokenResponse = await fetch("https://discord.com/api/v10/oauth2/token", {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, client_secret: env.DISCORD_CLIENT_SECRET,
         grant_type: "authorization_code", code, redirect_uri: `${origin}/auth/discord/callback` })
     });
-    if (!tokenResponse.ok) return redirect(`${origin}/#membership`, [clear]);
+    if (!tokenResponse.ok) return redirect(`${origin}/u/naser#membership`, [clear]);
     const { access_token: accessToken } = await tokenResponse.json();
     const userResponse = await fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: `Bearer ${accessToken}` } });
     const user = userResponse.ok ? await userResponse.json() : null;
-    if (!user || !isDiscordUid(user.id)) return redirect(`${origin}/#membership`, [clear]);
+    if (!user || !isDiscordUid(user.id)) return redirect(`${origin}/u/naser#membership`, [clear]);
     // Add the person to the NASER HQ server (no-op if already a member), then re-apply any paid role.
     await discordApi(env, `/guilds/${env.DISCORD_GUILD_ID}/members/${user.id}`,
       { method: "PUT", body: JSON.stringify({ access_token: accessToken }) }).catch(() => {});
@@ -454,7 +454,7 @@ async function membershipRoute(request, env, path) {
 
   // Google / Facebook / Apple — App Store 4.8 equivalent login paths (same free profile access as Discord).
   if (path === "/auth/google" && request.method === "GET") {
-    if (!googleReady(env)) return redirect(`${origin}/#profile`);
+    if (!googleReady(env)) return redirect(`${origin}/u/naser#profile`);
     const state = crypto.randomUUID();
     const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     url.search = new URLSearchParams({
@@ -469,7 +469,7 @@ async function membershipRoute(request, env, path) {
     const expected = readCookies(request).naser_oauth;
     const clear = [setCookie("naser_oauth", "", 0)];
     if (!googleReady(env) || !params.get("code") || !params.get("state") || !expected || !safeEqual(params.get("state"), expected)) {
-      return redirect(`${origin}/#profile`, clear);
+      return redirect(`${origin}/u/naser#profile`, clear);
     }
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -478,13 +478,13 @@ async function membershipRoute(request, env, path) {
         redirect_uri: `${origin}/auth/google/callback`, grant_type: "authorization_code"
       })
     });
-    if (!tokenResponse.ok) return redirect(`${origin}/#profile`, clear);
+    if (!tokenResponse.ok) return redirect(`${origin}/u/naser#profile`, clear);
     const { access_token: accessToken } = await tokenResponse.json();
     const profileResponse = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
       headers: { Authorization: `Bearer ${accessToken}` }
     });
     const profile = profileResponse.ok ? await profileResponse.json() : null;
-    if (!profile?.sub) return redirect(`${origin}/#profile`, clear);
+    if (!profile?.sub) return redirect(`${origin}/u/naser#profile`, clear);
     return finishSocialLogin(env, request, origin, {
       provider: "google", subject: String(profile.sub),
       name: profile.name || profile.email || "Google member", email: profile.email || null
@@ -492,7 +492,7 @@ async function membershipRoute(request, env, path) {
   }
 
   if (path === "/auth/facebook" && request.method === "GET") {
-    if (!facebookReady(env)) return redirect(`${origin}/#profile`);
+    if (!facebookReady(env)) return redirect(`${origin}/u/naser#profile`);
     const state = crypto.randomUUID();
     const url = new URL("https://www.facebook.com/v21.0/dialog/oauth");
     url.search = new URLSearchParams({
@@ -507,7 +507,7 @@ async function membershipRoute(request, env, path) {
     const expected = readCookies(request).naser_oauth;
     const clear = [setCookie("naser_oauth", "", 0)];
     if (!facebookReady(env) || !params.get("code") || !params.get("state") || !expected || !safeEqual(params.get("state"), expected)) {
-      return redirect(`${origin}/#profile`, clear);
+      return redirect(`${origin}/u/naser#profile`, clear);
     }
     const tokenUrl = new URL("https://graph.facebook.com/v21.0/oauth/access_token");
     tokenUrl.search = new URLSearchParams({
@@ -515,11 +515,11 @@ async function membershipRoute(request, env, path) {
       redirect_uri: `${origin}/auth/facebook/callback`, code: params.get("code")
     }).toString();
     const tokenResponse = await fetch(tokenUrl);
-    if (!tokenResponse.ok) return redirect(`${origin}/#profile`, clear);
+    if (!tokenResponse.ok) return redirect(`${origin}/u/naser#profile`, clear);
     const { access_token: accessToken } = await tokenResponse.json();
     const profileResponse = await fetch(`https://graph.facebook.com/v21.0/me?fields=id,name,email&access_token=${encodeURIComponent(accessToken)}`);
     const profile = profileResponse.ok ? await profileResponse.json() : null;
-    if (!profile?.id) return redirect(`${origin}/#profile`, clear);
+    if (!profile?.id) return redirect(`${origin}/u/naser#profile`, clear);
     return finishSocialLogin(env, request, origin, {
       provider: "facebook", subject: String(profile.id),
       name: profile.name || "Facebook member", email: profile.email || null
@@ -527,7 +527,7 @@ async function membershipRoute(request, env, path) {
   }
 
   if (path === "/auth/apple" && request.method === "GET") {
-    if (!appleReady(env)) return redirect(`${origin}/#profile`);
+    if (!appleReady(env)) return redirect(`${origin}/u/naser#profile`);
     const state = crypto.randomUUID();
     const url = new URL("https://appleid.apple.com/auth/authorize");
     url.search = new URLSearchParams({
@@ -552,10 +552,10 @@ async function membershipRoute(request, env, path) {
       state = params.get("state") || "";
     }
     if (!appleReady(env) || !code || !state || !expected || !safeEqual(state, expected)) {
-      return redirect(`${origin}/#profile`, clear);
+      return redirect(`${origin}/u/naser#profile`, clear);
     }
     let clientSecret;
-    try { clientSecret = await appleClientSecret(env); } catch { return redirect(`${origin}/#profile`, clear); }
+    try { clientSecret = await appleClientSecret(env); } catch { return redirect(`${origin}/u/naser#profile`, clear); }
     const tokenResponse = await fetch("https://appleid.apple.com/auth/token", {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
@@ -563,13 +563,13 @@ async function membershipRoute(request, env, path) {
         grant_type: "authorization_code", redirect_uri: `${origin}/auth/apple/callback`
       })
     });
-    if (!tokenResponse.ok) return redirect(`${origin}/#profile`, clear);
+    if (!tokenResponse.ok) return redirect(`${origin}/u/naser#profile`, clear);
     const tokens = await tokenResponse.json();
     const parts = String(tokens.id_token || "").split(".");
-    if (parts.length < 2) return redirect(`${origin}/#profile`, clear);
+    if (parts.length < 2) return redirect(`${origin}/u/naser#profile`, clear);
     let claims;
-    try { claims = JSON.parse(b64uDecode(parts[1])); } catch { return redirect(`${origin}/#profile`, clear); }
-    if (!claims?.sub) return redirect(`${origin}/#profile`, clear);
+    try { claims = JSON.parse(b64uDecode(parts[1])); } catch { return redirect(`${origin}/u/naser#profile`, clear); }
+    if (!claims?.sub) return redirect(`${origin}/u/naser#profile`, clear);
     let name = "Apple member";
     if (userJson) {
       try {
@@ -647,7 +647,7 @@ async function membershipRoute(request, env, path) {
     try {
       if (path === "/api/membership/portal") {
         if (!row?.stripe_customer_id) return json({ error: "No subscription to manage" }, 404);
-        const portal = await stripeApi(env, "billing_portal/sessions", { customer: row.stripe_customer_id, return_url: `${origin}/#membership` });
+        const portal = await stripeApi(env, "billing_portal/sessions", { customer: row.stripe_customer_id, return_url: `${origin}/u/naser#membership` });
         return json({ url: portal.url });
       }
       const body = await boundedJson(request).catch(() => null);
@@ -664,7 +664,7 @@ async function membershipRoute(request, env, path) {
       if (grantedTier(row)) return json({ error: "You already have a plan. Use Manage subscription to change it." }, 409);
       const params = {
         mode: "subscription", "line_items[0][price]": membershipPrice(env), "line_items[0][quantity]": "1",
-        client_reference_id: session.uid, success_url: `${origin}/#membership`, cancel_url: `${origin}/#membership`,
+        client_reference_id: session.uid, success_url: `${origin}/u/naser#membership`, cancel_url: `${origin}/u/naser#membership`,
         "subscription_data[metadata][discord_id]": session.uid, "subscription_data[metadata][tier]": tier,
         "metadata[discord_id]": session.uid,
         // FIRSTMONTH10 is applied for the customer. Stripe rejects allow_promotion_codes when discounts is set.
@@ -2302,9 +2302,10 @@ const app = {
       return redirect(`${siteOrigin(request, env)}/u/naser${known ? "?invited=1" : ""}#membership`, known ? [setCookie("naser_ref", String(uid), 30 * 86400)] : []);
     }
 
-    // The front page is the NASER Hub (the /u/naser profile with plans, buy and manage). The full old site lives at /home.
+    // v6: the front page is the jobs, services and profiles homepage (home.html). The member hub stays at /u/naser
+    // and the previous full site at /home.
     const hubPage = path === "/";
-    const asset = profilePage || hubPage ? pages["/profile.html"] : Object.hasOwn(pages, path) ? pages[path] : null;
+    const asset = profilePage ? pages["/profile.html"] : Object.hasOwn(pages, path) ? pages[path] : null;
     // Static files (CSS, JS, images, robots, sitemap) live in Workers Assets and are normally answered before this
     // Worker runs; this fallback only covers a request that reaches the Worker for one of them.
     if (!asset) return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Page not found", { status: 404 });
@@ -2323,33 +2324,9 @@ const app = {
     }
     if (body === null) {
       // Profile links unfurl with that person's name, bio, avatar and color (Discord, X, iMessage…).
-      body = profilePage || hubPage ? await withProfileCard(asset.body, hubPage ? "/u/naser" : path, env) : asset.body;
-      if (hubPage) {
-        const origin = env.SITE_ORIGIN || "https://www.naser.trade";
-        body = body.replace('<meta name="robots" content="noindex">', '<meta name="robots" content="index, follow">')
-          .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${origin}/">`)
-          .replace(/(<meta property="og:url" content=")[^"]*(">)/, `$1${origin}/$2`);
-        // The public homepage represents the service, not the owner's individual profile.
-        const brandTitle = "Naser Services (NASER HQ) | Your own page. One link.";
-        const brandDescription = "Naser Services (NASER HQ) is an online service for creating shareable profile pages with social links, gaming profiles and community roles.";
-        const brandTags = [
-          ["name", "description", brandDescription],
-          ["property", "og:type", "website"], ["property", "og:site_name", "Naser Services"],
-          ["property", "og:title", brandTitle], ["property", "og:description", brandDescription],
-          ["property", "og:url", origin + "/"], ["property", "og:image", origin + "/hero.jpg"],
-          ["name", "twitter:card", "summary_large_image"], ["name", "twitter:title", brandTitle],
-          ["name", "twitter:description", brandDescription], ["name", "twitter:image", origin + "/hero.jpg"]
-        ];
-        for (const [attr, key] of brandTags) {
-          body = body.replace(new RegExp('<meta\\s+' + attr + '="' + key + '"[^>]*>\\s*', "g"), "");
-        }
-        body = body.replace(/<title>[^<]*<\/title>/, "<title>" + escapeHtml(brandTitle) + "</title>")
-          .replace("</head>", brandTags.map(([attr, key, value]) => '  <meta ' + attr + '="' + key + '" content="' + escapeHtml(value) + '">').join("\n") + "\n</head>");
-        // When the profile card could not be built (no database, hidden profile) there is no canonical tag yet: add it.
-        if (!/rel="canonical"/.test(body)) body = body.replace("</head>", `  <link rel="canonical" href="${origin}/">\n</head>`);
-      }
+      body = profilePage ? await withProfileCard(asset.body, path, env) : asset.body;
       if (cacheable) {
-        const store = cache.put(edgeKey, new Response(body, { headers: { "Content-Type": asset.type, "Cache-Control": `public, max-age=${profilePage || hubPage ? PROFILE_TTL : PAGE_TTL}` } })).catch(() => {});
+        const store = cache.put(edgeKey, new Response(body, { headers: { "Content-Type": asset.type, "Cache-Control": `public, max-age=${profilePage ? PROFILE_TTL : PAGE_TTL}` } })).catch(() => {});
         if (ctx?.waitUntil) ctx.waitUntil(store); else await store;
       }
     }
