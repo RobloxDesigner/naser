@@ -1,5 +1,14 @@
 /* naser.trade homepage: example job filter, role picker and optional dark mode. */
 (() => {
+  // Links made for the old front page (sign-in and checkout returns, bot replies, shared links) carry a hub
+  // section in the hash, like /#membership. The member hub now lives at /u/naser, so send those visitors there.
+  const hash = location.hash.slice(1);
+  let known = true;
+  try { known = !hash || !!document.getElementById(decodeURIComponent(hash)); } catch (_) { known = false; }
+  if (!known) {
+    location.replace("/u/naser" + location.search + location.hash);
+    return;
+  }
   // Example listings from the plan. Clearly labelled as examples on the page.
   const JOBS = [
     { title: "Frontend Developer", co: "Example Digital", city: "Newport News", type: "Full-time", pay: "$60,000–$85,000/yr", tags: ["JavaScript", "React"] },
