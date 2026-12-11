@@ -47,14 +47,12 @@ ok(/naser_ref=7;/.test(cookie) && /HttpOnly/.test(cookie) && /Max-Age=2592000/.t
 r = await call('/i/999');
 ok(r.status === 302 && !r.headers.get('set-cookie'), 'unknown UID sets no invite cookie');
 
-// 2. Checkout carries the inviter for a first-time buyer, never for yourself
+// 2. Checkout is closed and never calls Stripe, even with an invite cookie
 r = await call('/api/membership/checkout', { method: 'POST', body: JSON.stringify({ tier: 'membership' }), headers: { Origin: 'https://www.naser.trade', 'Content-Type': 'application/json', Cookie: `${session(FRIEND)}; naser_ref=7` } });
-let co = stripeCalls.find((c) => c.path === 'checkout/sessions');
-ok(r.status === 200 && co?.body['subscription_data[metadata][referrer_id]'] === INVITER, 'checkout tags the friend\'s subscription with the inviter');
+ok(r.status === 410 && !stripeCalls.some((c) => c.path === 'checkout/sessions'), 'checkout is closed and does not call Stripe');
 stripeCalls.length = 0;
-await call('/api/membership/checkout', { method: 'POST', body: JSON.stringify({ tier: 'membership' }), headers: { Origin: 'https://www.naser.trade', 'Content-Type': 'application/json', Cookie: `${session(OTHER)}; naser_ref=abc` } });
-co = stripeCalls.find((c) => c.path === 'checkout/sessions');
-ok(co && !('subscription_data[metadata][referrer_id]' in co.body), 'a bad invite cookie is ignored');
+r = await call('/api/membership/checkout', { method: 'POST', body: JSON.stringify({ tier: 'membership' }), headers: { Origin: 'https://www.naser.trade', 'Content-Type': 'application/json', Cookie: `${session(OTHER)}; naser_ref=abc` } });
+ok(r.status === 410 && stripeCalls.length === 0, 'a bad invite cookie still cannot start checkout');
 
 // 3. $0 trial invoice earns nothing; first paid bill credits $10 once
 const invoice = (id, who, amount, ref = INVITER) => ({ type: 'invoice.paid', created: 1700000000, data: { object: { id, customer: 'cus_f', amount_paid: amount,

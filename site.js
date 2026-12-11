@@ -151,14 +151,6 @@ function showAuthProviders(containerId, providers, next) {
   return any;
 }
 
-async function postJson(url, body) {
-  const response = await fetch(url, { method: "POST", credentials: "same-origin",
-    headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Something went wrong");
-  return data;
-}
-
 async function loadMembership() {
   let me;
   try {
@@ -175,39 +167,30 @@ async function loadMembership() {
   get("member-logout").hidden = !signedIn;
   get("member-manage").hidden = !me.membership;
   if (!me.enabled) memberStatus.textContent = "Memberships open soon.";
-  else if (!signedIn) memberStatus.textContent = "Sign in with Discord to subscribe (membership is a Discord role).";
-  else if (me.user?.provider && me.user.provider !== "discord") memberStatus.textContent = `Signed in with ${me.user.provider}. Use Discord sign-in to subscribe.`;
+  else if (!signedIn) memberStatus.textContent = "Paid checkout is closed. Sign in to use your page.";
+  else if (me.user?.provider && me.user.provider !== "discord") memberStatus.textContent = `Signed in with ${me.user.provider}. Paid checkout is closed.`;
   else if (me.membership) {
     const plan = me.membership.tier[0].toUpperCase() + me.membership.tier.slice(1);
     const state = me.membership.status === "trialing" ? "free trial" : me.membership.status === "past_due" ? "payment needed" : "active";
     const until = me.membership.periodEnd ? ` · renews or ends ${dateFormat.format(me.membership.periodEnd)}` : "";
     memberStatus.textContent = `Signed in as ${me.user.name}. Your plan: ${plan} (${state})${until}.`;
-  } else memberStatus.textContent = `Signed in as ${me.user.name}. Pick a plan below.`;
+  }     else memberStatus.textContent = `Signed in as ${me.user.name}. Paid checkout is closed.`;
   for (const button of tierButtons) {
     const tier = button.dataset.tier;
     const current = me.membership?.tier === tier;
-    const canPay = me.user?.provider === "discord" || /^[0-9]{15,25}$/.test(me.user?.id || "");
-    button.disabled = !me.enabled || !me.tiers[tier] || current || Boolean(me.membership) || (signedIn && !canPay);
-    button.textContent = current ? "Current plan" : !me.enabled || !me.tiers[tier] ? "Opening soon" : "Subscribe";
+    button.disabled = true;
+    button.textContent = current ? "Current plan" : "Checkout closed";
     button.closest("[data-tier-card]").classList.toggle("current", current);
   }
 }
 
 for (const button of tierButtons) {
-  button.addEventListener("click", async () => {
-    if (!signedIn) { location.href = "/auth/discord"; return; }
-    button.disabled = true;
-    try {
-      location.href = (await postJson("/api/membership/checkout", { tier: button.dataset.tier })).url;
-    } catch (error) {
-      memberStatus.textContent = error.message;
-      button.disabled = false;
-    }
+  button.addEventListener("click", () => {
+    memberStatus.textContent = "Paid checkout is closed.";
   });
 }
-get("member-manage").addEventListener("click", async () => {
-  try { location.href = (await postJson("/api/membership/portal")).url; }
-  catch (error) { memberStatus.textContent = error.message; }
+get("member-manage").addEventListener("click", () => {
+  memberStatus.textContent = "Paid checkout is closed.";
 });
 get("member-logout").addEventListener("click", async () => {
   await fetch("/api/membership/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});

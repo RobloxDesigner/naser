@@ -23,7 +23,7 @@ export function footer(c, { home = false } = {}) {
     : "";
   return `<footer class="wrap footer">
     <span>${line}</span>${brandLine}
-    <span>Paid plans and market features are for people 18 or older. Not financial advice. Not affiliated with FOMO, Axiom, Discord, Stripe or any wallet.</span>
+    <span>Paid plans and market features are for people 18 or older. Not financial advice. Not affiliated with FOMO, Axiom, Discord or any wallet.</span>
     <a href="https://www.instagram.com/757meeladfazlee">Instagram</a><a href="https://x.com/devnaserhim">X</a><a href="https://www.youtube.com/@DevNaser">YouTube</a>
     <a href="/support">Support</a>
     <a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="/refunds">Refunds</a><a href="/disclosures">Disclosures</a><a href="/delete-account">Delete account</a>
@@ -75,35 +75,35 @@ const privacy = (c) => `
       <ul>
         <li>Discord sign-in data: your Discord user ID, username, avatar and server roles.</li>
         <li>Profile page content you choose to add: page name, display name, bio, links, game IDs and social handles.</li>
-        <li>Payment data, handled by Stripe. We receive your name, email, billing details, plan and payment status. We never see or store your full card number.</li>
+        <li>We do not take card payments on this site. Older payment records, if any, keep the plan, amount and date. We never see or store a full card number.</li>
         <li>Support tickets and messages you send us.</li>
         <li>Basic usage data such as pages visited, device type and approximate location, from our hosting and analytics tools.</li>
       </ul>
       <p><strong>Cookies and analytics.</strong> Browsing the site sets no cookies and shows no ads. If you sign in with Discord, the site sets one strictly necessary, HttpOnly cookie to keep you signed in for up to 7 days. naser.trade uses Metricool's visit tracker to count visits and pages viewed; Metricool states that it sets no cookies and provides anonymous, aggregated data, but it may process technical data such as your IP address and browser details to deliver that service.</p>
       <p><strong>How we use it.</strong> To give you a membership and a profile page, assign Discord roles, process payments, answer support requests, prevent abuse, and understand how the site is used.</p>
-      <p><strong>Who we share it with.</strong> Service providers that run the site: Stripe (payments), Discord (sign-in and roles), Cloudflare (hosting and security) and analytics tools. We do not sell your personal information.</p>
+      <p><strong>Who we share it with.</strong> Service providers that run the site: Discord (sign-in and roles), Cloudflare (hosting and security) and analytics tools. We do not sell your personal information.</p>
       <p><strong>Public information.</strong> Anything you put on your public profile page is visible to anyone at naser.trade/u/your-page-name. Each page gets a public UID number. Your Discord ID is not shown.</p>
-      <p><strong>How long we keep it.</strong> Your page, links, game IDs, avatar, page stats and linked wallet stay until you delete them or delete your account. Visit counters that stop repeat counting are cleared after about 2 days. Payment and subscription records (plan, amounts, dates and Stripe IDs) are kept for up to 7 years for tax, accounting and fraud rules. Support requests are kept only as long as needed to help you and to prevent abuse. Database backups roll off within 30 days.</p>
+      <p><strong>How long we keep it.</strong> Your page, links, game IDs, avatar, page stats and linked wallet stay until you delete them or delete your account. Visit counters that stop repeat counting are cleared after about 2 days. Older payment records (plan, amounts and dates) are kept for up to 7 years for tax, accounting and fraud rules. Support requests are kept only as long as needed to help you and to prevent abuse. Database backups roll off within 30 days.</p>
       <p><strong>Delete your account.</strong> Sign in and use <a class="text-link" href="/delete-account">naser.trade/delete-account</a> (also linked at the bottom of every page). It removes your page, stats, linked wallet, staff application and plan roles, and cancels any paid subscription right away. It keeps only the payment records described above. It does not delete your Discord account. You can also email ${esc(c.supportEmail)} and we will delete your account within ${esc(c.responseDays)} days.</p>
       <p><strong>The NASER app.</strong> The app is naser.trade installed on your phone. It collects nothing beyond what this page lists and uses the same sign-in and the same account deletion.</p>
-      <p><strong>Your choices.</strong> You can ask us to see, correct or delete your information, or cancel your subscription, by opening a Discord ticket or emailing ${esc(c.supportEmail)}. We will answer within ${esc(c.responseDays)} days. You can also cancel with the Manage subscription link in Stripe.</p>
+      <p><strong>Your choices.</strong> You can ask us to see, correct or delete your information by opening a Discord ticket or emailing ${esc(c.supportEmail)}. We will answer within ${esc(c.responseDays)} days. Paid checkout is closed, so there is no card subscription to manage on this site.</p>
       <p><strong>Where we operate.</strong> naser.trade is available worldwide where the law allows it. People in the EU, EEA and UK have GDPR rights to access, delete and take a copy of their information. People in Canada are covered by PIPEDA. Email ${esc(c.supportEmail)} to use those rights.</p>
       <p><strong>Age.</strong> Profile pages are for ages 13 and up. Paid plans and market features are for people 18 or older. We do not knowingly collect data from children under 13. If you think we have, tell us and we will delete it.</p>
       <p><strong>Security.</strong> We use reputable providers and limit access, but no system is perfectly secure.</p>
-      <p><strong>Third-party sites.</strong> Links to Discord, Root, Telegram, Stripe, Solscan, Jupiter and other sites follow those sites' own policies.</p>
+      <p><strong>Third-party sites.</strong> Links to Discord, Root, Telegram, Solscan, Jupiter and other sites follow those sites' own policies.</p>
       <p><strong>Changes.</strong> We will post updates on this page with a new date.</p>`;
 
 const terms = (c) => `
       <p><strong>1. Who we are.</strong> These terms are between you and ${who(c)} ("${company(c)}", "we"). By signing in with Discord or buying a plan you agree to them.</p>
       <p><strong>2. Who can use paid plans.</strong> You must be 18 or older to buy a plan or use market features. We may end access if we learn you are under 18.</p>
-      <p><strong>3. Memberships.</strong> NASER Membership is one plan, billed monthly in USD through Stripe, plus any tax shown at checkout. The first month is $10 and each month after that is $100, until you cancel. The free 30-day Discord role trial is separate, needs no card, and is limited to one per person. Payout and withdrawal features are only available in countries supported by our payment partner, Stripe. The site is available worldwide where the law allows it.</p>
+      <p><strong>3. Memberships.</strong> Paid checkout is closed. We are not taking new card payments. Free pages and sign-in still work. The free 30-day Discord role trial is separate, needs no card, and is limited to one per person. The site is available worldwide where the law allows it.</p>
       <p><strong>4. Cancelling.</strong> You can cancel any time through Manage or cancel subscription, or by asking in a Discord ticket. Access continues to the end of the paid period. See the <a class="text-link" href="/refunds">Refund and Cancellation Policy</a>.</p>
       <p><strong>5. Your page and content.</strong> You own what you post. You give us permission to display it on naser.trade. You may not post illegal, hateful, deceptive or infringing content, or content about minors that is sexual or unsafe. We may remove content or accounts that break these rules.</p>
       <p><strong>6. Community rules.</strong> Follow the NASER HQ Discord rules. Staff decisions about roles and bans are final.</p>
       <p><strong>7. Sponsored content and ads.</strong> Paid placements and shoutouts are labelled as sponsored. A sponsor does not mean we endorse the product.</p>
       <p><strong>8. Not financial advice.</strong> Content about markets, tokens, charts or coins is for information and entertainment only. It is not investment, legal or tax advice, and ${company(c)} is not a licensed advisor or broker. Past results do not predict future results. You can lose all the money you put into digital assets. Do your own research.</p>
       <p><strong>9. Our interests in coins and projects.</strong> Where the owner, staff or partners hold, promote or are paid for a token, wallet or project, the related post says so. See also <a class="text-link" href="/disclosures">Disclosures</a>.</p>
-      <p><strong>10. No affiliation.</strong> ${company(c)} is independent and not affiliated with FOMO, Axiom, Discord, Stripe, Telegram or any wallet or exchange.</p>
+      <p><strong>10. No affiliation.</strong> ${company(c)} is independent and not affiliated with FOMO, Axiom, Discord, Telegram or any wallet or exchange.</p>
       <p><strong>11. Service changes.</strong> We may change or stop features. We do not promise uninterrupted access.</p>
       <p><strong>12. Limits of liability.</strong> The service is provided as is. To the extent ${jurisdiction(c)} law allows, we are not liable for indirect losses, and our total liability is limited to what you paid us in the last 3 months.</p>
       <p><strong>13. Trademarks.</strong> ${esc(c.brand)} and ${publicBrand(c)} are brands of ${company(c)}. Do not use them in a way that suggests you are us.</p>
@@ -113,7 +113,7 @@ const terms = (c) => `
 const refunds = (c) => `
       <ul>
         <li><strong>Cancel any time.</strong> Use Manage or cancel subscription, or open a Discord ticket. Cancelling stops the next charge. Access continues to the end of the period you paid for.</li>
-        <li><strong>Free trials.</strong> The free 30-day Discord role trial needs no card and has no charge. NASER Membership has no free Stripe trial. The first paid month is $10, then $100 each month.</li>
+        <li><strong>Free trials.</strong> The free 30-day Discord role trial needs no card and has no charge. Paid checkout is closed, so there is no card trial and no new charge.</li>
         <li><strong>Refunds.</strong> ${c.refundOption === "B"
           ? "If you ask within 7 days of a charge and have not used the paid features, we refund it."
           : "Because digital access starts immediately, charges are non-refundable, except where required by law or where we charged you in error."} Duplicate or mistaken charges are always refunded.</li>
@@ -145,7 +145,7 @@ const disclosures = (c) => `
       <p><strong>Positions.</strong> The owner, staff or partners may hold, buy or sell assets that are written about, and may change their minds without notice. Where one is promoted or paid for, the post says so.</p>
       <p><strong>Referral and affiliate links.</strong> Some links, including FOMO, include a referral code. A reward may be paid if you sign up or trade through them. They are marked "sponsored" in the page code.</p>
       <p><strong>Sponsored content.</strong> Placements in "Community shoutouts" and Premium Ad spots are paid or arranged and are labelled Sponsored. A sponsor's claims are its own and are not endorsed.</p>
-      <p><strong>Availability.</strong> naser.trade is available worldwide where the law allows it, including Canada and Europe. It is not offered where publishing or using it would be unlawful. Local laws on crypto promotion differ by country. Payout and withdrawal features are only available in countries supported by our payment partner, Stripe. Prices are billed in USD. Stripe may convert the charge for the card you use.</p>
+      <p><strong>Availability.</strong> naser.trade is available worldwide where the law allows it, including Canada and Europe. It is not offered where publishing or using it would be unlawful. Local laws on crypto promotion differ by country. Paid checkout is closed.</p>
       <p><strong>Market data and custody.</strong> Quotes are supplied by third parties and may be delayed or incorrect. The site is read-only software: it does not process crypto payments, hold wallets, execute swaps or guarantee availability. Voluntary donations go directly from your own wallet to the address in the giving section; they are not processed by this site, are not a purchase or investment, and are generally non-refundable. Never share a seed phrase or private key.</p>
       <p><strong>Metrics.</strong> Visit and follower figures are owner estimates or dated snapshots and are not audited.</p>
       <p><strong>Official channels (only these are us).</strong> Website, <a class="text-link" href="${DISCORD}">naser.trade/u/naser</a>, and the accounts listed there. Beware of impersonators: any other account, server or website claiming to be NASER HQ is not affiliated with us. Staff will never DM you first for money, wallet keys or passwords.</p>`;

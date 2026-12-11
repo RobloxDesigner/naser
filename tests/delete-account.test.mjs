@@ -61,15 +61,10 @@ ok((await call('/api/account/delete', { method: 'GET', headers: { Cookie: bob } 
 ok((await post(owner, { confirm: 'DELETE' })).status === 403, 'the owner account is protected');
 ok(count('SELECT COUNT(*) AS n FROM profiles WHERE discord_id = ?', BOB) === 1, 'refused requests delete nothing');
 
-stripeFails = true;
-let r = await post(bob, { confirm: 'DELETE' });
-ok(r.status === 502 && count('SELECT COUNT(*) AS n FROM profiles WHERE discord_id = ?', BOB) === 1, 'if Stripe cannot cancel, nothing is deleted (no billing for a gone account)');
-stripeFails = false;
-
-r = await post(bob, { confirm: 'DELETE' });
-ok(r.status === 204, 'deletion succeeds');
+const r = await post(bob, { confirm: 'DELETE' });
+ok(r.status === 204, 'deletion succeeds without calling Stripe');
 ok(/naser_session=;.*Max-Age=0/.test(r.headers.get('Set-Cookie') || ''), 'the session cookie is cleared');
-ok(stripeCalls.at(-1) === 'DELETE subscriptions/sub_1', 'the live subscription is cancelled at Stripe');
+ok(stripeCalls.length === 0, 'account deletion does not call Stripe');
 ok(count('SELECT COUNT(*) AS n FROM profiles WHERE discord_id = ?', BOB) === 0, 'page deleted');
 ok(count('SELECT COUNT(*) AS n FROM profile_views WHERE uid = ?', uid) === 0 && count('SELECT COUNT(*) AS n FROM profile_clicks WHERE uid = ?', uid) === 0, 'page stats deleted');
 ok(count('SELECT COUNT(*) AS n FROM wallets WHERE discord_id = ?', BOB) === 0 && count("SELECT COUNT(*) AS n FROM wallet_snapshots WHERE address = 'WALLETADDR'") === 0, 'linked wallet and snapshots deleted');

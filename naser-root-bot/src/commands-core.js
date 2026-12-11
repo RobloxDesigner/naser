@@ -78,9 +78,9 @@ async function runBotCommand(raw, ctx = {}) {
         "Telegram: https://t.me/naserhim", "Twitch: https://www.twitch.tv/naserhim", "Facebook: https://www.facebook.com/profile.php?id=61584451554254",
         "If someone else claims to be staff, it is not us."].join("\n"));
     case "plans":
-      return reply(`Plans: free page, or NASER Membership ($10 your first month, then $100/month).\nCompare plans: ${site}/#membership\nSeparate $100 Discord role free for 30 days: open a support ticket in Discord (${discord}), subject to eligibility.`);
+      return reply(`Plans: a free page. Paid checkout is closed.\nDetails: ${site}/guide#plans\nSeparate $100 Discord role free for 30 days: open a support ticket in Discord (${discord}), subject to eligibility.`);
     case "trial":
-      return reply(`Join the Discord for the $100 Discord role free for 30 days: ${discord}\nTo claim it, open a support ticket there (subject to eligibility). This is not the Stripe NASER Membership checkout.\nDetails: ${site}/#trial`);
+      return reply(`Join the Discord for the $100 Discord role free for 30 days: ${discord}\nTo claim it, open a support ticket there (subject to eligibility). Paid checkout is closed.\nDetails: ${site}/#trial`);
     case "support":
       return reply(`Need help? Open a support ticket in the NASER HQ Discord: ${discord}\nOnly the accounts listed by ${p}links are us.`);
     case "interview":

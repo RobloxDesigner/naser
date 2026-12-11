@@ -49,12 +49,12 @@ if (config.formed) {
       && !/not yet a registered company/.test(disclosures),
     'formed LLC disclosures name the company, public brand, owner and manager'
   );
-  ok((await (await call('/')).text()).includes(config.entityName), 'the home page names the formed LLC');
+  ok((await (await call('/home')).text()).includes(config.entityName), 'the home page names the formed LLC');
 } else {
   ok(disclosures.includes(config.legalOwner) && /not yet a registered company/.test(disclosures), 'before the LLC exists the owner is named, not a company');
-  ok(!/\bNaser LLC\b/.test(await (await call('/')).text()), 'the home page does not claim an LLC that is not formed yet');
+  ok(!/\bNaser LLC\b/.test(await (await call('/home')).text()), 'the home page does not claim an LLC that is not formed yet');
 }
-for (const path of ['/', '/guide', '/u/naser']) {
+for (const path of ['/home', '/guide', '/u/naser']) {
   const html = await (await call(path)).text();
   ok(html.includes('href="/privacy"') && html.includes('href="/terms"') && html.includes('href="/refunds"') && html.includes('href="/disclosures"'), `${path} footer links to the four legal pages`);
 }

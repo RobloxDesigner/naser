@@ -23,5 +23,5 @@ ok(/Content-Security-Policy/i.test([...r.headers.keys()].join(',')) && r.headers
 r = await call('/verify', 'www.naser.trade', { method: 'POST', body: '{}' });
 ok(r.status === 405, '/verify is read-only');
 r = await call('/', 'naser.trade');
-ok(r.status === 308, 'bare domain still redirects');
+ok(r.status === 302 && r.headers.get('location') === 'https://www.naser.trade/guide', 'bare domain root redirects once to the guide');
 if (failed) process.exit(1);
