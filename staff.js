@@ -31,6 +31,35 @@
     $("formCard").hidden = !canApply;
     if (!info.open) msg("Staff applications are closed right now.", true);
     loadReview();
+    loadDirectory();
+  }
+
+  async function loadDirectory() {
+    let data;
+    try { data = await api("/api/staff/directory"); } catch { return; }
+    const box = $("directory-review");
+    if (!box) return;
+    box.hidden = false;
+    const list = $("directory-apps");
+    const paint = () => loadDirectory();
+    list.replaceChildren(...(data.listings.length ? data.listings.map((item) => {
+      const row = el("div", { className: "app" },
+        el("div", { className: "row" }, el("b", { textContent: item.businessName }), el("span", { className: "pill pending", textContent: "pending" })),
+        el("p", { className: "mut", textContent: item.category + " · " + item.address }),
+        el("p", { textContent: item.phone + " — " + item.description }));
+      const approve = el("button", { className: "ok", textContent: "Approve" });
+      const hide = el("button", { className: "bad", textContent: "Hide" });
+      approve.addEventListener("click", async () => {
+        try { await api("/api/staff/directory", { id: item.id, decision: "approved" }); msg("Listing approved."); paint(); }
+        catch (e) { msg(e.message, true); }
+      });
+      hide.addEventListener("click", async () => {
+        try { await api("/api/staff/directory", { id: item.id, decision: "hidden" }); msg("Listing hidden."); paint(); }
+        catch (e) { msg(e.message, true); }
+      });
+      row.append(el("div", { className: "row" }, approve, hide));
+      return row;
+    }) : [el("p", { className: "mut", textContent: "No listings are waiting." })]));
   }
 
   async function loadReview() {

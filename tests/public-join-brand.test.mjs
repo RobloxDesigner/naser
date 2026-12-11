@@ -24,8 +24,8 @@ test("homepage has service metadata even when a database is unavailable", async 
   const response = await request("/");
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /<title>Naser Services \(NASER HQ\) \| Your own page\. One link\.<\/title>/);
-  assert.match(html, /<meta name="description" content="Naser Services \(NASER HQ\) is an online service/);
+  assert.match(html, /<title>Azure Hub — Newport News small businesses \| naser\.trade<\/title>/);
+  assert.match(html, /<meta name="description" content="Free directory for Newport News small businesses/);
   assert.equal((html.match(/<meta name="description"/g) || []).length, 1);
   assert.match(html, /<link rel="canonical" href="https:\/\/www\.naser\.trade\/">/);
 });

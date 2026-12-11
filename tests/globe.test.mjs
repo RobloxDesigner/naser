@@ -20,11 +20,10 @@ ok(/\/globe\.js\n\s+Cache-Control: public, max-age=31536000, immutable/.test(hea
 
 const src = readFileSync(root + '/dist/server/index.js', 'utf8');
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default;
-const r = await worker.fetch(new Request('https://www.naser.trade/home'), { SITE_ORIGIN: 'https://www.naser.trade' }, { waitUntil() {} });
+const r = await worker.fetch(new Request('https://www.naser.trade/'), { SITE_ORIGIN: 'https://www.naser.trade' }, { waitUntil() {} });
 const html = await r.text();
 const csp = r.headers.get('content-security-policy') || '';
-ok(/<script src="\/globe\.js\?v=[0-9a-f]{10}" defer><\/script>/.test(html), 'homepage loads globe.js with a content hash');
-ok(/<figure id="globe-wrap" class="globe" aria-hidden="true"><canvas id="globe"><\/canvas><\/figure>/.test(html), 'homepage has the decorative globe canvas, hidden from screen readers');
+ok(!/globe\.js/.test(html) && !/id="globe"/.test(html), 'public homepage no longer loads the retired globe');
 ok(/script-src 'self'/.test(csp) && !/script-src[^;]*unsafe/.test(csp), 'the CSP still only allows same-origin scripts (no unsafe-inline or unsafe-eval)');
 
 if (failed) process.exit(1);

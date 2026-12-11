@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const worker = (await import('data:text/javascript;base64,' + Buffer.from(readFileSync(root + '/dist/server/index.js', 'utf8')).toString('base64'))).default;
 const sqlite = new DatabaseSync(':memory:');
 for (const f of ['0000_public_feed.sql', '0001_memberships.sql', '0002_wallets.sql', '0003_profiles.sql', '0004_profile_perks.sql', '0005_profile_views.sql',
-  '0006_announcements.sql', '0007_profile_activity.sql', '0008_profits.sql', '0009_staff_applications.sql', '0010_naser_uid_1.sql', '0011_member_ledger_views.sql', '0012_referrals.sql', '0013_announcement_discord.sql', '0014_reports_media.sql']) sqlite.exec(readFileSync(root + '/migrations/' + f, 'utf8'));
+  '0006_announcements.sql', '0007_profile_activity.sql', '0008_profits.sql', '0009_staff_applications.sql', '0010_naser_uid_1.sql', '0011_member_ledger_views.sql', '0012_referrals.sql', '0013_announcement_discord.sql', '0014_reports_media.sql', '0016_auth_identities.sql', '0017_directory_listings.sql']) sqlite.exec(readFileSync(root + '/migrations/' + f, 'utf8'));
 // Sample announcements so the v4 Updates hub has something to show locally.
 for (const [ago, body] of [[2 * 86400000, 'Welcome to NASER HQ. Profiles are live at https://naser.trade'], [3600000, 'v4 is here: Updates, the launch task list and every plan, linked to the guide.']]) {
   sqlite.prepare('INSERT INTO announcements (id, body, author_id, author_name, created_at) VALUES (?, ?, ?, ?, ?)')
@@ -60,7 +60,8 @@ const users = {
   gold: { id: '123456789012345680', roles: [MEMBER, R.partner, R.verified], avatar: 'c'.repeat(32), plan: 'gold' },
   champion: { id: '123456789012345681', roles: [MEMBER, R.special, R.verified], avatar: 'c'.repeat(32), plan: 'champion' },
   norole: { id: '123456789012345682', roles: [R.verified], avatar: null },
-  outside: { id: '123456789012345683', roles: null, avatar: null }
+  outside: { id: '123456789012345683', roles: null, avatar: null },
+  google: { id: 'acct:1', roles: [], avatar: null, provider: 'google', name: 'Google member' }
 };
 const byId = Object.fromEntries(Object.values(users).map((u) => [u.id, u]));
 const heroBytes = readFileSync(root + '/hero.jpg');
@@ -93,7 +94,7 @@ sqlite.prepare(`INSERT INTO profiles (discord_id, handle, display_name, bio, lin
 const cookie = (user) => {
   // Same staff hint the real sign-in sets: Owner, Admin and Staff roles (the dashboard re-checks live).
   const staff = (user.roles || []).some((id) => [R.owner, R.admin, R.staff].includes(id));
-  const body = Buffer.from(JSON.stringify({ uid: user.id, name: Object.keys(users).find((k) => users[k] === user), staff, exp: Date.now() + 86400000 })).toString('base64url');
+  const body = Buffer.from(JSON.stringify({ uid: user.id, name: user.name || Object.keys(users).find((k) => users[k] === user), provider: user.provider || 'discord', staff, exp: Date.now() + 86400000 })).toString('base64url');
   return `naser_session=${body}.${createHmac('sha256', env.SESSION_SECRET).update(body).digest('hex')}; Path=/; HttpOnly; SameSite=Lax`;
 };
 createServer(async (req, res) => {
@@ -122,5 +123,5 @@ createServer(async (req, res) => {
 }).listen(PORT, async () => {
   // Build Naser's badges from the fake Discord once at startup (the same refresh production runs).
   await realFetch(`${origin}/api/profiles/naser`).catch(() => {});
-  console.log(`Preview on ${origin}  (sign in: ${origin}/dev/login?as=naser|staff|free|silver|gold|champion|norole|outside)`);
+  console.log(`Preview on ${origin}  (sign in: ${origin}/dev/login?as=naser|staff|free|google|silver|gold|champion|norole|outside)`);
 });

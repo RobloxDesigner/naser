@@ -82,7 +82,7 @@ const cookieMap = (header) => Object.fromEntries((header || '').split(/,(?=[^;]+
   const set = (start.headers.getSetCookie?.() || []).join('\n') || (start.headers.get('set-cookie') || '');
   const state = set.match(/naser_oauth=([^;]+)/)?.[1];
   const bad = await call(`/auth/discord/callback?code=abc&state=forged`, { headers: { Cookie: `naser_oauth=${state}` } });
-  ok(bad.status === 302 && (bad.headers.get('location') || '').endsWith('/#membership'), 'forged OAuth state is rejected');
+  ok(bad.status === 302 && (bad.headers.get('location') || '').endsWith('/'), 'forged OAuth state is rejected');
   const good = await call(`/auth/discord/callback?code=abc&state=${state}`, { headers: { Cookie: `naser_oauth=${state}; naser_next=dashboard` } });
   const goodSet = (good.headers.getSetCookie?.() || []).join('\n') || (good.headers.get('set-cookie') || '');
   ok(good.status === 302 && (good.headers.get('location') || '').endsWith('/dashboard'), 'valid Discord callback lands on dashboard');
@@ -114,7 +114,7 @@ const cookieMap = (header) => Object.fromEntries((header || '').split(/,(?=[^;]+
 
 // 5) Published security headers on HTML + security.txt
 {
-  const home = await call('/home');
+  const home = await call('/');
   ok(home.headers.get('strict-transport-security') === 'max-age=31536000', 'HSTS published');
   const csp = home.headers.get('content-security-policy') || '';
   ok(/upgrade-insecure-requests/.test(csp) && /frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp), 'CSP upgrades insecure requests and blocks framing/plugins');
@@ -128,9 +128,8 @@ const cookieMap = (header) => Object.fromEntries((header || '').split(/,(?=[^;]+
 {
   const join = await call('/join');
   ok(join.status === 302 && join.headers.get('location') === 'https://discord.gg/6q2w4ks72c', 'public join uses the one official Discord invite');
-  const home = await (await call('/home')).text();
-  ok(/Meelad Naser Fazlee/.test(home) && /Gulwais Fazlee/.test(home) && /© 2026 Naser LLC/.test(home), 'homepage names Gulwais Fazlee, Meelad Naser Fazlee and copyright');
-  ok(/100,000/.test(home) && !/Milad Fazli/.test(home), '100k follower goal present; translation misspelling absent');
+  const home = await (await call('/')).text();
+  ok(/Naser LLC/.test(home) && /security@naser\.trade/.test(home) && !/Milad Fazli/.test(home) && !/NASER Membership/.test(home), 'directory names Naser LLC and the security contact, without the old membership pitch');
 }
 
 console.log(process.exitCode ? 'auth-security-deep: FAILED' : 'auth-security-deep: PASSED');
