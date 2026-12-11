@@ -14,6 +14,12 @@ const swapFooter = (page, home) => {
   if (next === page) { console.error("Could not place the footer on a page."); process.exit(1); }
   return next;
 };
+// v6 homepage (jobs, services, profiles). The footer names the formed LLC from legal.config.json.
+const homeEsc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+const homeOwnerLine = legal.formed ? `Owned and operated by ${homeEsc(legal.entityName)}` : `Owned by ${homeEsc(legal.legalOwner)}`;
+const [homeHtmlRaw, homeScript] = await Promise.all([read("home.html", "utf8"), read("home.js", "utf8")]);
+if (!homeHtmlRaw.includes("__OWNER_LINE__")) { console.error("home.html needs the __OWNER_LINE__ placeholder in its footer."); process.exit(1); }
+const homeHtml = homeHtmlRaw.replace("__OWNER_LINE__", () => homeOwnerLine);
 const profitsHtml = await readFile(new URL("profits.html", root), "utf8");
 // v25: member dashboard (from "New Website Design") and the profits script, kept out of the page for the CSP.
 const [dashboardHtml, dashboardScript, profitsScript] = await Promise.all([
@@ -36,7 +42,7 @@ const staffScript = await read("staff.js", "utf8");
 const withQuotes = (source) => source.replace("/* MARKET_QUOTE_SOURCE */", () => marketQuotes);
 const script = withQuotes(rawScript);
 const worker = withQuotes(rawWorker).replace("/* BOT_COMMANDS_SOURCE */", () => botCommands);
-if (/mailto:|__CONTACT_EMAIL__/.test(verifyHtml + staffHtml + html + script + profileHtml + profileScript + guideHtml + updatesScript)) {
+if (/mailto:|__CONTACT_EMAIL__/.test(homeHtml + homeScript + verifyHtml + staffHtml + html + script + profileHtml + profileScript + guideHtml + updatesScript)) {
   console.error("Found an email link. Contact is Discord only: remove it before building.");
   process.exit(1);
 }
@@ -65,6 +71,7 @@ const APP_HEAD = '\n  <link rel="icon" href="/favicon-48.png" sizes="48x48" type
   '\n  <meta name="apple-mobile-web-app-title" content="NASER">\n  <meta name="mobile-web-app-capable" content="yes">';
 const withAppHead = (page) => page.includes('rel="manifest"') ? page : page.replace("</title>", () => "</title>" + APP_HEAD);
 const versioned = (page) => withAppHead(page)
+  .replace(/(src=")(\/?)home\.js"/g, `$1/home.js?v=${stamp(homeScript)}"`)
   .replace(/(src=")(\/?)report\.js"/g, `$1/report.js?v=${stamp(reportScript)}"`)
   .replace(/(src=")(\/?)delete-account\.js"/g, `$1/delete-account.js?v=${stamp(deleteScript)}"`)
   .replace(/(href=")(\/?)styles\.css"/g, `$1/styles.css?v=${stamp(css)}"`)
@@ -79,7 +86,7 @@ const versioned = (page) => withAppHead(page)
 await mkdir(new URL("dist/server/", root), { recursive: true });
 // A short id of this build, so a page cached at the edge by an older deploy is never served after a new one.
 const adPlannerHtml = await readFile(new URL("ad-planner.html", root), "utf8");
-const buildId = stamp(adPlannerHtml + html + guideHtml + profileHtml + supportHtml + script + worker + JSON.stringify(legal));
+const buildId = stamp(homeHtml + homeScript + adPlannerHtml + html + guideHtml + profileHtml + supportHtml + script + worker + JSON.stringify(legal));
 const legalEntries = LEGAL_PATHS.map((p) => `  "${p}": { type: "text/html; charset=utf-8", body: ${JSON.stringify(withAppHead(renderLegalPage(p, legal)))} },`).join("\n");
 // RFC 9116 contact file (Cloudflare's security scan asks for one). The Expires date must be refreshed once a year.
 const securityTxt = `Contact: mailto:${legal.supportEmail}\nContact: https://www.naser.trade/u/naser\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: en\nCanonical: https://www.naser.trade/.well-known/security.txt\n`;
@@ -101,6 +108,7 @@ ${legalEntries}
   "/.well-known/assetlinks.json": { type: "application/json; charset=utf-8", body: ${JSON.stringify(assetLinks)} },
   "/.well-known/apple-app-site-association": { type: "application/json; charset=utf-8", body: ${JSON.stringify(appleAppSite)} },
   "/security.txt": { type: "text/plain; charset=utf-8", body: ${JSON.stringify(securityTxt)} },
+  "/": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(homeHtml))} },
   "/home": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(html))} },
   "/profile.html": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(profileHtml))} },
   "/profits": { type: "text/html; charset=utf-8", body: ${JSON.stringify(versioned(profitsHtml))} },
@@ -122,7 +130,7 @@ const SITEMAP = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www
 await mkdir(new URL("dist/public/", root), { recursive: true });
 const asset = (name, contents) => writeFile(new URL(`dist/public/${name}`, root), contents);
 await Promise.all([
-  asset("styles.css", css), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript), asset("calculators.js", calculatorsScript), asset("globe.js", globeScript),
+  asset("styles.css", css), asset("home.js", homeScript), asset("site.js", script), asset("profile.js", profileScript), asset("updates.js", updatesScript), asset("calculators.js", calculatorsScript), asset("globe.js", globeScript),
   asset("ad-planner.js", await readFile(new URL("ad-planner.js", root))), asset("robots.txt", ROBOTS), asset("sitemap.xml", SITEMAP), asset("naser-x-proof.png", xProof), asset("media-kit.pdf", mediaKit), asset("hero.jpg", image), asset("staff.js", staffScript), asset("dashboard.js", dashboardScript), asset("profits.js", profitsScript),
   asset("report.js", reportScript), asset("delete-account.js", deleteScript), asset("manifest.webmanifest", manifest), asset("sw.js", swScript), asset("favicon.svg", faviconSvg),
   ...ICONS.map((name, i) => asset(name, iconFiles[i])),
@@ -137,6 +145,7 @@ await Promise.all([
     "/globe.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/dashboard.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/profits.js", "  Cache-Control: public, max-age=31536000, immutable",
+    "/home.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/report.js", "  Cache-Control: public, max-age=31536000, immutable",
     "/delete-account.js", "  Cache-Control: public, max-age=31536000, immutable",
     // The offline helper and manifest must update promptly; icons can be cached for a day.

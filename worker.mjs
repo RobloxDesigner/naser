@@ -2302,9 +2302,10 @@ const app = {
       return redirect(`${siteOrigin(request, env)}/u/naser${known ? "?invited=1" : ""}#membership`, known ? [setCookie("naser_ref", String(uid), 30 * 86400)] : []);
     }
 
-    // The front page is the NASER Hub (the /u/naser profile with plans, buy and manage). The full old site lives at /home.
+    // v6: the front page is the jobs, services and profiles homepage (home.html). The member hub stays at /u/naser
+    // and the previous full site at /home.
     const hubPage = path === "/";
-    const asset = profilePage || hubPage ? pages["/profile.html"] : Object.hasOwn(pages, path) ? pages[path] : null;
+    const asset = profilePage ? pages["/profile.html"] : Object.hasOwn(pages, path) ? pages[path] : null;
     // Static files (CSS, JS, images, robots, sitemap) live in Workers Assets and are normally answered before this
     // Worker runs; this fallback only covers a request that reaches the Worker for one of them.
     if (!asset) return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Page not found", { status: 404 });
@@ -2323,33 +2324,9 @@ const app = {
     }
     if (body === null) {
       // Profile links unfurl with that person's name, bio, avatar and color (Discord, X, iMessage…).
-      body = profilePage || hubPage ? await withProfileCard(asset.body, hubPage ? "/u/naser" : path, env) : asset.body;
-      if (hubPage) {
-        const origin = env.SITE_ORIGIN || "https://www.naser.trade";
-        body = body.replace('<meta name="robots" content="noindex">', '<meta name="robots" content="index, follow">')
-          .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${origin}/">`)
-          .replace(/(<meta property="og:url" content=")[^"]*(">)/, `$1${origin}/$2`);
-        // The public homepage represents the service, not the owner's individual profile.
-        const brandTitle = "Naser Services (NASER HQ) | Your own page. One link.";
-        const brandDescription = "Naser Services (NASER HQ) is an online service for creating shareable profile pages with social links, gaming profiles and community roles.";
-        const brandTags = [
-          ["name", "description", brandDescription],
-          ["property", "og:type", "website"], ["property", "og:site_name", "Naser Services"],
-          ["property", "og:title", brandTitle], ["property", "og:description", brandDescription],
-          ["property", "og:url", origin + "/"], ["property", "og:image", origin + "/hero.jpg"],
-          ["name", "twitter:card", "summary_large_image"], ["name", "twitter:title", brandTitle],
-          ["name", "twitter:description", brandDescription], ["name", "twitter:image", origin + "/hero.jpg"]
-        ];
-        for (const [attr, key] of brandTags) {
-          body = body.replace(new RegExp('<meta\\s+' + attr + '="' + key + '"[^>]*>\\s*', "g"), "");
-        }
-        body = body.replace(/<title>[^<]*<\/title>/, "<title>" + escapeHtml(brandTitle) + "</title>")
-          .replace("</head>", brandTags.map(([attr, key, value]) => '  <meta ' + attr + '="' + key + '" content="' + escapeHtml(value) + '">').join("\n") + "\n</head>");
-        // When the profile card could not be built (no database, hidden profile) there is no canonical tag yet: add it.
-        if (!/rel="canonical"/.test(body)) body = body.replace("</head>", `  <link rel="canonical" href="${origin}/">\n</head>`);
-      }
+      body = profilePage ? await withProfileCard(asset.body, path, env) : asset.body;
       if (cacheable) {
-        const store = cache.put(edgeKey, new Response(body, { headers: { "Content-Type": asset.type, "Cache-Control": `public, max-age=${profilePage || hubPage ? PROFILE_TTL : PAGE_TTL}` } })).catch(() => {});
+        const store = cache.put(edgeKey, new Response(body, { headers: { "Content-Type": asset.type, "Cache-Control": `public, max-age=${profilePage ? PROFILE_TTL : PAGE_TTL}` } })).catch(() => {});
         if (ctx?.waitUntil) ctx.waitUntil(store); else await store;
       }
     }

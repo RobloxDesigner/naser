@@ -3,9 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://www.naser.trade/">
 <title>NASER · Find work. Hire talent. Offer services.</title>
 <meta name="description" content="NASER connects job seekers, freelancers and businesses. Build a professional profile, find work, hire talent and offer your services.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NASER">
+<meta property="og:title" content="NASER · Find work. Hire talent. Offer services.">
+<meta property="og:description" content="Build a professional profile, find work, hire talent and offer your services. Free to join.">
+<meta property="og:url" content="https://www.naser.trade/">
+<meta property="og:image" content="https://www.naser.trade/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root{
   --bg:#ffffff;--ink:#0b0b0c;--muted:#5b6270;--line:#e5e7eb;--soft:#f5f6f8;
@@ -34,7 +42,7 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92
 nav.main{display:flex;gap:4px;flex:1}
 nav.main a{text-decoration:none;color:var(--muted);font-weight:500;font-size:15px;padding:8px 10px;border-radius:8px}
 nav.main a:hover{color:var(--ink);background:var(--soft)}
-.actions{display:flex;gap:8px;align-items:center}
+.actions{display:flex;gap:8px;align-items:center;margin-left:auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:10px 16px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
 .btn:hover{border-color:var(--ink)}
 .btn.primary{background:var(--blue);border-color:var(--blue);color:var(--blue-ink)}
@@ -116,12 +124,10 @@ footer{border-top:1px solid var(--line);padding:36px 0;color:var(--muted);font-s
 footer .cols{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 footer nav{display:flex;gap:16px;flex-wrap:wrap}
 footer a{text-decoration:none}footer a:hover{color:var(--ink)}
-.preview-flag{background:var(--ink);color:var(--bg);text-align:center;font-size:13px;padding:6px 12px}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="preview-flag">Design preview · not live · examples on this page are illustrative</div>
 
 <header>
   <div class="wrap bar">
@@ -134,7 +140,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
       <a href="#trust">Verification</a>
     </nav>
     <div class="actions">
-      <button class="btn icon-btn" id="theme" type="button" aria-label="Switch to dark mode" title="Dark mode">◐</button>
+      <button class="btn icon-btn" id="theme" type="button" aria-label="Switch to dark mode" title="Dark mode">☾</button>
       <a class="btn hide-sm" href="#join">Sign in</a>
       <a class="btn primary" href="#join">Join free</a>
     </div>
@@ -281,71 +287,13 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 
 <footer>
   <div class="wrap cols">
-    <div><a class="logo" href="/">NASER<span>.</span></a><div style="margin-top:6px">Connect. Work. Earn. Grow.</div><div style="margin-top:6px">Owned and operated by Naser LLC</div></div>
+    <div><a class="logo" href="/">NASER<span>.</span></a><div style="margin-top:6px">Connect. Work. Earn. Grow.</div><div style="margin-top:6px">__OWNER_LINE__</div></div>
     <nav aria-label="Footer">
-      <a href="/support">Support</a><a href="/verify">Verify</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a><a href="/delete-account">Delete account</a><a href="https://discord.gg/6q2w4ks72c" rel="noopener">Discord</a>
+      <a href="/guide">Guide</a><a href="/support">Support</a><a href="/verify">Verify</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a><a href="/disclosures">Disclosures</a><a href="/delete-account">Delete account</a><a href="https://discord.gg/6q2w4ks72c" rel="noopener">Discord</a>
     </nav>
   </div>
 </footer>
 
-<script>
-(() => {
-  // Example listings from the plan. Clearly labelled as examples on the page.
-  const JOBS = [
-    { title: "Frontend Developer", co: "Example Digital", city: "Newport News", type: "Full-time", pay: "$60,000–$85,000/yr", tags: ["JavaScript", "React"] },
-    { title: "Graphic Designer", co: "Example Creative", city: "Norfolk", type: "Contract", pay: "$25–$40/hr", tags: ["Design", "Branding"] },
-    { title: "Customer Support Specialist", co: "Example Solutions", city: "Hampton", type: "Part-time", pay: "$18–$23/hr", tags: ["Support"] },
-    { title: "Video Editor", co: "Example Media", city: "Remote", type: "Freelance", pay: "$150/project", tags: ["Video", "Editing"] }
-  ];
-  const $ = (id) => document.getElementById(id);
-  const list = $("job-list"), count = $("count");
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-  function render() {
-    const q = $("q").value.trim().toLowerCase();
-    const city = $("f-city").value, type = $("f-type").value;
-    const hits = JOBS.filter((j) =>
-      (!city || j.city === city) && (!type || j.type === type) &&
-      (!q || (j.title + " " + j.co + " " + j.tags.join(" ")).toLowerCase().includes(q)));
-    count.textContent = hits.length + " example " + (hits.length === 1 ? "opportunity" : "opportunities");
-    list.innerHTML = hits.length ? hits.map((j) => `
-      <article class="card job">
-        <div>
-          <h3 style="margin:0">${esc(j.title)}</h3>
-          <div class="co">${esc(j.co)} · ${esc(j.city)} · ${esc(j.type)}</div>
-          <div class="meta">${j.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</div>
-        </div>
-        <div style="text-align:right"><div class="pay">${esc(j.pay)}</div><a class="btn" href="#join" style="margin-top:8px">Apply</a></div>
-      </article>`).join("") : '<div class="empty">No example jobs match. Try another city or type.</div>';
-  }
-
-  $("search").addEventListener("submit", (e) => {
-    e.preventDefault();
-    $("f-city").value = $("where").value;
-    render();
-    $("jobs").scrollIntoView();
-  });
-  $("q").addEventListener("input", render);
-  $("f-city").addEventListener("change", render);
-  $("f-type").addEventListener("change", render);
-  render();
-
-  // Role cards set the join heading so the choice carries into sign-up.
-  const ROLE_TEXT = { seeker: "Find your next job.", freelancer: "Start selling your skills.", business: "Start hiring.", professional: "Grow your network." };
-  document.querySelectorAll("[data-role]").forEach((a) => a.addEventListener("click", () => {
-    $("join-sub").textContent = ROLE_TEXT[a.dataset.role] + " Free to join.";
-  }));
-
-  // Optional dark mode, remembered per browser when storage is available.
-  const root = document.documentElement, btn = $("theme");
-  const apply = (t) => { root.dataset.theme = t; btn.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode"); };
-  try { const saved = localStorage.getItem("naser-theme"); if (saved) apply(saved); } catch (_) {}
-  btn.addEventListener("click", () => {
-    const next = root.dataset.theme === "dark" ? "light" : "dark";
-    apply(next);
-    try { localStorage.setItem("naser-theme", next); } catch (_) {}
-  });
-})();
-</script>
+<script src="/home.js" defer></script>
 </body>
 </html>
