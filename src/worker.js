@@ -5,6 +5,17 @@ const HTML_ROUTES = {
   "/disclaimer": "/disclaimer.html",
 };
 
+const CONTENT_TYPES = {
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
+  ".html": "text/html; charset=utf-8",
+};
+
 const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -24,6 +35,11 @@ function withHeaders(response, extra = {}, status = response.status) {
     statusText: status === 404 ? "Not Found" : response.statusText,
     headers,
   });
+}
+
+function contentTypeFor(path) {
+  const match = path.toLowerCase().match(/\.[a-z0-9]+$/);
+  return match ? CONTENT_TYPES[match[0]] : "";
 }
 
 function normalizePath(pathname) {
@@ -79,7 +95,8 @@ export default {
       const cache = path.startsWith("/config/")
         ? "public, max-age=30"
         : "public, max-age=300";
-      return withHeaders(asset, { "Cache-Control": cache });
+      const type = contentTypeFor(path);
+      return withHeaders(asset, type ? { "Content-Type": type, "Cache-Control": cache } : { "Cache-Control": cache });
     }
 
     const notFound = await serveAsset(env, request, "/404.html");
