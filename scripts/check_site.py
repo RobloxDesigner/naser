@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import pathlib
 import re
 import sys
@@ -40,6 +41,16 @@ def main() -> None:
         fail("robots.txt is missing the canonical sitemap")
     if "https://naser.trade/" not in sitemap or "www.naser.trade" in sitemap:
         fail("sitemap.xml must list the apex host only")
+
+    monetization = json.loads((PUBLIC / "config" / "monetization.json").read_text(encoding="utf-8"))
+    if monetization["pro"]["checkoutUrl"] != "https://square.link/u/hWmeOSsZ":
+        fail("Pro checkout URL is not the live Square link")
+    if monetization["pro"]["enabled"] is not True:
+        fail("Pro checkout is not enabled")
+    if any(slot.get("enabled") or slot.get("url") for slot in monetization["partners"]):
+        fail("affiliate slots must stay disabled placeholders")
+    if monetization["sponsor"].get("enabled") or monetization["sponsor"].get("url"):
+        fail("sponsor slot must stay disabled")
 
     print("site check passed")
 

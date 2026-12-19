@@ -176,7 +176,11 @@ function openProModal() {
   const checkout = $("pro-checkout");
   const live = Boolean(pro.enabled && pro.checkoutUrl);
   checkout.hidden = !live;
-  if (live) checkout.href = pro.checkoutUrl;
+  if (live) {
+    checkout.href = pro.checkoutUrl;
+    checkout.target = "_blank";
+    checkout.rel = "noopener noreferrer";
+  }
   $("pro-note").hidden = live;
   modal.hidden = false;
 }

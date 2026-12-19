@@ -14,9 +14,9 @@ The studio lets crypto, futures, options, and stock traders design P&L flex card
 
 Edit `config/monetization.json`:
 
-- Set `pro.checkoutUrl` to a live Square payment link and flip `pro.enabled` to `true`
+- Pro checkout is enabled at `$12 one-time` via `pro.checkoutUrl`
 - Fill partner or sponsor slots only with real approved URLs
-- Leave placeholders empty; the studio ships with checkout, affiliates, and the sponsor banner disabled
+- Affiliate and sponsor slots stay disabled until those URLs are added
 
 ## Run locally
 

@@ -1,9 +1,9 @@
 {
-  "_help": "Single monetization switchboard for naser.trade. Leave checkout and partner URLs empty until Naser LLC has a live link. Never paste fabricated referral IDs.",
+  "_help": "Single monetization switchboard for naser.trade. Pro checkout is live. Leave partner and sponsor URLs empty until Naser LLC has a real approved link. Never paste fabricated referral IDs.",
   "pro": {
-    "enabled": false,
+    "enabled": true,
     "priceLabel": "$12 one-time",
-    "checkoutUrl": "",
+    "checkoutUrl": "https://square.link/u/hWmeOSsZ",
     "unlockToken": "",
     "features": [
       "Gold Whale, Neon Cyber, and Minimal Carbon themes",
