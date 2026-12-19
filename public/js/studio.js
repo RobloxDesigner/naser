@@ -306,6 +306,7 @@ function showShareView(card) {
   shareMode = true;
   Object.assign(state, card);
   $("hero").hidden = true;
+  $("tutorial").hidden = true;
   $("pricing").hidden = true;
   $("website-offer").hidden = true;
   $("studio-view").hidden = true;

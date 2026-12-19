@@ -88,7 +88,18 @@ nav a:hover, nav a[aria-current="page"] { color: var(--ink); }
   text-decoration: none;
 }
 
-.why, .pricing, .website-offer, .service-grid { padding: 12px 0 8px; }
+.why, .tutorial, .pricing, .website-offer, .service-grid { padding: 12px 0 8px; }
+.tutorial { scroll-margin-top: 84px; }
+.tutorial h2 { margin: 0 0 8px; }
+.tutorial-grid, .benefit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 16px;
+}
+.tutorial h3 { margin: 0 0 8px; font-size: 1rem; }
+.tutorial p { margin: 0; color: var(--muted); line-height: 1.55; }
+.benefit-grid { margin-top: 14px; }
 .why, .service-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -361,12 +372,12 @@ input[type="color"] {
 }
 
 @media (max-width: 900px) {
-  .studio, .quote-layout, .two, .why, .price-grid, .service-grid { grid-template-columns: 1fr; }
+  .studio, .quote-layout, .two, .why, .tutorial-grid, .benefit-grid, .price-grid, .service-grid { grid-template-columns: 1fr; }
   .studio { display: flex; flex-direction: column; }
   .preview-panel { position: static; }
   .preview-frame canvas { max-height: 420px; }
   .hero h1 { max-width: none; }
-  .hero, .why, .pricing, .studio, .panel, .website-offer, .quote-layout { scroll-margin-top: 108px; }
+  .hero, .why, .tutorial, .pricing, .studio, .panel, .website-offer, .quote-layout { scroll-margin-top: 120px; }
   .header-row { flex-direction: column; align-items: flex-start; }
   .hero-actions .primary, .hero-actions .ghost { width: 100%; }
 }

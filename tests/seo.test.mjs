@@ -14,6 +14,8 @@ test("homepage title and description distinguish the local post-card studio", ()
   assert.match(home, /Make a Free Promo Card/);
   assert.match(home, /Get Your Own Website/);
   assert.match(home, /Newport News/);
+  assert.match(home, /How to use it, and why an owner would/);
+  assert.match(home, /Download PNG/);
   assert.match(home, /Not a brokerage or trading platform/);
   assert.doesNotMatch(home, /This week’s post, ready in a minute/);
   assert.doesNotMatch(home, /id="why"/);
