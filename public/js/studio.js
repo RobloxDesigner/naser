@@ -1,43 +1,24 @@
-import { computeTrade, displayPnl, formatRoi, formatUsd } from "./math.js";
+import { KINDS, NEIGHBORHOODS, WEEKLY_PRESETS, cardSummary, kindInfo, missingFields } from "./copy.js";
 import { THEMES, getTheme, isProTheme } from "./themes.js";
-import { RATIOS, downloadBlob, drawCard, exportPng } from "./card.js";
+import { downloadBlob, drawCard, exportPng } from "./card.js";
 import { buildShareUrl, readCardFromSearch } from "./share.js";
 
-const PRESETS = {
-  crypto: ["BTC/USDT", "ETH/USDT", "SOL/USDT", "DOGE/USDT", "PEPE/USDT", "WIF/USDT"],
-  futures: ["NQ", "ES", "GC", "CL", "YM", "RTY"],
-  options: ["SPY", "QQQ", "AAPL", "NVDA", "TSLA", "BTC"],
-  stocks: ["AAPL", "NVDA", "TSLA", "AMZN", "MSFT", "META"],
-};
-
-const ASSET_DEFAULTS = {
-  crypto: { ticker: "BTC/USDT", entry: "64210", exit: "66950", leverage: 10, strike: "", optionType: "call" },
-  futures: { ticker: "NQ", entry: "21450", exit: "21610", leverage: 5, strike: "", optionType: "call" },
-  options: { ticker: "SPY", entry: "4.20", exit: "6.10", leverage: 1, strike: "580", optionType: "call" },
-  stocks: { ticker: "NVDA", entry: "128.40", exit: "136.20", leverage: 1, strike: "", optionType: "call" },
-};
+const DRAFT_KEY = "naserTradeDraft";
 
 const DEFAULTS = {
-  assetClass: "crypto",
-  ticker: "BTC/USDT",
-  direction: "long",
-  entry: "64210",
-  exit: "66950",
-  leverage: 10,
-  sizeMode: "position",
-  positionSize: "1000",
-  dollarProfit: "426.80",
-  privacy: false,
-  handle: "naser",
-  venue: "",
+  kind: "food",
+  business: "Hilton Village Bakery",
+  neighborhood: "Hilton Village",
+  headline: "Saturday cinnamon rolls",
+  details: "Fresh tray at open. While they last.",
+  hours: "Sat 8am to 1pm",
+  reach: "Message the page",
+  price: "$4",
+  cta: "Stop by this weekend",
   date: new Date().toISOString().slice(0, 10),
-  caption: "Clean breakout. Risk managed.",
-  theme: "obsidian",
+  theme: "counter",
   accent: "",
-  optionType: "call",
-  strike: "",
-  expiry: "",
-  ratio: "16:9",
+  ratio: "1:1",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -58,34 +39,44 @@ function loadProFlag() {
   return localStorage.getItem("naserTradePro") === token;
 }
 
-function currentSizeValue() {
-  return $("sizeValue").value;
+function saveDraft() {
+  if (shareMode) return;
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
+}
+
+function loadDraft() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+    if (saved && typeof saved === "object" && saved.business) Object.assign(state, saved);
+  } catch {
+    // Ignore a broken saved draft and keep the sample card.
+  }
+}
+
+function fillSelects() {
+  const neighborhood = $("neighborhood");
+  neighborhood.innerHTML = "";
+  for (const name of NEIGHBORHOODS) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    neighborhood.appendChild(option);
+  }
 }
 
 function syncFormFromState() {
-  $("ticker").value = state.ticker;
-  $("entry").value = state.entry;
-  $("exit").value = state.exit;
-  $("leverage").value = state.leverage;
-  $("leverage-label").textContent = `${state.leverage}x`;
-  $("sizeMode").value = state.sizeMode;
-  $("sizeValue").value = state.sizeMode === "profit" ? state.dollarProfit : state.positionSize;
-  $("size-label").firstChild.textContent = state.sizeMode === "profit" ? "Dollar profit" : "Position size";
-  $("privacy").checked = Boolean(state.privacy);
-  $("handle").value = state.handle;
-  $("venue").value = state.venue;
+  $("business").value = state.business;
+  $("neighborhood").value = state.neighborhood;
+  $("headline").value = state.headline;
+  $("details").value = state.details;
+  $("hours").value = state.hours;
+  $("reach").value = state.reach;
+  $("price").value = state.price;
+  $("cta").value = state.cta;
   $("date").value = state.date;
-  $("caption").value = state.caption;
-  $("optionType").value = state.optionType || "call";
-  $("strike").value = state.strike;
-  $("expiry").value = state.expiry;
   $("accent").value = state.accent || getTheme(state.theme).accent;
-  $("options-fields").hidden = state.assetClass !== "options";
-  document.querySelectorAll("[data-asset]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.asset === state.assetClass);
-  });
-  document.querySelectorAll("[data-direction]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.direction === state.direction);
+  document.querySelectorAll("[data-kind]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.kind === state.kind);
   });
   document.querySelectorAll("[data-ratio]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.ratio === state.ratio);
@@ -93,31 +84,18 @@ function syncFormFromState() {
   document.querySelectorAll("[data-theme]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.theme === state.theme);
   });
-  const list = $("ticker-presets");
-  list.innerHTML = "";
-  for (const ticker of PRESETS[state.assetClass] || []) {
-    const option = document.createElement("option");
-    option.value = ticker;
-    list.appendChild(option);
-  }
 }
 
 function readForm() {
-  state.ticker = $("ticker").value.trim();
-  state.entry = $("entry").value;
-  state.exit = $("exit").value;
-  state.leverage = Number($("leverage").value);
-  state.sizeMode = $("sizeMode").value;
-  if (state.sizeMode === "profit") state.dollarProfit = currentSizeValue();
-  else state.positionSize = currentSizeValue();
-  state.privacy = $("privacy").checked;
-  state.handle = $("handle").value.trim();
-  state.venue = $("venue").value.trim();
+  state.business = $("business").value.trim();
+  state.neighborhood = $("neighborhood").value;
+  state.headline = $("headline").value.trim();
+  state.details = $("details").value.trim();
+  state.hours = $("hours").value.trim();
+  state.reach = $("reach").value.trim();
+  state.price = $("price").value.trim();
+  state.cta = $("cta").value.trim();
   state.date = $("date").value;
-  state.caption = $("caption").value.trim();
-  state.optionType = $("optionType").value;
-  state.strike = $("strike").value;
-  state.expiry = $("expiry").value;
 }
 
 function needsPro() {
@@ -129,19 +107,18 @@ function watermarkOn() {
 }
 
 function renderPreview(canvas = $("preview")) {
-  const trade = computeTrade(state);
-  const display = displayPnl(trade);
-  $("metric-roi").textContent = formatRoi(trade.roiPct);
-  $("metric-roi").className = trade.losing ? "loss" : "win";
-  $("metric-pnl").textContent = state.privacy ? "Hidden" : formatUsd(trade.pnlUsd);
-  $("metric-pnl").className = trade.losing ? "loss" : "win";
-  $("metric-notional").textContent = formatUsd(trade.notional).replace("+", "");
+  $("card-summary").textContent = cardSummary(state);
+  const missing = missingFields(state);
+  $("card-warning").hidden = missing.length === 0;
+  $("card-warning").textContent = missing.length
+    ? `Add ${missing.join(", ")} before you post this card.`
+    : "";
   drawCard(canvas, state, {
     scale: 1,
     watermark: watermarkOn(),
     logoImage: isPro ? logoImage : null,
   });
-  return { trade, display };
+  saveDraft();
 }
 
 function renderThemes() {
@@ -155,6 +132,42 @@ function renderThemes() {
     btn.innerHTML = `${theme.name}${theme.tier === "pro" ? "<small>PRO</small>" : ""}`;
     btn.addEventListener("click", () => {
       state.theme = theme.id;
+      state.accent = "";
+      syncFormFromState();
+      renderPreview();
+      if (theme.tier === "pro" && !isPro) openProModal();
+    });
+    row.appendChild(btn);
+  }
+}
+
+function renderKinds() {
+  const row = $("kind-switcher");
+  row.innerHTML = "";
+  for (const [id, kind] of Object.entries(KINDS)) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip";
+    btn.dataset.kind = id;
+    btn.textContent = kind.label;
+    row.appendChild(btn);
+  }
+}
+
+function renderPresets() {
+  const row = $("preset-row");
+  row.innerHTML = "";
+  for (const preset of WEEKLY_PRESETS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip";
+    btn.textContent = preset.label;
+    btn.addEventListener("click", () => {
+      state.headline = preset.headline;
+      state.details = preset.details;
+      state.hours = preset.hours;
+      state.price = preset.price;
+      state.cta = preset.cta;
       syncFormFromState();
       renderPreview();
     });
@@ -231,15 +244,17 @@ async function downloadCurrent(canvasState = state) {
     watermark: shareMode ? true : watermarkOn(),
     logoImage: isPro ? logoImage : null,
   });
-  const ticker = (canvasState.ticker || "card").replace(/[^\w.-]+/g, "-");
-  downloadBlob(blob, `naser-trade-${ticker}-${canvasState.ratio.replace(":", "x")}.png`);
-  $("export-status").textContent = "PNG downloaded at 2x retina resolution.";
+  const name = (canvasState.business || "post").replace(/[^\w.-]+/g, "-");
+  downloadBlob(blob, `naser-trade-${name}-${canvasState.ratio.replace(":", "x")}.png`);
+  $("export-status").textContent = "PNG downloaded. Post it to Facebook, Instagram, or a customer text.";
 }
 
 function showShareView(card) {
   shareMode = true;
   Object.assign(state, card);
   $("hero").hidden = true;
+  $("why").hidden = true;
+  $("pricing").hidden = true;
   $("studio-view").hidden = true;
   $("share-view").hidden = false;
   $("share-banner").hidden = false;
@@ -249,22 +264,18 @@ function showShareView(card) {
 function bind() {
   $("studio-form").addEventListener("input", () => {
     readForm();
-    $("leverage-label").textContent = `${state.leverage}x`;
-    $("size-label").firstChild.textContent = state.sizeMode === "profit" ? "Dollar profit" : "Position size";
     renderPreview();
   });
-  $("asset-switcher").addEventListener("click", (event) => {
-    const btn = event.target.closest("[data-asset]");
+  $("kind-switcher").addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-kind]");
     if (!btn) return;
-    state.assetClass = btn.dataset.asset;
-    Object.assign(state, ASSET_DEFAULTS[state.assetClass]);
-    syncFormFromState();
-    renderPreview();
-  });
-  document.querySelector(".dir-row").addEventListener("click", (event) => {
-    const btn = event.target.closest("[data-direction]");
-    if (!btn) return;
-    state.direction = btn.dataset.direction;
+    const kind = kindInfo(btn.dataset.kind);
+    state.kind = btn.dataset.kind;
+    state.headline = kind.headline;
+    state.details = kind.details;
+    state.hours = kind.hours;
+    state.price = kind.price;
+    state.cta = kind.cta;
     syncFormFromState();
     renderPreview();
   });
@@ -310,15 +321,23 @@ function bind() {
     const url = buildShareUrl(state, location.origin);
     try {
       await navigator.clipboard.writeText(url);
-      $("export-status").textContent = "Shareable link copied.";
+      $("export-status").textContent = "Shareable link copied. Send it to whoever helps with the page.";
     } catch {
       $("export-status").textContent = url;
     }
   });
   $("pro-btn").addEventListener("click", openProModal);
+  $("pricing-pro").addEventListener("click", openProModal);
   $("pro-close").addEventListener("click", closeProModal);
   $("pro-modal").addEventListener("click", (event) => {
     if (event.target.id === "pro-modal") closeProModal();
+  });
+  $("reset-btn").addEventListener("click", () => {
+    Object.assign(state, DEFAULTS, { date: new Date().toISOString().slice(0, 10) });
+    logoImage = null;
+    $("logo").value = "";
+    syncFormFromState();
+    renderPreview();
   });
 }
 
@@ -329,6 +348,9 @@ async function boot() {
     monetization = { pro: { priceLabel: "$12 one-time", enabled: false, checkoutUrl: "" } };
   }
   isPro = loadProFlag();
+  fillSelects();
+  renderKinds();
+  renderPresets();
   renderThemes();
   bind();
   renderMonetization();
@@ -339,6 +361,7 @@ async function boot() {
     return;
   }
 
+  loadDraft();
   syncFormFromState();
   renderPreview();
 }

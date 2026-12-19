@@ -21,12 +21,14 @@ def fail(message: str) -> None:
 
 def main() -> None:
     home = (PUBLIC / "index.html").read_text(encoding="utf-8")
-    if "naser.trade — P&amp;L Flex Card Studio by Naser LLC" not in home:
+    if "naser.trade — Newport News Post Card Studio by Naser LLC" not in home:
         fail("homepage title is missing the studio identity")
     if 'rel="canonical" href="https://naser.trade/"' not in home:
         fail("homepage canonical URL is missing")
     if "Not a brokerage or trading platform" not in home:
         fail("homepage description must say this is not a brokerage")
+    if "Newport News" not in home:
+        fail("homepage must say the studio is for Newport News posts")
 
     for name in ("terms.html", "privacy.html", "disclaimer.html"):
         html = (PUBLIC / name).read_text(encoding="utf-8")

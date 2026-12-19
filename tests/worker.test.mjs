@@ -11,7 +11,7 @@ async function get(path, host = "naser.trade") {
 
 test("studio and legal routes return HTML", async () => {
   for (const [path, needle] of [
-    ["/", "P&amp;L Flex Card Studio by Naser LLC"],
+    ["/", "Newport News Post Card Studio by Naser LLC"],
     ["/terms", "Terms of Service"],
     ["/privacy", "Privacy Policy"],
     ["/disclaimer", "visual graphic design tool only"],
@@ -29,7 +29,7 @@ test("static assets are served with browser MIME types", async () => {
   const expected = {
     "/styles.css": "text/css",
     "/js/studio.js": "text/javascript",
-    "/js/math.js": "text/javascript",
+    "/js/copy.js": "text/javascript",
     "/favicon.svg": "image/svg+xml",
     "/robots.txt": "text/plain",
     "/sitemap.xml": "application/xml",

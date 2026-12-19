@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>naser.trade — P&amp;L Flex Card Studio by Naser LLC</title>
-  <meta name="description" content="naser.trade is a visual trade-card design studio by Naser LLC. Create P&amp;L flex cards for crypto, futures, options, and stocks. Not a brokerage or trading platform.">
+  <title>naser.trade — Newport News Post Card Studio by Naser LLC</title>
+  <meta name="description" content="naser.trade is a visual post-card studio by Naser LLC for Newport News shops, side hustles, and events. Make a weekly Facebook or Instagram graphic in your browser. Not a brokerage or trading platform.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://naser.trade/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="naser.trade">
-  <meta property="og:title" content="naser.trade — P&amp;L Flex Card Studio by Naser LLC">
-  <meta property="og:description" content="Visual trade-card design studio by Naser LLC. Make P&amp;L flex cards for X, Discord, and TikTok. Not a brokerage or trading platform.">
+  <meta property="og:title" content="naser.trade — Newport News Post Card Studio by Naser LLC">
+  <meta property="og:description" content="Make a weekly post card for a Newport News shop, side hustle, or event. A visual design tool by Naser LLC. Not a brokerage or trading platform.">
   <meta property="og:url" content="https://naser.trade/">
   <meta property="og:image" content="https://naser.trade/og.png">
-  <meta property="og:image:alt" content="naser.trade P&amp;L Flex Card Studio by Naser LLC">
+  <meta property="og:image:alt" content="naser.trade Newport News Post Card Studio by Naser LLC">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="naser.trade — P&amp;L Flex Card Studio by Naser LLC">
-  <meta name="twitter:description" content="Visual trade-card design studio by Naser LLC. Not a brokerage or trading platform.">
+  <meta name="twitter:title" content="naser.trade — Newport News Post Card Studio by Naser LLC">
+  <meta name="twitter:description" content="Weekly post cards for Newport News shops and side hustles. A visual design tool by Naser LLC. Not a brokerage or trading platform.">
   <meta name="twitter:image" content="https://naser.trade/og.png">
   <meta name="theme-color" content="#07090d">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -28,7 +28,8 @@
     <div class="wrap header-row">
       <a class="brand" href="/"><img src="/favicon.svg" alt=""> naser.trade <span>· Built by Naser LLC</span></a>
       <nav aria-label="Main">
-        <a href="/">Studio</a>
+        <a href="#studio-view">Studio</a>
+        <a href="#pricing">Pricing</a>
         <a href="/disclaimer">Disclaimer</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
@@ -38,13 +39,32 @@
 
   <main id="main" class="wrap">
     <section class="hero" id="hero">
-      <p class="kicker">Naser LLC · Virginia, USA</p>
-      <h1>P&amp;L Flex Card Studio</h1>
-      <p class="lead">A visual trade-card design studio for crypto, futures, options, and stocks. Turn a trade into a clean card for X, Discord, and TikTok. Math stays in your browser. Not a brokerage or trading platform.</p>
+      <p class="kicker">Naser LLC · Newport News, Virginia</p>
+      <h1>This week’s post, ready in a minute.</h1>
+      <p class="lead">A local shop, side hustle, or event in Newport News needs a clear graphic every week: the special, the hours, and how to show up. Type those in, download the card, and post it. The starter card is a sample, not a real business. Not a brokerage or trading platform.</p>
+      <div class="hero-actions">
+        <a class="primary" href="#studio-view">Make this week’s card</a>
+        <a class="ghost" href="#pricing">See why Pro is $12 once</a>
+      </div>
+    </section>
+
+    <section class="why" id="why">
+      <article>
+        <h2>Use it every week</h2>
+        <p>Change the special, the hours, or the booking line. Download a new card for Facebook, Instagram, or a customer text. Last week’s card stays in this browser so you can edit it instead of starting over.</p>
+      </article>
+      <article>
+        <h2>Built for local posts</h2>
+        <p>The card says Newport News, your neighborhood, your hours, and your price. Neighbors can read it without opening a long caption.</p>
+      </article>
+      <article>
+        <h2>Free to try. Pro if you post often.</h2>
+        <p>Free cards download with a small naser.trade mark. Pro is $12 once: your logo, your colors, no watermark, and the extra looks. No monthly design bill.</p>
+      </article>
     </section>
 
     <section class="share-banner" id="share-banner" hidden>
-      <strong>Shared flex card</strong>
+      <strong>Shared post card</strong>
       <p>This card was opened from a share link. Make your own in the studio.</p>
     </section>
 
@@ -53,123 +73,117 @@
 
     <section class="studio" id="studio-view">
       <form class="panel" id="studio-form">
-        <h2>Trade ticket</h2>
-        <div class="switcher" id="asset-switcher" role="tablist" aria-label="Asset class">
-          <button type="button" class="chip active" data-asset="crypto">Crypto</button>
-          <button type="button" class="chip" data-asset="futures">Futures</button>
-          <button type="button" class="chip" data-asset="options">Options</button>
-          <button type="button" class="chip" data-asset="stocks">Stocks</button>
-        </div>
+        <h2>This week’s post</h2>
+        <p class="fine">Start from a sample, then put your own shop on the card.</p>
+        <div class="switcher" id="kind-switcher" role="tablist" aria-label="Business type"></div>
+        <div class="switcher preset-row" id="preset-row" aria-label="Weekly post ideas"></div>
 
         <div class="fields">
-          <label>Ticker / Pair
-            <input id="ticker" name="ticker" list="ticker-presets" value="BTC/USDT" autocomplete="off">
-            <datalist id="ticker-presets"></datalist>
+          <label>Business name
+            <input id="business" maxlength="42" value="Hilton Village Bakery" autocomplete="organization">
           </label>
-          <div class="dir-row" role="group" aria-label="Direction">
-            <button type="button" class="dir-btn long active" data-direction="long">Long</button>
-            <button type="button" class="dir-btn short" data-direction="short">Short</button>
-          </div>
-          <div class="two" id="options-fields" hidden>
-            <label>Option type
-              <select id="optionType">
-                <option value="call">Call</option>
-                <option value="put">Put</option>
-              </select>
-            </label>
-            <label>Strike
-              <input id="strike" inputmode="decimal" placeholder="65000">
-            </label>
-            <label>Expiry
-              <input id="expiry" type="date">
-            </label>
-          </div>
-          <div class="two">
-            <label>Entry price
-              <input id="entry" inputmode="decimal" value="64210">
-            </label>
-            <label>Exit price
-              <input id="exit" inputmode="decimal" value="66950">
-            </label>
-          </div>
-          <label>Leverage <span id="leverage-label">10x</span>
-            <input id="leverage" type="range" min="1" max="125" value="10">
+          <label>Neighborhood
+            <select id="neighborhood"></select>
+          </label>
+          <label>This week’s headline
+            <input id="headline" maxlength="64" value="Saturday cinnamon rolls">
+          </label>
+          <label>Details
+            <textarea id="details" maxlength="140">Fresh tray at open. While they last.</textarea>
           </label>
           <div class="two">
-            <label>Size input
-              <select id="sizeMode">
-                <option value="position">Position size (USD)</option>
-                <option value="profit">Dollar profit</option>
-              </select>
+            <label>Hours
+              <input id="hours" maxlength="40" value="Sat 8am to 1pm">
             </label>
-            <label id="size-label">Position size
-              <input id="sizeValue" inputmode="decimal" value="1000">
+            <label>Price or deal
+              <input id="price" maxlength="28" value="$4">
             </label>
           </div>
-          <label class="toggle">Privacy mode · show ROI % only
-            <input id="privacy" type="checkbox">
+          <label>How customers reach you
+            <input id="reach" maxlength="40" value="Message the page">
           </label>
-          <div class="two">
-            <label>Trader handle
-              <input id="handle" value="naser" maxlength="32">
-            </label>
-            <label>Exchange / venue
-              <input id="venue" placeholder="Optional" maxlength="32">
-            </label>
-          </div>
-          <label>Trade date
+          <label>Call to action
+            <input id="cta" maxlength="36" value="Stop by this weekend">
+          </label>
+          <label>Post date
             <input id="date" type="date">
-          </label>
-          <label>Caption
-            <textarea id="caption" maxlength="120" placeholder="Short note for the card">Clean breakout. Risk managed.</textarea>
           </label>
         </div>
       </form>
 
       <div class="preview-panel">
         <div class="preview-frame">
-          <canvas id="preview" width="1600" height="900" aria-label="Flex card preview"></canvas>
+          <canvas id="preview" width="1080" height="1080" aria-label="Post card preview"></canvas>
         </div>
+        <p class="lead" id="card-summary"></p>
+        <p class="warn" id="card-warning" hidden></p>
         <div class="panel">
-          <h2>Live card</h2>
+          <h2>Look</h2>
           <div class="theme-row" id="theme-row"></div>
           <div class="fields">
-            <label>Custom accent <small>Pro</small>
-              <input id="accent" type="color" value="#7dd3fc">
+            <label>Your colors <small>Pro</small>
+              <input id="accent" type="color" value="#0f6e56">
             </label>
-            <label>Custom logo <small>Pro</small>
+            <label>Your logo <small>Pro</small>
               <input id="logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
             </label>
           </div>
         </div>
-        <dl class="metrics">
-          <div class="metric"><dt>ROI</dt><dd id="metric-roi">+0.00%</dd></div>
-          <div class="metric"><dt>USD P&amp;L</dt><dd id="metric-pnl">+$0.00</dd></div>
-          <div class="metric"><dt>Notional</dt><dd id="metric-notional">$0.00</dd></div>
-        </dl>
         <div class="panel">
-          <h2>Export</h2>
+          <h2>Download</h2>
           <div class="ratio-row" id="ratio-row">
-            <button type="button" class="ratio-btn active" data-ratio="16:9">X / Twitter 16:9</button>
-            <button type="button" class="ratio-btn" data-ratio="1:1">Discord 1:1</button>
-            <button type="button" class="ratio-btn" data-ratio="9:16">TikTok 9:16</button>
+            <button type="button" class="ratio-btn active" data-ratio="1:1">Feed post 1:1</button>
+            <button type="button" class="ratio-btn" data-ratio="9:16">Story 9:16</button>
+            <button type="button" class="ratio-btn" data-ratio="16:9">Wide post 16:9</button>
           </div>
           <div class="export-row export-actions">
-            <button type="button" class="primary" id="download-btn">Download 2x PNG</button>
+            <button type="button" class="primary" id="download-btn">Download PNG</button>
             <button type="button" class="ghost" id="share-btn">Copy shareable link</button>
-            <button type="button" class="ghost" id="pro-btn">Unlock Pro</button>
+            <button type="button" class="ghost" id="reset-btn">Reset sample</button>
+            <button type="button" class="ghost" id="pro-btn">Unlock Pro · $12 once</button>
           </div>
           <p class="lead export-status" id="export-status"></p>
         </div>
       </div>
     </section>
 
+    <section class="pricing" id="pricing">
+      <div>
+        <p class="kicker">Free and Pro</p>
+        <h2>Pay once if the card is part of your week.</h2>
+        <p class="lead">A free card is enough to try the studio. Pro is for a shop or side hustle that posts every week and wants the card to look like theirs.</p>
+      </div>
+      <div class="price-grid">
+        <article class="panel">
+          <h3>Free</h3>
+          <p class="price">$0</p>
+          <ul>
+            <li>Make and download this week’s card</li>
+            <li>Feed, Story, and wide sizes</li>
+            <li>Clean Counter and Harbor Night looks</li>
+            <li>Small naser.trade mark on the download</li>
+          </ul>
+        </article>
+        <article class="panel featured-price">
+          <h3>Pro · $12 once</h3>
+          <p class="price">$12 <span>one payment</span></p>
+          <ul>
+            <li>Your logo on the card</li>
+            <li>Your colors</li>
+            <li>No naser.trade watermark</li>
+            <li>Gold Sign, Night Market, and Minimal looks</li>
+          </ul>
+          <button type="button" class="primary" id="pricing-pro">Unlock Pro</button>
+        </article>
+      </div>
+    </section>
+
     <section class="share-view" id="share-view" hidden>
       <div class="preview-frame">
-        <canvas id="share-preview" aria-label="Shared flex card"></canvas>
+        <canvas id="share-preview" aria-label="Shared post card"></canvas>
       </div>
       <div class="cta-row">
-        <a class="primary" href="/" id="make-own">Make Your Own Flex Card</a>
+        <a class="primary" href="/" id="make-own">Make your own post card</a>
         <button type="button" class="ghost" id="share-download">Download this card</button>
       </div>
     </section>
@@ -179,7 +193,7 @@
     <div class="wrap footer-row">
       <div>
         <strong>naser.trade · Built by Naser LLC</strong>
-        <div>Virginia, USA · Visual graphic design tool only</div>
+        <div>Newport News, Virginia · Visual design tool for local posts</div>
       </div>
       <nav aria-label="Legal">
         <a href="/terms">Terms</a>
@@ -192,13 +206,14 @@
   <div class="modal" id="pro-modal" hidden>
     <div class="modal-card" role="dialog" aria-labelledby="pro-title" aria-modal="true">
       <p class="kicker">Pro</p>
-      <h2 id="pro-title">Unlock Pro</h2>
+      <h2 id="pro-title">Put your shop on every weekly card</h2>
       <p id="pro-price">$12 one-time</p>
+      <p class="lead">If you post a special or new hours most weeks, Pro keeps the card looking like your business: your logo, your colors, and no naser.trade mark. One payment. No monthly design subscription.</p>
       <ul id="pro-features"></ul>
       <p class="lead" id="pro-note">Checkout stays disabled until Naser LLC adds a live Square payment link in config/monetization.json.</p>
       <div class="modal-actions">
         <button type="button" class="ghost" id="pro-close">Close</button>
-        <a class="primary" id="pro-checkout" href="https://square.link/u/hWmeOSsZ" target="_blank" rel="noopener noreferrer" hidden>Continue to checkout</a>
+        <a class="primary" id="pro-checkout" href="https://square.link/u/hWmeOSsZ" target="_blank" rel="noopener noreferrer" hidden>Pay $12 once</a>
       </div>
     </div>
   </div>
