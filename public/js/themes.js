@@ -1,0 +1,80 @@
+export const THEMES = [
+  {
+    id: "obsidian",
+    name: "Obsidian Dark",
+    tier: "free",
+    bg: "#07090d",
+    bg2: "#10151d",
+    ink: "#f4f7fb",
+    muted: "#93a0b5",
+    line: "rgba(148, 163, 184, 0.22)",
+    accent: "#7dd3fc",
+    win: "#34d399",
+    loss: "#fb7185",
+    glow: "rgba(125, 211, 252, 0.18)",
+  },
+  {
+    id: "emerald",
+    name: "Emerald Bull",
+    tier: "free",
+    bg: "#04110c",
+    bg2: "#0b1f17",
+    ink: "#ecfdf5",
+    muted: "#86b8a3",
+    line: "rgba(52, 211, 153, 0.22)",
+    accent: "#34d399",
+    win: "#6ee7b7",
+    loss: "#fb7185",
+    glow: "rgba(16, 185, 129, 0.22)",
+  },
+  {
+    id: "gold",
+    name: "Gold Whale",
+    tier: "pro",
+    bg: "#120e08",
+    bg2: "#1d170d",
+    ink: "#fff7e6",
+    muted: "#c4b08a",
+    line: "rgba(251, 191, 36, 0.24)",
+    accent: "#fbbf24",
+    win: "#fde68a",
+    loss: "#fb7185",
+    glow: "rgba(251, 191, 36, 0.2)",
+  },
+  {
+    id: "neon",
+    name: "Neon Cyber",
+    tier: "pro",
+    bg: "#070612",
+    bg2: "#120b24",
+    ink: "#f5f3ff",
+    muted: "#a5b4fc",
+    line: "rgba(167, 139, 250, 0.28)",
+    accent: "#22d3ee",
+    win: "#67e8f9",
+    loss: "#f472b6",
+    glow: "rgba(34, 211, 238, 0.22)",
+  },
+  {
+    id: "carbon",
+    name: "Minimal Carbon",
+    tier: "pro",
+    bg: "#111111",
+    bg2: "#1a1a1a",
+    ink: "#fafafa",
+    muted: "#a3a3a3",
+    line: "rgba(255, 255, 255, 0.12)",
+    accent: "#fafafa",
+    win: "#e5e5e5",
+    loss: "#a3a3a3",
+    glow: "rgba(255, 255, 255, 0.08)",
+  },
+];
+
+export function getTheme(id) {
+  return THEMES.find((theme) => theme.id === id) || THEMES[0];
+}
+
+export function isProTheme(id) {
+  return getTheme(id).tier === "pro";
+}
