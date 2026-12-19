@@ -99,13 +99,22 @@ test("stale sample bakery drafts are ignored", () => {
   assert.equal(isStaleSampleDraft({ business: "Your Corner Market", headline: "Friday lunch" }), false);
 });
 
-test("website inquiry config stays empty until a real destination exists", async () => {
+test("website form sends a real quote request instead of a copyable summary", async () => {
+  const html = await (await get("/website")).text();
+  const script = await readFile(join(publicDir, "js", "website.js"), "utf8");
+  assert.match(html, /Send Quote Request/);
+  assert.match(html, /companyWebsite/);
+  assert.doesNotMatch(html, /Copy Quote Request|Prepare quote request|Quote request copied/);
+  assert.match(script, /\/api\/quote-requests/);
+  assert.doesNotMatch(script, /Copy Quote Request|clipboard/);
+});
+
+test("website inquiry config does not publish a contact email", async () => {
   const source = JSON.parse(await readFile(join(root, "config", "monetization.json"), "utf8"));
   const built = JSON.parse(await readFile(join(publicDir, "config", "monetization.json"), "utf8"));
   for (const config of [source, built]) {
     const inquiry = inquiryConfig(config);
     assert.equal(config.websiteService.enabled, true);
-    assert.equal(inquiry.endpoint, "");
     assert.equal(inquiry.contactEmail, "");
   }
 });

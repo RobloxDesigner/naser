@@ -1,9 +1,7 @@
 import {
   STUDIO_DRAFT_KEY,
   WEBSITE_PREFILL_KEY,
-  buildQuoteSummary,
   hasPrefillValues,
-  inquiryConfig,
   isStaleSampleDraft,
   mergePrefill,
   missingInquiryFields,
@@ -33,6 +31,7 @@ function readForm() {
     typeArea: $("website-type").value.trim(),
     need: $("website-need").value.trim(),
     contact: $("website-contact").value.trim(),
+    companyWebsite: $("website-company-site")?.value.trim() || "",
   };
 }
 
@@ -44,54 +43,44 @@ function applyPrefill(prefill) {
   $("prefill-note").hidden = !hasPrefillValues(prefill);
 }
 
-function confirmButton(button) {
-  button.classList.remove("is-confirmed");
-  void button.offsetWidth;
-  button.classList.add("is-confirmed");
+function showWarning(message) {
+  $("quote-warning").hidden = !message;
+  $("quote-warning").textContent = message || "";
 }
 
-function showSummary(summary, message) {
+function showConfirmation(contact) {
+  $("quote-form-panel").hidden = true;
   $("quote-result").hidden = false;
-  $("quote-summary").textContent = summary;
-  $("quote-status").textContent = message;
+  $("quote-status").textContent =
+    `Quote request received — Naser LLC will review your details and reach out via ${contact}.`;
 }
 
-async function loadMonetization() {
-  try {
-    return await fetch("/config/monetization.json").then((res) => res.json());
-  } catch {
-    return {};
-  }
+function showFormAgain() {
+  $("quote-result").hidden = true;
+  $("quote-form-panel").hidden = false;
+  $("website-form").reset();
+  $("prefill-note").hidden = true;
+  showWarning("");
+  $("website-business").focus();
 }
 
-async function submitInquiry(fields, config) {
-  const summary = buildQuoteSummary(fields);
-  if (!config.endpoint) {
-    showSummary(
-      summary,
-      "No live inquiry inbox is connected yet. Copy this quote request and send it to Naser LLC through naser.trade. Nothing was emailed.",
-    );
-    return;
+async function submitInquiry(fields) {
+  const response = await fetch("/api/quote-requests", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      businessName: fields.business,
+      businessType: fields.typeArea,
+      needs: fields.need,
+      preferredContact: fields.contact,
+      companyWebsite: fields.companyWebsite,
+      source: "naser.trade/website",
+    }),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload.ok === false) {
+    throw new Error(payload.error || "The quote request could not be sent. Try again in a moment.");
   }
-
-  try {
-    const response = await fetch(config.endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ ...fields, summary, source: "naser.trade/website" }),
-    });
-    if (response.ok) {
-      showSummary(summary, "Quote request sent to the configured Naser LLC inbox.");
-      return;
-    }
-  } catch {
-    // Fall through to the copyable summary. Never claim a send that did not happen.
-  }
-
-  showSummary(
-    summary,
-    "The live inbox did not accept this request. Copy the quote request and send it to Naser LLC through naser.trade. Nothing was emailed.",
-  );
 }
 
 async function boot() {
@@ -102,30 +91,38 @@ async function boot() {
   const prefill = mergePrefill(searchPrefill, storedPrefill, draftPrefill);
   applyPrefill(prefill);
 
-  const monetization = await loadMonetization();
-  const config = inquiryConfig(monetization);
-
   $("website-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const fields = readForm();
     const missing = missingInquiryFields(fields);
-    $("quote-warning").hidden = missing.length === 0;
-    $("quote-warning").textContent = missing.length ? `Add ${missing.join(", ")} before requesting a quote.` : "";
-    if (missing.length) return;
-    localStorage.setItem(WEBSITE_PREFILL_KEY, JSON.stringify(fields));
-    confirmButton($("quote-submit"));
-    await submitInquiry(fields, config);
+    if (missing.length) {
+      showWarning(`Add ${missing.join(", ")} before sending a quote request.`);
+      return;
+    }
+    showWarning("");
+    localStorage.setItem(
+      WEBSITE_PREFILL_KEY,
+      JSON.stringify({
+        business: fields.business,
+        typeArea: fields.typeArea,
+        need: fields.need,
+        contact: fields.contact,
+      }),
+    );
+    const button = $("quote-submit");
+    button.disabled = true;
+    try {
+      await submitInquiry(fields);
+      showConfirmation(fields.contact);
+    } catch (error) {
+      showWarning(error.message || "The quote request could not be sent. Try again in a moment.");
+    } finally {
+      button.disabled = false;
+    }
   });
 
-  $("copy-quote").addEventListener("click", async () => {
-    const summary = $("quote-summary").textContent;
-    try {
-      await navigator.clipboard.writeText(summary);
-      $("quote-status").textContent = "Quote request copied. Send it to Naser LLC through naser.trade.";
-    } catch {
-      $("quote-status").textContent = summary;
-    }
-    confirmButton($("copy-quote"));
+  $("quote-again").addEventListener("click", () => {
+    showFormAgain();
   });
 }
 

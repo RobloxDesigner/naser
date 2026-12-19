@@ -35,5 +35,12 @@ head_sampling_rate = 1
 enabled = true
 head_sampling_rate = 0.01
 
+# After creating the namespace: npx wrangler kv namespace create QUOTE_REQUESTS
+# [[kv_namespaces]]
+# binding = "QUOTE_REQUESTS"
+# id = "REPLACE_WITH_QUOTE_REQUESTS_KV_ID"
+# Secrets: npx wrangler secret put ADMIN_PASSWORD
+# Optional: npx wrangler secret put SESSION_SECRET
+
 [vars]
 SITE_ORIGIN = "https://naser.trade"

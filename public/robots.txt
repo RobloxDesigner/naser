@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /admin/
 Sitemap: https://naser.trade/sitemap.xml
 Host: https://naser.trade
