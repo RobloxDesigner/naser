@@ -30,5 +30,12 @@ head_sampling_rate = 1
 enabled = true
 head_sampling_rate = 0.01
 
+# Quote requests use KV binding QUOTE_REQUESTS. Create the namespace, then add:
+# [[kv_namespaces]]
+# binding = "QUOTE_REQUESTS"
+# id = "<namespace id>"
+# Owner access uses Worker secrets ADMIN_PASSWORD and optional SESSION_SECRET.
+# If QUOTE_REQUESTS or ADMIN_PASSWORD is missing, the Worker returns a clean 503.
+
 [vars]
 SITE_ORIGIN = "https://naser.trade"

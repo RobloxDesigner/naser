@@ -62,41 +62,45 @@
 
     <section class="quote-layout reveal reveal-3" id="quote">
       <form class="quote-panel" id="website-form">
-        <h2>Request a Custom Website Quote</h2>
-        <p class="fine">Tell Naser LLC about the business. If you already filled in the Post Card Studio, those details are copied here.</p>
-        <p class="lead" id="prefill-note" hidden>Studio details were copied into this form. Edit anything that should change.</p>
-        <div class="fields">
-          <label>Business name
-            <input id="website-business" maxlength="80" placeholder="Your business here" autocomplete="organization" required>
-          </label>
-          <label>Business type / area
-            <input id="website-type" maxlength="80" placeholder="Shop, service, or neighborhood" required>
-          </label>
-          <label>What they need
-            <textarea id="website-need" maxlength="600" placeholder="Hours, services, contact page, or other needs" required></textarea>
-          </label>
-          <label>Preferred contact
-            <input id="website-contact" maxlength="80" placeholder="Phone, email, or Instagram handle" required>
-          </label>
+        <div id="quote-form-panel">
+          <h2>Request a Custom Website Quote</h2>
+          <p class="fine">Tell Naser LLC about the business. If you already filled in the Post Card Studio, those details are copied here.</p>
+          <p class="lead" id="prefill-note" hidden>Studio details were copied into this form. Edit anything that should change.</p>
+          <div class="fields">
+            <label>Business name
+              <input id="website-business" name="businessName" maxlength="80" placeholder="Your business here" autocomplete="organization" required>
+            </label>
+            <label>Business type / area
+              <input id="website-type" name="businessType" maxlength="80" placeholder="Shop, service, or neighborhood" required>
+            </label>
+            <label>What they need
+              <textarea id="website-need" name="needs" maxlength="600" placeholder="Hours, services, contact page, or other needs" required></textarea>
+            </label>
+            <label>Preferred contact
+              <input id="website-contact" name="preferredContact" maxlength="80" placeholder="Phone, email, or Instagram handle" required>
+            </label>
+            <label class="hp-field" aria-hidden="true">Company website
+              <input id="website-company-site" name="companyWebsite" tabindex="-1" autocomplete="off">
+            </label>
+          </div>
+          <div class="hero-actions">
+            <button type="submit" class="primary" id="quote-submit">Send Quote Request</button>
+          </div>
+          <p class="warn" id="quote-warning" hidden></p>
         </div>
-        <div class="hero-actions">
-          <button type="submit" class="primary" id="quote-submit">Prepare quote request</button>
+        <div class="confirm-card" id="quote-result" hidden>
+          <h2>Quote request received</h2>
+          <p class="quote-note" id="quote-status"></p>
+          <div class="hero-actions">
+            <button type="button" class="primary" id="quote-again">Send another request</button>
+          </div>
         </div>
-        <p class="warn" id="quote-warning" hidden></p>
       </form>
 
       <div class="preview-panel">
         <div class="panel">
           <h2>What happens next</h2>
           <p class="lead">Naser LLC reviews the request and replies with a free custom quote for this business. Pricing depends on the pages, setup, and whether you want ongoing updates.</p>
-        </div>
-        <div class="panel" id="quote-result" hidden>
-          <h2>Quote request ready</h2>
-          <p class="quote-note" id="quote-status"></p>
-          <pre class="quote-summary" id="quote-summary"></pre>
-          <div class="hero-actions">
-            <button type="button" class="primary" id="copy-quote">Copy Quote Request</button>
-          </div>
         </div>
       </div>
     </section>

@@ -1,24 +1,48 @@
 import { readFile } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const root = join(fileURLToPath(new URL("..", import.meta.url)));
 export const publicDir = join(root, "dist", "public");
+export const TEST_ADMIN_PASSWORD = "test-owner-password";
 
-const TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".txt": "text/plain; charset=utf-8",
-  ".xml": "application/xml; charset=utf-8",
-  ".png": "image/png",
-};
+export function createKvMock(initial = {}) {
+  const store = new Map(Object.entries(initial));
+  return {
+    store,
+    async get(key, type) {
+      if (!store.has(key)) return null;
+      const value = store.get(key);
+      if (type === "json") {
+        try {
+          return JSON.parse(value);
+        } catch {
+          return null;
+        }
+      }
+      return value;
+    },
+    async put(key, value) {
+      store.set(key, typeof value === "string" ? value : JSON.stringify(value));
+    },
+    async delete(key) {
+      store.delete(key);
+    },
+    async list({ prefix = "", cursor } = {}) {
+      const keys = [...store.keys()]
+        .filter((name) => name.startsWith(prefix))
+        .sort()
+        .map((name) => ({ name }));
+      return { keys, list_complete: true, cursor: cursor || undefined };
+    },
+  };
+}
 
-export function assetEnv() {
+export function assetEnv(overrides = {}) {
   return {
     SITE_ORIGIN: "https://naser.trade",
+    ADMIN_PASSWORD: TEST_ADMIN_PASSWORD,
+    QUOTE_REQUESTS: createKvMock(),
     ASSETS: {
       async fetch(request) {
         const url = new URL(request.url);
@@ -36,6 +60,7 @@ export function assetEnv() {
         }
       },
     },
+    ...overrides,
   };
 }
 

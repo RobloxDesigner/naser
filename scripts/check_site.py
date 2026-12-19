@@ -60,6 +60,10 @@ def main() -> None:
         fail("website page is missing the service title")
     if "Request a Custom Website Quote" not in website:
         fail("website page is missing the quote form")
+    if "Send Quote Request" not in website:
+        fail("website page must send the quote request to Naser LLC")
+    if "Copy Quote Request" in website or "Prepare quote request" in website:
+        fail("website page must not keep the copyable quote-request flow")
     if 'rel="canonical" href="https://naser.trade/website"' not in website:
         fail("website canonical URL is missing")
     assert_clean_page("website.html", website)
@@ -74,10 +78,14 @@ def main() -> None:
     sitemap = (PUBLIC / "sitemap.xml").read_text(encoding="utf-8")
     if "https://naser.trade/sitemap.xml" not in robots:
         fail("robots.txt is missing the canonical sitemap")
+    if "Disallow: /admin/" not in robots:
+        fail("robots.txt must keep owner pages out of search indexes")
     if "https://naser.trade/" not in sitemap or "www.naser.trade" in sitemap:
         fail("sitemap.xml must list the apex host only")
     if "https://naser.trade/website" not in sitemap:
         fail("sitemap.xml must list the website service page")
+    if "/admin" in sitemap:
+        fail("sitemap.xml must not list owner pages")
 
     monetization = json.loads((PUBLIC / "config" / "monetization.json").read_text(encoding="utf-8"))
     if monetization["pro"]["checkoutUrl"] != "https://square.link/u/hWmeOSsZ":
@@ -89,8 +97,8 @@ def main() -> None:
     if monetization["sponsor"].get("enabled") or monetization["sponsor"].get("url"):
         fail("sponsor slot must stay disabled")
     inquiry = monetization.get("websiteInquiry") or {}
-    if inquiry.get("endpoint") or inquiry.get("contactEmail"):
-        fail("website inquiry must stay unconfigured until a real destination exists")
+    if inquiry.get("contactEmail"):
+        fail("website inquiry must not publish a personal contact email")
 
     print("site check passed")
 

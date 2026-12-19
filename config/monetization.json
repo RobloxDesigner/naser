@@ -43,6 +43,6 @@
   "websiteInquiry": {
     "endpoint": "",
     "contactEmail": "",
-    "note": "Leave endpoint and contactEmail empty until Naser LLC has a real live destination. Never invent an address. With no endpoint, the website form shows a copyable quote request."
+    "note": "The /website form posts to the Worker at /api/quote-requests. Keep contactEmail empty. Never invent a public inbox address."
   }
 }

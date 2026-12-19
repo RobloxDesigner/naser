@@ -2,11 +2,13 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createKvMock } from "../tests/helpers.mjs";
 
 const root = join(fileURLToPath(new URL("..", import.meta.url)));
 const publicDir = join(root, "dist", "public");
 const worker = (await import(join(root, "dist", "server", "index.js"))).default;
 const port = Number(process.env.PORT || 8787);
+const localPassword = process.env.ADMIN_PASSWORD || "local-owner-preview";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -24,6 +26,9 @@ const TYPES = {
 
 const env = {
   SITE_ORIGIN: "http://127.0.0.1:" + port,
+  ADMIN_PASSWORD: localPassword,
+  SESSION_SECRET: process.env.SESSION_SECRET || "",
+  QUOTE_REQUESTS: createKvMock(),
   ASSETS: {
     async fetch(request) {
       const url = new URL(request.url);
@@ -45,14 +50,29 @@ const env = {
   },
 };
 
+async function readBody(req) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  return Buffer.concat(chunks);
+}
+
 createServer(async (req, res) => {
   const host = req.headers.host || `127.0.0.1:${port}`;
+  const method = req.method || "GET";
+  const body = method === "GET" || method === "HEAD" ? undefined : await readBody(req);
   const request = new Request(`http://${host}${req.url}`, {
-    method: req.method,
+    method,
     headers: req.headers,
+    body,
   });
   const response = await worker.fetch(request, env);
-  res.writeHead(response.status, Object.fromEntries(response.headers));
+  const headers = {};
+  response.headers.forEach((value, key) => {
+    if (key.toLowerCase() === "set-cookie") return;
+    headers[key] = value;
+  });
+  const cookies = typeof response.headers.getSetCookie === "function" ? response.headers.getSetCookie() : [];
+  res.writeHead(response.status, cookies.length ? { ...headers, "Set-Cookie": cookies } : headers);
   if (req.method === "HEAD") {
     res.end();
     return;
@@ -60,4 +80,5 @@ createServer(async (req, res) => {
   res.end(Buffer.from(await response.arrayBuffer()));
 }).listen(port, "127.0.0.1", () => {
   console.log(`naser.trade studio preview: http://127.0.0.1:${port}`);
+  console.log(`owner requests: http://127.0.0.1:${port}/admin/requests`);
 });

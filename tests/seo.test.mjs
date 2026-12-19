@@ -50,4 +50,6 @@ test("robots and sitemap advertise the canonical host", () => {
   assert.match(sitemap, /https:\/\/naser\.trade\/website/);
   assert.match(sitemap, /https:\/\/naser\.trade\/disclaimer/);
   assert.doesNotMatch(sitemap, /www\.naser\.trade/);
+  assert.match(robots, /Disallow: \/admin\//);
+  assert.doesNotMatch(sitemap, /\/admin/);
 });
