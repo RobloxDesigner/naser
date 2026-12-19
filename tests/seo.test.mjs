@@ -12,6 +12,8 @@ test("homepage title and description distinguish the local post-card studio", ()
   assert.match(home, /<title>naser\.trade — Newport News Post Card Studio by Naser LLC<\/title>/);
   assert.match(home, /visual post-card studio by Naser LLC/);
   assert.match(home, /Newport News/);
+  assert.match(home, /How to use it, and why an owner would/);
+  assert.match(home, /Download PNG/);
   assert.match(home, /Not a brokerage or trading platform/);
   assert.doesNotMatch(home, /link-in-bio|your own page|NASER HQ|P&amp;L Flex Card/i);
 });

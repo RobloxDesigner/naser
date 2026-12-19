@@ -18,7 +18,7 @@
   <meta name="twitter:title" content="naser.trade — Newport News Post Card Studio by Naser LLC">
   <meta name="twitter:description" content="Weekly post cards for Newport News shops and side hustles. A visual design tool by Naser LLC. Not a brokerage or trading platform.">
   <meta name="twitter:image" content="https://naser.trade/og.png">
-  <meta name="theme-color" content="#07090d">
+  <meta name="theme-color" content="#f4f1eb">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css?v=dev">
 </head>
@@ -29,6 +29,7 @@
       <a class="brand" href="/"><img src="/favicon.svg" alt=""> naser.trade <span>· Built by Naser LLC</span></a>
       <nav aria-label="Main">
         <a href="#studio-view">Studio</a>
+        <a href="#tutorial">How to use</a>
         <a href="#pricing">Pricing</a>
         <a href="/disclaimer">Disclaimer</a>
         <a href="/privacy">Privacy</a>
@@ -40,27 +41,8 @@
   <main id="main" class="wrap">
     <section class="hero" id="hero">
       <p class="kicker">Naser LLC · Newport News, Virginia</p>
-      <h1>This week’s post, ready in a minute.</h1>
-      <p class="lead">A local shop, side hustle, or event in Newport News needs a clear graphic every week: the special, the hours, and how to show up. Type those in, download the card, and post it. The starter card is a sample, not a real business. Not a brokerage or trading platform.</p>
-      <div class="hero-actions">
-        <a class="primary" href="#studio-view">Make this week’s card</a>
-        <a class="ghost" href="#pricing">See why Pro is $12 once</a>
-      </div>
-    </section>
-
-    <section class="why" id="why">
-      <article>
-        <h2>Use it every week</h2>
-        <p>Change the special, the hours, or the booking line. Download a new card for Facebook, Instagram, or a customer text. Last week’s card stays in this browser so you can edit it instead of starting over.</p>
-      </article>
-      <article>
-        <h2>Built for local posts</h2>
-        <p>The card says Newport News, your neighborhood, your hours, and your price. Neighbors can read it without opening a long caption.</p>
-      </article>
-      <article>
-        <h2>Free to try. Pro if you post often.</h2>
-        <p>Free cards download with a small naser.trade mark. Pro is $12 once: your logo, your colors, no watermark, and the extra looks. No monthly design bill.</p>
-      </article>
+      <h1>Make this week’s post card.</h1>
+      <p class="lead">Fill in the shop, the special, and the hours. The card updates as you type. The starter card is a sample. Not a brokerage or trading platform.</p>
     </section>
 
     <section class="share-banner" id="share-banner" hidden>
@@ -73,41 +55,48 @@
 
     <section class="studio" id="studio-view">
       <form class="panel" id="studio-form">
-        <h2>This week’s post</h2>
-        <p class="fine">Start from a sample, then put your own shop on the card.</p>
-        <div class="switcher" id="kind-switcher" role="tablist" aria-label="Business type"></div>
-        <div class="switcher preset-row" id="preset-row" aria-label="Weekly post ideas"></div>
-
-        <div class="fields">
-          <label>Business name
-            <input id="business" maxlength="42" value="Hilton Village Bakery" autocomplete="organization">
-          </label>
-          <label>Neighborhood
-            <select id="neighborhood"></select>
-          </label>
-          <label>This week’s headline
-            <input id="headline" maxlength="64" value="Saturday cinnamon rolls">
-          </label>
-          <label>Details
-            <textarea id="details" maxlength="140">Fresh tray at open. While they last.</textarea>
-          </label>
-          <div class="two">
-            <label>Hours
-              <input id="hours" maxlength="40" value="Sat 8am to 1pm">
+        <div class="step">
+          <h2 class="step-title"><span>1</span>Your business</h2>
+          <p class="fine">Replace the sample with your shop.</p>
+          <div class="switcher" id="kind-switcher" role="tablist" aria-label="Business type"></div>
+          <div class="fields">
+            <label>Business name
+              <input id="business" maxlength="42" value="Hilton Village Bakery" autocomplete="organization">
             </label>
-            <label>Price or deal
-              <input id="price" maxlength="28" value="$4">
+            <label>Neighborhood
+              <select id="neighborhood"></select>
             </label>
           </div>
-          <label>How customers reach you
-            <input id="reach" maxlength="40" value="Message the page">
-          </label>
-          <label>Call to action
-            <input id="cta" maxlength="36" value="Stop by this weekend">
-          </label>
-          <label>Post date
-            <input id="date" type="date">
-          </label>
+        </div>
+
+        <div class="step">
+          <h2 class="step-title"><span>2</span>This week’s post</h2>
+          <div class="switcher preset-row" id="preset-row" aria-label="Weekly post ideas"></div>
+          <div class="fields">
+            <label>Headline
+              <input id="headline" maxlength="64" value="Saturday cinnamon rolls">
+            </label>
+            <label>Details
+              <textarea id="details" maxlength="140">Fresh tray at open. While they last.</textarea>
+            </label>
+            <div class="two">
+              <label>Hours
+                <input id="hours" maxlength="40" value="Sat 8am to 1pm">
+              </label>
+              <label>Price or deal
+                <input id="price" maxlength="28" value="$4">
+              </label>
+            </div>
+            <label>How customers reach you
+              <input id="reach" maxlength="40" value="Message the page">
+            </label>
+            <label>Button text
+              <input id="cta" maxlength="36" value="Stop by this weekend">
+            </label>
+            <label>Post date
+              <input id="date" type="date">
+            </label>
+          </div>
         </div>
       </form>
 
@@ -115,35 +104,66 @@
         <div class="preview-frame">
           <canvas id="preview" width="1080" height="1080" aria-label="Post card preview"></canvas>
         </div>
-        <p class="lead" id="card-summary"></p>
-        <p class="warn" id="card-warning" hidden></p>
-        <div class="panel">
-          <h2>Look</h2>
+        <div class="panel preview-actions">
+          <h2 class="step-title"><span>3</span>Download</h2>
+          <div class="ratio-row" id="ratio-row">
+            <button type="button" class="ratio-btn active" data-ratio="1:1">Feed</button>
+            <button type="button" class="ratio-btn" data-ratio="9:16">Story</button>
+            <button type="button" class="ratio-btn" data-ratio="16:9">Wide</button>
+          </div>
+          <div class="export-row export-actions">
+            <button type="button" class="primary" id="download-btn">Download PNG</button>
+            <button type="button" class="ghost" id="share-btn">Copy link</button>
+            <button type="button" class="ghost" id="reset-btn">Reset sample</button>
+            <button type="button" class="ghost" id="pro-btn">Pro · $12 once</button>
+          </div>
+          <p class="lead export-status" id="export-status"></p>
           <div class="theme-row" id="theme-row"></div>
-          <div class="fields">
-            <label>Your colors <small>Pro</small>
+          <div class="two">
+            <label>Your color <small>Pro</small>
               <input id="accent" type="color" value="#0f6e56">
             </label>
             <label>Your logo <small>Pro</small>
               <input id="logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
             </label>
           </div>
+          <p class="lead" id="card-summary"></p>
+          <p class="warn" id="card-warning" hidden></p>
         </div>
-        <div class="panel">
-          <h2>Download</h2>
-          <div class="ratio-row" id="ratio-row">
-            <button type="button" class="ratio-btn active" data-ratio="1:1">Feed post 1:1</button>
-            <button type="button" class="ratio-btn" data-ratio="9:16">Story 9:16</button>
-            <button type="button" class="ratio-btn" data-ratio="16:9">Wide post 16:9</button>
-          </div>
-          <div class="export-row export-actions">
-            <button type="button" class="primary" id="download-btn">Download PNG</button>
-            <button type="button" class="ghost" id="share-btn">Copy shareable link</button>
-            <button type="button" class="ghost" id="reset-btn">Reset sample</button>
-            <button type="button" class="ghost" id="pro-btn">Unlock Pro · $12 once</button>
-          </div>
-          <p class="lead export-status" id="export-status"></p>
-        </div>
+      </div>
+    </section>
+
+    <section class="tutorial" id="tutorial">
+      <p class="kicker">Tutorial</p>
+      <h2>How to use it, and why an owner would.</h2>
+      <p class="lead">The studio is for the person who runs the shop, side hustle, or event. You do not need a designer. You fill in this week’s facts, download the card, and post it.</p>
+      <div class="tutorial-grid">
+        <article>
+          <h3>1. Put your business on the card</h3>
+          <p>Choose Food, Home service, Shop, Side hustle, or Event. Type your business name and pick the neighborhood. The sample bakery is only a starting point.</p>
+        </article>
+        <article>
+          <h3>2. Write this week’s post</h3>
+          <p>Use a weekly idea, or type your own headline. Add the hours, the price, and how a customer can reach you. The card updates as you type.</p>
+        </article>
+        <article>
+          <h3>3. Download and post</h3>
+          <p>Choose Feed for Facebook or Instagram, Story for a vertical post, or Wide for a cover image. Click Download PNG, then upload that image. Next week, change the headline and download again.</p>
+        </article>
+      </div>
+      <div class="benefit-grid">
+        <article>
+          <h3>A clear post, every week</h3>
+          <p>Neighbors can see the special, the hours, and the price without reading a long caption. That is the job of the card.</p>
+        </article>
+        <article>
+          <h3>Less time than starting over</h3>
+          <p>Last week’s card stays in this browser. Change the special or the hours, then download a new image. You are not rebuilding the post from a blank page.</p>
+        </article>
+        <article>
+          <h3>Free to try. Pro if you post often.</h3>
+          <p>A free download is enough to use the studio. Pro is $12 once if you want your logo, your color, and no naser.trade mark on the card.</p>
+        </article>
       </div>
     </section>
 
