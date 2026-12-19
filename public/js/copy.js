@@ -1,44 +1,9 @@
 export const KINDS = {
-  food: {
-    label: "Food",
-    headline: "Saturday cinnamon rolls",
-    details: "Fresh tray at open. While they last.",
-    hours: "Sat 8am to 1pm",
-    price: "$4",
-    cta: "Stop by this weekend",
-  },
-  service: {
-    label: "Home service",
-    headline: "This week: porch and panel checks",
-    details: "Newport News homes. Message to hold a time.",
-    hours: "Weekdays after 4pm",
-    price: "Free estimate",
-    cta: "Message to book",
-  },
-  shop: {
-    label: "Shop",
-    headline: "New pieces on the counter",
-    details: "Small batch. Come see them in person.",
-    hours: "Thu to Sat, noon to 6pm",
-    price: "From $18",
-    cta: "Stop in this week",
-  },
-  hustle: {
-    label: "Side hustle",
-    headline: "Two booking spots left",
-    details: "Local pickup or a short visit. This week only.",
-    hours: "Evenings and Saturday",
-    price: "Ask for the week rate",
-    cta: "Message to claim a spot",
-  },
-  event: {
-    label: "Event",
-    headline: "Sunday market table",
-    details: "Find us with the local makers. Bring a friend.",
-    hours: "Sunday 11am to 3pm",
-    price: "Free to walk through",
-    cta: "Come by Sunday",
-  },
+  food: { label: "Food" },
+  service: { label: "Home service" },
+  shop: { label: "Shop" },
+  hustle: { label: "Side hustle" },
+  event: { label: "Event" },
 };
 
 export const NEIGHBORHOODS = [
@@ -93,17 +58,13 @@ export const WEEKLY_PRESETS = [
   },
 ];
 
-export function kindInfo(kind) {
-  return KINDS[kind] || KINDS.food;
-}
-
 export function cardSummary(state = {}) {
-  const business = String(state.business || "Your Newport News shop").trim();
-  const neighborhood = String(state.neighborhood || "Newport News").trim();
-  const headline = String(state.headline || "This week's post").trim();
+  const business = String(state.business || "").trim() || "Your business";
+  const neighborhood = String(state.neighborhood || "").trim();
+  const headline = String(state.headline || "").trim() || "This week's post";
   const hours = String(state.hours || "").trim();
   const price = String(state.price || "").trim();
-  const bits = [`${business} in ${neighborhood}: ${headline}.`];
+  const bits = [neighborhood ? `${business} in ${neighborhood}: ${headline}.` : `${business}: ${headline}.`];
   if (hours) bits.push(`Hours: ${hours}.`);
   if (price) bits.push(`Price: ${price}.`);
   return bits.join(" ");
