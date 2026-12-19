@@ -16,7 +16,7 @@ previews = {}
 command = "node scripts/build.mjs"
 
 # Static files (CSS, JS, config, robots.txt) come from dist/public.
-# HTML pages run in the Worker so /terms, /privacy, and /disclaimer stay clean URLs.
+# HTML pages run in the Worker so /website, /terms, /privacy, and /disclaimer stay clean URLs.
 [assets]
 directory = "dist/public"
 binding = "ASSETS"

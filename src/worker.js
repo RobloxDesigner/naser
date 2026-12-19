@@ -1,5 +1,6 @@
 const HTML_ROUTES = {
   "/": "/index.html",
+  "/website": "/website.html",
   "/terms": "/terms.html",
   "/privacy": "/privacy.html",
   "/disclaimer": "/disclaimer.html",

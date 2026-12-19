@@ -12,11 +12,21 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "dist" / "public"
 EMAIL = re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.I)
 PHONE = re.compile(r"\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b")
+PRICE_QUOTE = re.compile(r"\$400|\$25\s*/\s*mo", re.I)
 
 
 def fail(message: str) -> None:
     print(message, file=sys.stderr)
     raise SystemExit(1)
+
+
+def assert_clean_page(name: str, html: str) -> None:
+    if "Naser LLC" not in html:
+        fail(f"{name} is missing Naser LLC branding")
+    if EMAIL.search(html) or PHONE.search(html) or re.search(r"\bRose\b", html):
+        fail(f"{name} contains personal contact details")
+    if PRICE_QUOTE.search(html):
+        fail(f"{name} quotes a website price that must stay off the public pages")
 
 
 def main() -> None:
@@ -25,21 +35,40 @@ def main() -> None:
         fail("homepage title is missing the studio identity")
     if 'rel="canonical" href="https://naser.trade/"' not in home:
         fail("homepage canonical URL is missing")
+    if "Free promo graphics" not in home or "custom websites for Newport News businesses" not in home:
+        fail("homepage hero must say what Naser LLC offers in plain English")
+    if "Make a Free Promo Card" not in home or "Get Your Own Website" not in home:
+        fail("homepage hero must offer both Naser LLC services")
+    if "This week’s post, ready in a minute." in home or 'id="why"' in home:
+        fail("homepage must not keep the vague hero or the three intro boxes")
+    if "Step 1" not in home or "Step 2" not in home or "Step 3" not in home:
+        fail("studio must be organized into numbered steps")
     if "Not a brokerage or trading platform" not in home:
-        fail("homepage description must say this is not a brokerage")
+        fail("homepage footer must say this is not a brokerage")
     if "Newport News" not in home:
         fail("homepage must say the studio is for Newport News posts")
     if "Hilton Village Bakery" in home or "Saturday cinnamon rolls" in home:
         fail("homepage must not prefill another business as the example")
-    if 'placeholder="Your business name"' not in home:
+    if 'placeholder="Your business here"' not in home:
         fail("studio form must ask visitors to type their own business")
+    if "Get Your Own Website" not in home or 'href="/website"' not in home:
+        fail("homepage must offer the Naser LLC website service")
+    assert_clean_page("index.html", home)
+
+    website = (PUBLIC / "website.html").read_text(encoding="utf-8")
+    if "Get Your Own Website" not in website:
+        fail("website page is missing the service title")
+    if "Request a Custom Website Quote" not in website:
+        fail("website page is missing the quote form")
+    if 'rel="canonical" href="https://naser.trade/website"' not in website:
+        fail("website canonical URL is missing")
+    assert_clean_page("website.html", website)
 
     for name in ("terms.html", "privacy.html", "disclaimer.html"):
         html = (PUBLIC / name).read_text(encoding="utf-8")
-        if "Naser LLC" not in html:
-            fail(f"{name} is missing Naser LLC branding")
-        if EMAIL.search(html) or PHONE.search(html) or re.search(r"\bRose\b", html):
-            fail(f"{name} contains personal contact details")
+        assert_clean_page(name, html)
+        if name == "disclaimer.html" and "Not a brokerage or trading platform" not in html:
+            fail("disclaimer must say this is not a brokerage")
 
     robots = (PUBLIC / "robots.txt").read_text(encoding="utf-8")
     sitemap = (PUBLIC / "sitemap.xml").read_text(encoding="utf-8")
@@ -47,6 +76,8 @@ def main() -> None:
         fail("robots.txt is missing the canonical sitemap")
     if "https://naser.trade/" not in sitemap or "www.naser.trade" in sitemap:
         fail("sitemap.xml must list the apex host only")
+    if "https://naser.trade/website" not in sitemap:
+        fail("sitemap.xml must list the website service page")
 
     monetization = json.loads((PUBLIC / "config" / "monetization.json").read_text(encoding="utf-8"))
     if monetization["pro"]["checkoutUrl"] != "https://square.link/u/hWmeOSsZ":
@@ -57,6 +88,9 @@ def main() -> None:
         fail("affiliate slots must stay disabled placeholders")
     if monetization["sponsor"].get("enabled") or monetization["sponsor"].get("url"):
         fail("sponsor slot must stay disabled")
+    inquiry = monetization.get("websiteInquiry") or {}
+    if inquiry.get("endpoint") or inquiry.get("contactEmail"):
+        fail("website inquiry must stay unconfigured until a real destination exists")
 
     print("site check passed")
 

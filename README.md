@@ -1,13 +1,14 @@
 # naser.trade — Newport News Post Card Studio by Naser LLC
 
-Source for **[https://naser.trade](https://naser.trade)**, a visual post-card studio operated by **Naser LLC** (Newport News, Virginia).
+Source for **[https://naser.trade](https://naser.trade)**, operated by **Naser LLC** (Newport News, Virginia). The site holds two local services together: a visual post-card studio, and a custom small-business website option.
 
-Local shops, side hustles, and events use the studio to make a weekly graphic: the special, the hours, the price, and how to show up. The card is drawn in the browser. The site is not a brokerage, exchange, or trading platform.
+Local shops, side hustles, and events use the studio to make a weekly graphic: the special, the hours, the price, and how to show up. The card is drawn in the browser. Businesses that also need a mobile-friendly site can request a free custom quote on `/website`. The site is not a brokerage, exchange, or trading platform.
 
 ## What this repository contains
 
 - Client-side studio: business type, neighborhood, weekly headline, hours, price, feed / Story / wide PNG export, and shareable `?card=` links
-- Cloudflare Worker routing for `/`, `/terms`, `/privacy`, and `/disclaimer`
+- Website service page at `/website`, with studio-to-quote prefill and a copyable inquiry summary when no live inbox is configured
+- Cloudflare Worker routing for `/`, `/website`, `/terms`, `/privacy`, and `/disclaimer`
 - Monetization switchboard in `config/monetization.json`
 
 ## Monetization
@@ -19,6 +20,7 @@ Edit `config/monetization.json`:
 - Set `pro.unlockToken` and share `https://naser.trade/?pro=TOKEN` only with a paying customer
 - Fill partner or sponsor slots only with real approved URLs
 - Affiliate and sponsor slots stay disabled until those URLs are added
+- `websiteInquiry.endpoint` and `websiteInquiry.contactEmail` stay empty until Naser LLC has a real destination. Do not invent an address. With no endpoint, the quote form shows a copyable request and does not claim an email was sent.
 
 ## Run locally
 
@@ -46,4 +48,4 @@ Canonical host is `https://naser.trade/`. `www.naser.trade` redirects to the ape
 
 ## Legal
 
-`/terms`, `/privacy`, and `/disclaimer` state that naser.trade is a visual graphic design tool only. It does not verify a business, guarantee customers, or provide financial advice.
+`/terms`, `/privacy`, and `/disclaimer` state that naser.trade is a visual graphic design tool and a place to request a custom local website. It does not verify a business, guarantee customers, or provide financial advice.
