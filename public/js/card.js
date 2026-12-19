@@ -110,7 +110,7 @@ export function drawCard(canvas, state, options = {}) {
   const nameY = story ? 250 : wide ? 156 : 190;
   ctx.fillStyle = theme.ink;
   ctx.font = `800 ${story ? 56 : wide ? 46 : 52}px "Segoe UI", system-ui, sans-serif`;
-  const nameLines = wrapText(ctx, state.business || "Your business", width - pad * 2 - (options.logoImage ? 90 : 0), wide ? 1 : 2);
+  const nameLines = wrapText(ctx, state.business || "Your business here", width - pad * 2 - (options.logoImage ? 90 : 0), wide ? 1 : 2);
   nameLines.forEach((line, index) => {
     ctx.fillText(line, pad, nameY + index * (story ? 64 : 58));
   });
@@ -131,7 +131,7 @@ export function drawCard(canvas, state, options = {}) {
   const headlineStep = story ? 78 : wide ? 58 : 68;
   ctx.fillStyle = theme.ink;
   ctx.font = `800 ${story ? 68 : wide ? 52 : 60}px "Segoe UI", system-ui, sans-serif`;
-  const headlineLines = wrapText(ctx, state.headline || "This week's post", width - pad * 2, 2);
+  const headlineLines = wrapText(ctx, state.headline || "This week's headline", width - pad * 2, 2);
   headlineLines.forEach((line, index) => {
     ctx.fillText(line, pad, headlineY + index * headlineStep);
   });
@@ -139,7 +139,7 @@ export function drawCard(canvas, state, options = {}) {
   const detailsY = headlineY + headlineLines.length * headlineStep + (story ? 28 : 18);
   ctx.fillStyle = theme.muted;
   ctx.font = `500 ${story ? 32 : wide ? 24 : 28}px "Segoe UI", system-ui, sans-serif`;
-  const detailLines = wrapText(ctx, state.details || "", width - pad * 2, story ? 3 : wide ? 1 : 2);
+  const detailLines = wrapText(ctx, state.details || "A short line neighbors should know", width - pad * 2, story ? 3 : wide ? 1 : 2);
   detailLines.forEach((line, index) => {
     ctx.fillText(line, pad, detailsY + index * (story ? 42 : 34));
   });
@@ -151,9 +151,9 @@ export function drawCard(canvas, state, options = {}) {
   const factsFloor = ctaY - factsBlock - 18;
   const placedFactsY = Math.min(factsY, factsFloor);
   const facts = [
-    ["HOURS", state.hours || "Add hours"],
-    ["PRICE", state.price || "Add price"],
-    ["REACH", state.reach || "How to reach you"],
+    ["HOURS", state.hours || "Your hours"],
+    ["PRICE", state.price || "Your price"],
+    ["REACH", state.reach || "How customers reach you"],
   ];
   const drawFact = (fact, x, y, maxWidth) => {
     ctx.fillStyle = theme.muted;

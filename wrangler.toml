@@ -11,7 +11,7 @@ previews = {}
 command = "node scripts/build.mjs"
 
 # Static studio files are written to dist/public by scripts/build.mjs.
-# HTML routes (/, /terms, /privacy, /disclaimer) run in the Worker first.
+# HTML routes (/, /website, /terms, /privacy, /disclaimer) run in the Worker first.
 [assets]
 directory = "dist/public"
 binding = "ASSETS"

@@ -19,9 +19,11 @@ const worker = await readFile(join(root, "src", "worker.js"), "utf8");
 await writeFile(join(serverDir, "index.js"), worker);
 
 const stamp = Date.now().toString(36);
-const indexPath = join(publicDir, "index.html");
-let index = await readFile(indexPath, "utf8");
-index = index.replaceAll("?v=dev", `?v=${stamp}`);
-await writeFile(indexPath, index);
+for (const page of ["index.html", "website.html"]) {
+  const pagePath = join(publicDir, page);
+  let html = await readFile(pagePath, "utf8");
+  html = html.replaceAll("?v=dev", `?v=${stamp}`);
+  await writeFile(pagePath, html);
+}
 
 console.log(JSON.stringify({ message: "build complete", dist: "dist/" }));

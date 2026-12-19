@@ -33,7 +33,7 @@ test("codebase has no personal contact details or Rose branding", async () => {
 });
 
 test("public pages brand Naser LLC only", async () => {
-  const pages = ["index.html", "terms.html", "privacy.html", "disclaimer.html"];
+  const pages = ["index.html", "website.html", "terms.html", "privacy.html", "disclaimer.html"];
   for (const page of pages) {
     const html = await readFile(join(root, "public", page), "utf8");
     assert.match(html, /Naser LLC/);
