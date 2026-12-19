@@ -41,7 +41,7 @@
     <section class="hero" id="hero">
       <p class="kicker">Naser LLC · Newport News, Virginia</p>
       <h1>This week’s post, ready in a minute.</h1>
-      <p class="lead">A local shop, side hustle, or event in Newport News needs a clear graphic every week: the special, the hours, and how to show up. Type those in, download the card, and post it. The starter card is a sample, not a real business. Not a brokerage or trading platform.</p>
+      <p class="lead">A local shop, side hustle, or event in Newport News needs a clear graphic every week: the special, the hours, and how to show up. Type in your own business, download the card, and post it. Not a brokerage or trading platform.</p>
       <div class="hero-actions">
         <a class="primary" href="#studio-view">Make this week’s card</a>
         <a class="ghost" href="#pricing">See why Pro is $12 once</a>
@@ -74,36 +74,36 @@
     <section class="studio" id="studio-view">
       <form class="panel" id="studio-form">
         <h2>This week’s post</h2>
-        <p class="fine">Start from a sample, then put your own shop on the card.</p>
+        <p class="fine">Fill in your own business. The card stays blank until you type.</p>
         <div class="switcher" id="kind-switcher" role="tablist" aria-label="Business type"></div>
         <div class="switcher preset-row" id="preset-row" aria-label="Weekly post ideas"></div>
 
         <div class="fields">
           <label>Business name
-            <input id="business" maxlength="42" value="Hilton Village Bakery" autocomplete="organization">
+            <input id="business" maxlength="42" placeholder="Your business name" autocomplete="organization">
           </label>
           <label>Neighborhood
             <select id="neighborhood"></select>
           </label>
           <label>This week’s headline
-            <input id="headline" maxlength="64" value="Saturday cinnamon rolls">
+            <input id="headline" maxlength="64" placeholder="What are you posting this week?">
           </label>
           <label>Details
-            <textarea id="details" maxlength="140">Fresh tray at open. While they last.</textarea>
+            <textarea id="details" maxlength="140" placeholder="A short line neighbors should know"></textarea>
           </label>
           <div class="two">
             <label>Hours
-              <input id="hours" maxlength="40" value="Sat 8am to 1pm">
+              <input id="hours" maxlength="40" placeholder="Your hours">
             </label>
             <label>Price or deal
-              <input id="price" maxlength="28" value="$4">
+              <input id="price" maxlength="28" placeholder="Your price or deal">
             </label>
           </div>
           <label>How customers reach you
-            <input id="reach" maxlength="40" value="Message the page">
+            <input id="reach" maxlength="40" placeholder="How customers reach you">
           </label>
           <label>Call to action
-            <input id="cta" maxlength="36" value="Stop by this weekend">
+            <input id="cta" maxlength="36" placeholder="What should they do?">
           </label>
           <label>Post date
             <input id="date" type="date">
@@ -139,7 +139,7 @@
           <div class="export-row export-actions">
             <button type="button" class="primary" id="download-btn">Download PNG</button>
             <button type="button" class="ghost" id="share-btn">Copy shareable link</button>
-            <button type="button" class="ghost" id="reset-btn">Reset sample</button>
+            <button type="button" class="ghost" id="reset-btn">Clear form</button>
             <button type="button" class="ghost" id="pro-btn">Unlock Pro · $12 once</button>
           </div>
           <p class="lead export-status" id="export-status"></p>

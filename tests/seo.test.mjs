@@ -14,6 +14,7 @@ test("homepage title and description distinguish the local post-card studio", ()
   assert.match(home, /Newport News/);
   assert.match(home, /Not a brokerage or trading platform/);
   assert.doesNotMatch(home, /link-in-bio|your own page|NASER HQ|P&amp;L Flex Card/i);
+  assert.doesNotMatch(home, /Hilton Village Bakery|Saturday cinnamon rolls|starter card is a sample/i);
 });
 
 test("canonical, Open Graph, and Twitter tags point at naser.trade", () => {

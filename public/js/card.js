@@ -1,4 +1,4 @@
-import { kindInfo } from "./copy.js";
+import { KINDS } from "./copy.js";
 import { getTheme } from "./themes.js";
 
 export const RATIOS = {
@@ -54,7 +54,7 @@ function wrapText(ctx, text, maxWidth, maxLines) {
 export function cardModel(state) {
   const theme = getTheme(state.theme);
   const accent = state.accent || theme.accent;
-  return { theme, accent, kind: kindInfo(state.kind) };
+  return { theme, accent, kind: KINDS[state.kind] || KINDS.food };
 }
 
 export function drawCard(canvas, state, options = {}) {
@@ -95,7 +95,7 @@ export function drawCard(canvas, state, options = {}) {
 
   ctx.fillStyle = theme.muted;
   ctx.font = `600 ${story ? 26 : 22}px "Segoe UI", system-ui, sans-serif`;
-  const place = fitText(ctx, state.neighborhood || "Hampton Roads", width * 0.42);
+  const place = fitText(ctx, state.neighborhood || "Your neighborhood", width * 0.42);
   ctx.fillText(place, width - pad - ctx.measureText(place).width, pad + 10);
 
   if (options.logoImage) {
@@ -110,7 +110,7 @@ export function drawCard(canvas, state, options = {}) {
   const nameY = story ? 250 : wide ? 156 : 190;
   ctx.fillStyle = theme.ink;
   ctx.font = `800 ${story ? 56 : wide ? 46 : 52}px "Segoe UI", system-ui, sans-serif`;
-  const nameLines = wrapText(ctx, state.business || "Your shop", width - pad * 2 - (options.logoImage ? 90 : 0), wide ? 1 : 2);
+  const nameLines = wrapText(ctx, state.business || "Your business", width - pad * 2 - (options.logoImage ? 90 : 0), wide ? 1 : 2);
   nameLines.forEach((line, index) => {
     ctx.fillText(line, pad, nameY + index * (story ? 64 : 58));
   });
@@ -152,8 +152,8 @@ export function drawCard(canvas, state, options = {}) {
   const placedFactsY = Math.min(factsY, factsFloor);
   const facts = [
     ["HOURS", state.hours || "Add hours"],
-    ["PRICE", state.price || "See post"],
-    ["REACH", state.reach || "Message the page"],
+    ["PRICE", state.price || "Add price"],
+    ["REACH", state.reach || "How to reach you"],
   ];
   const drawFact = (fact, x, y, maxWidth) => {
     ctx.fillStyle = theme.muted;
@@ -173,7 +173,7 @@ export function drawCard(canvas, state, options = {}) {
     drawFact(facts[2], pad, placedFactsY + 118, width - pad * 2);
   }
 
-  const cta = state.cta || "Stop by this week";
+  const cta = state.cta || "Your call to action";
   ctx.font = `800 ${story ? 32 : 26}px "Segoe UI", system-ui, sans-serif`;
   const ctaW = Math.min(width - pad * 2, ctx.measureText(cta).width + 48);
   roundRect(ctx, pad, ctaY, ctaW, story ? 64 : 54, 27);
