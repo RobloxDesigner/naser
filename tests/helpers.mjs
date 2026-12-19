@@ -29,7 +29,7 @@ export function assetEnv() {
           const body = await readFile(filePath);
           return new Response(body, {
             status: 200,
-            headers: { "Content-Type": TYPES[extname(filePath)] || "application/octet-stream" },
+            headers: {},
           });
         } catch {
           return new Response("Not Found", { status: 404 });
