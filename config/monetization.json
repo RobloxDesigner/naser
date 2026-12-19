@@ -6,26 +6,26 @@
     "checkoutUrl": "https://square.link/u/hWmeOSsZ",
     "unlockToken": "",
     "features": [
-      "Gold Whale, Neon Cyber, and Minimal Carbon themes",
-      "Watermark removal",
-      "Custom accent color",
-      "Custom logo upload"
+      "Your logo on every weekly card",
+      "Your shop colors",
+      "No naser.trade watermark",
+      "Gold Sign, Night Market, and Minimal looks"
     ]
   },
   "partners": [
     {
       "id": "exchange-slot-1",
-      "label": "Exchange partner slot",
+      "label": "Local partner slot",
       "enabled": false,
       "url": "",
-      "note": "Placeholder. Add a real exchange affiliate URL only after approval."
+      "note": "Placeholder. Add a real partner URL only after approval."
     },
     {
       "id": "tool-slot-1",
-      "label": "Trading-tool partner slot",
+      "label": "Tool partner slot",
       "enabled": false,
       "url": "",
-      "note": "Placeholder. Add a real tool affiliate URL only after approval."
+      "note": "Placeholder. Add a real tool partner URL only after approval."
     }
   ],
   "sponsor": {

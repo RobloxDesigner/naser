@@ -2,7 +2,7 @@
   "name": "naser-trade",
   "private": true,
   "type": "module",
-  "description": "Naser LLC P&L Flex Card Studio for naser.trade",
+  "description": "Naser LLC Newport News Post Card Studio for naser.trade",
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node scripts/build.mjs && node --test tests/*.test.mjs && python3 scripts/check_site.py",

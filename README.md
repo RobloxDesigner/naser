@@ -1,20 +1,22 @@
-# naser.trade — P&L Flex Card Studio by Naser LLC
+# naser.trade — Newport News Post Card Studio by Naser LLC
 
-Source for **[https://naser.trade](https://naser.trade)**, a visual trade-card design studio operated by **Naser LLC** (Virginia, USA).
+Source for **[https://naser.trade](https://naser.trade)**, a visual post-card studio operated by **Naser LLC** (Newport News, Virginia).
 
-The studio lets crypto, futures, options, and stock traders design P&L flex cards for X, Discord, and TikTok. Card math runs in the browser. The site is not a brokerage, exchange, or trading platform.
+Local shops, side hustles, and events use the studio to make a weekly graphic: the special, the hours, the price, and how to show up. The card is drawn in the browser. The site is not a brokerage, exchange, or trading platform.
 
 ## What this repository contains
 
-- Client-side studio: asset class switcher, live ROI / USD P&L math, privacy mode, five visual themes, 2x PNG export, and shareable `?card=` links
+- Client-side studio: business type, neighborhood, weekly headline, hours, price, feed / Story / wide PNG export, and shareable `?card=` links
 - Cloudflare Worker routing for `/`, `/terms`, `/privacy`, and `/disclaimer`
-- Passive-income switchboard in `config/monetization.json`
+- Monetization switchboard in `config/monetization.json`
 
 ## Monetization
 
 Edit `config/monetization.json`:
 
+- Free cards download with a small naser.trade mark
 - Pro checkout is enabled at `$12 one-time` via `pro.checkoutUrl`
+- Set `pro.unlockToken` and share `https://naser.trade/?pro=TOKEN` only with a paying customer
 - Fill partner or sponsor slots only with real approved URLs
 - Affiliate and sponsor slots stay disabled until those URLs are added
 
@@ -44,4 +46,4 @@ Canonical host is `https://naser.trade/`. `www.naser.trade` redirects to the ape
 
 ## Legal
 
-`/terms`, `/privacy`, and `/disclaimer` state that naser.trade is a visual graphic design tool only. It is not financial advice, not a brokerage, not an exchange, and it does not verify trades or custody funds.
+`/terms`, `/privacy`, and `/disclaimer` state that naser.trade is a visual graphic design tool only. It does not verify a business, guarantee customers, or provide financial advice.

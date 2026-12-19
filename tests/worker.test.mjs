@@ -11,7 +11,7 @@ async function get(path, host = "naser.trade") {
 
 test("studio and legal routes return HTML", async () => {
   for (const [path, needle] of [
-    ["/", "P&amp;L Flex Card Studio by Naser LLC"],
+    ["/", "Newport News Post Card Studio by Naser LLC"],
     ["/terms", "Terms of Service"],
     ["/privacy", "Privacy Policy"],
     ["/disclaimer", "visual graphic design tool only"],
@@ -25,10 +25,21 @@ test("studio and legal routes return HTML", async () => {
   }
 });
 
-test("static assets are served", async () => {
-  for (const path of ["/styles.css", "/js/studio.js", "/js/math.js", "/favicon.svg", "/robots.txt", "/sitemap.xml", "/config/monetization.json", "/og.png"]) {
+test("static assets are served with browser MIME types", async () => {
+  const expected = {
+    "/styles.css": "text/css",
+    "/js/studio.js": "text/javascript",
+    "/js/copy.js": "text/javascript",
+    "/favicon.svg": "image/svg+xml",
+    "/robots.txt": "text/plain",
+    "/sitemap.xml": "application/xml",
+    "/config/monetization.json": "application/json",
+    "/og.png": "image/png",
+  };
+  for (const [path, type] of Object.entries(expected)) {
     const res = await get(path);
     assert.equal(res.status, 200, path);
+    assert.equal((res.headers.get("content-type") || "").startsWith(type), true, path);
   }
 });
 
