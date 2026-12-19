@@ -1,0 +1,37 @@
+{
+  "_help": "Single monetization switchboard for naser.trade. Leave checkout and partner URLs empty until Naser LLC has a live link. Never paste fabricated referral IDs.",
+  "pro": {
+    "enabled": false,
+    "priceLabel": "$12 one-time",
+    "checkoutUrl": "",
+    "unlockToken": "",
+    "features": [
+      "Gold Whale, Neon Cyber, and Minimal Carbon themes",
+      "Watermark removal",
+      "Custom accent color",
+      "Custom logo upload"
+    ]
+  },
+  "partners": [
+    {
+      "id": "exchange-slot-1",
+      "label": "Exchange partner slot",
+      "enabled": false,
+      "url": "",
+      "note": "Placeholder. Add a real exchange affiliate URL only after approval."
+    },
+    {
+      "id": "tool-slot-1",
+      "label": "Trading-tool partner slot",
+      "enabled": false,
+      "url": "",
+      "note": "Placeholder. Add a real tool affiliate URL only after approval."
+    }
+  ],
+  "sponsor": {
+    "enabled": false,
+    "label": "",
+    "url": "",
+    "imageUrl": ""
+  }
+}

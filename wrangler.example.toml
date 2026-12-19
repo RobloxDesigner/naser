@@ -1,5 +1,5 @@
 # naser.trade on your own Cloudflare account.
-# Build first: node build.mjs  → dist/server/index.js
+# Build first: node scripts/build.mjs  → dist/server/index.js and dist/public
 # Deploy:      npx wrangler@4 deploy
 # Same shape as the committed wrangler.toml. Copy that file to wrangler.local.toml
 # for a real deploy. `previews = {}` must stay top-level so `npx wrangler preview` can run.
@@ -10,52 +10,30 @@ workers_dev = true
 previews = {}
 
 # Serve the site on naser.trade from this Worker (Cloudflare creates the DNS record itself).
-# Needs the old ChatGPT-managed DNS records for naser.trade and www removed first.
-# routes = [ { pattern = "www.example.com", custom_domain = true } ]
+# routes = [ { pattern = "naser.trade", custom_domain = true } ]
 
-# Static files (CSS, JS, images, robots.txt, sitemap.xml) come from dist/public, written by build.mjs. Cloudflare serves
-# them from its edge without waking the Worker; /api, sign-in, /u/* and the HTML pages still run the Worker.
+[build]
+command = "node scripts/build.mjs"
+
+# Static files (CSS, JS, config, robots.txt) come from dist/public.
+# HTML pages run in the Worker so /terms, /privacy, and /disclaimer stay clean URLs.
 [assets]
 directory = "dist/public"
 binding = "ASSETS"
-run_worker_first = false
+html_handling = "none"
+not_found_handling = "none"
+run_worker_first = true
 
-# Daily refresh of Verified PnL wallet snapshots (the Worker's scheduled handler).
-[triggers]
-crons = ["0 6 * * *"]
+[observability]
+enabled = true
 
-# The site database. database_id is filled in after `npx wrangler@4 d1 create naser-trade`.
-[[d1_databases]]
-binding = "DB"
-database_name = "naser-trade"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
-migrations_dir = "migrations"
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
 
-# Public settings (IDs, not secrets). Secrets are added with `npx wrangler@4 secret put NAME`:
-# Store every credential as a Worker secret (wrangler secret put). Never commit credentials.
-# Social login secrets: GOOGLE_CLIENT_SECRET, APPLE_PRIVATE_KEY (or APPLE_CLIENT_SECRET), FACEBOOK_APP_SECRET
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.01
+
 [vars]
-SITE_ORIGIN = "https://www.example.com"
-DISCORD_CLIENT_ID = "REPLACE_ME"
-DISCORD_GUILD_ID = "REPLACE_ME"
-PROFILE_REQUIRED_ROLE = "REPLACE_ME"
-DISCORD_ROLE_MEMBERSHIP = "REPLACE_ME"
-STRIPE_PRICE_MEMBERSHIP = "price_1UiqGvPb0aU1E1Eeye8jojhF"
-STRIPE_PROMO_FIRST_MONTH = "promo_1UiqH7Pb0aU1E1Ees2CVbSEP"
-OWNER_DISCORD_IDS = "REPLACE_ME"
-# Optional social login (public client / app ids). Redirects: /auth/{google|facebook|apple}/callback
-# GOOGLE_CLIENT_ID = "REPLACE_ME"
-# FACEBOOK_APP_ID = "REPLACE_ME"
-# APPLE_CLIENT_ID = "com.example.web"
-# APPLE_TEAM_ID = "REPLACE_ME"
-# APPLE_KEY_ID = "REPLACE_ME"
-# Staff applications (IDs and switches, not secrets). The bot's public key is also public; the bot TOKEN stays a secret.
-DISCORD_PUBLIC_KEY = "REPLACE_ME"      # Developer Portal > General Information > Public Key
-STAFF_APPS_CHANNEL_ID = "REPLACE_ME"   # private staff channel where new applications and Accept/Deny buttons appear
-STAFF_ROLE_ID = "REPLACE_ME"           # role given when Naser accepts an application
-STAFF_APPS_OPEN = "true"               # "false" closes applications
-
-# Bot commands (Discord, Telegram, Facebook Messenger, X). Public settings only; the secrets are added with `npx wrangler@4 secret put NAME`:
-#   TELEGRAM_WEBHOOK_SECRET, FACEBOOK_VERIFY_TOKEN, FACEBOOK_APP_SECRET, FACEBOOK_PAGE_TOKEN, X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET
-# DISCORD_INVITE_URL = "https://discord.gg/6q2w4ks72c"  # the ONE invite every bot reply uses (this is the default)
-# TELEGRAM_BOT_USERNAME = "REPLACE_ME"                   # without the @; lets the bot ignore commands meant for other bots in groups
+SITE_ORIGIN = "https://naser.trade"

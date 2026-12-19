@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>naser.trade — P&amp;L Flex Card Studio by Naser LLC</title>
+  <meta name="description" content="naser.trade is a visual trade-card design studio by Naser LLC. Create P&amp;L flex cards for crypto, futures, options, and stocks. Not a brokerage or trading platform.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://naser.trade/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="naser.trade">
+  <meta property="og:title" content="naser.trade — P&amp;L Flex Card Studio by Naser LLC">
+  <meta property="og:description" content="Visual trade-card design studio by Naser LLC. Make P&amp;L flex cards for X, Discord, and TikTok. Not a brokerage or trading platform.">
+  <meta property="og:url" content="https://naser.trade/">
+  <meta property="og:image" content="https://naser.trade/og.png">
+  <meta property="og:image:alt" content="naser.trade P&amp;L Flex Card Studio by Naser LLC">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="naser.trade — P&amp;L Flex Card Studio by Naser LLC">
+  <meta name="twitter:description" content="Visual trade-card design studio by Naser LLC. Not a brokerage or trading platform.">
+  <meta name="twitter:image" content="https://naser.trade/og.png">
+  <meta name="theme-color" content="#07090d">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=dev">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="wrap header-row">
+      <a class="brand" href="/"><img src="/favicon.svg" alt=""> naser.trade <span>· Built by Naser LLC</span></a>
+      <nav aria-label="Main">
+        <a href="/">Studio</a>
+        <a href="/disclaimer">Disclaimer</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" id="hero">
+      <p class="kicker">Naser LLC · Virginia, USA</p>
+      <h1>P&amp;L Flex Card Studio</h1>
+      <p class="lead">A visual trade-card design studio for crypto, futures, options, and stocks. Turn a trade into a clean card for X, Discord, and TikTok. Math stays in your browser. Not a brokerage or trading platform.</p>
+    </section>
+
+    <section class="share-banner" id="share-banner" hidden>
+      <strong>Shared flex card</strong>
+      <p>This card was opened from a share link. Make your own in the studio.</p>
+    </section>
+
+    <div class="sponsor" id="sponsor-slot" hidden></div>
+    <div class="partners" id="partner-slot" hidden></div>
+
+    <section class="studio" id="studio-view">
+      <form class="panel" id="studio-form">
+        <h2>Trade ticket</h2>
+        <div class="switcher" id="asset-switcher" role="tablist" aria-label="Asset class">
+          <button type="button" class="chip active" data-asset="crypto">Crypto</button>
+          <button type="button" class="chip" data-asset="futures">Futures</button>
+          <button type="button" class="chip" data-asset="options">Options</button>
+          <button type="button" class="chip" data-asset="stocks">Stocks</button>
+        </div>
+
+        <div class="fields">
+          <label>Ticker / Pair
+            <input id="ticker" name="ticker" list="ticker-presets" value="BTC/USDT" autocomplete="off">
+            <datalist id="ticker-presets"></datalist>
+          </label>
+          <div class="dir-row" role="group" aria-label="Direction">
+            <button type="button" class="dir-btn long active" data-direction="long">Long</button>
+            <button type="button" class="dir-btn short" data-direction="short">Short</button>
+          </div>
+          <div class="two" id="options-fields" hidden>
+            <label>Option type
+              <select id="optionType">
+                <option value="call">Call</option>
+                <option value="put">Put</option>
+              </select>
+            </label>
+            <label>Strike
+              <input id="strike" inputmode="decimal" placeholder="65000">
+            </label>
+            <label>Expiry
+              <input id="expiry" type="date">
+            </label>
+          </div>
+          <div class="two">
+            <label>Entry price
+              <input id="entry" inputmode="decimal" value="64210">
+            </label>
+            <label>Exit price
+              <input id="exit" inputmode="decimal" value="66950">
+            </label>
+          </div>
+          <label>Leverage <span id="leverage-label">10x</span>
+            <input id="leverage" type="range" min="1" max="125" value="10">
+          </label>
+          <div class="two">
+            <label>Size input
+              <select id="sizeMode">
+                <option value="position">Position size (USD)</option>
+                <option value="profit">Dollar profit</option>
+              </select>
+            </label>
+            <label id="size-label">Position size
+              <input id="sizeValue" inputmode="decimal" value="1000">
+            </label>
+          </div>
+          <label class="toggle">Privacy mode · show ROI % only
+            <input id="privacy" type="checkbox">
+          </label>
+          <div class="two">
+            <label>Trader handle
+              <input id="handle" value="naser" maxlength="32">
+            </label>
+            <label>Exchange / venue
+              <input id="venue" placeholder="Optional" maxlength="32">
+            </label>
+          </div>
+          <label>Trade date
+            <input id="date" type="date">
+          </label>
+          <label>Caption
+            <textarea id="caption" maxlength="120" placeholder="Short note for the card">Clean breakout. Risk managed.</textarea>
+          </label>
+        </div>
+      </form>
+
+      <div class="preview-panel">
+        <div class="preview-frame">
+          <canvas id="preview" width="1600" height="900" aria-label="Flex card preview"></canvas>
+        </div>
+        <div class="panel">
+          <h2>Live card</h2>
+          <div class="theme-row" id="theme-row"></div>
+          <div class="fields">
+            <label>Custom accent <small>Pro</small>
+              <input id="accent" type="color" value="#7dd3fc">
+            </label>
+            <label>Custom logo <small>Pro</small>
+              <input id="logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+            </label>
+          </div>
+        </div>
+        <dl class="metrics">
+          <div class="metric"><dt>ROI</dt><dd id="metric-roi">+0.00%</dd></div>
+          <div class="metric"><dt>USD P&amp;L</dt><dd id="metric-pnl">+$0.00</dd></div>
+          <div class="metric"><dt>Notional</dt><dd id="metric-notional">$0.00</dd></div>
+        </dl>
+        <div class="panel">
+          <h2>Export</h2>
+          <div class="ratio-row" id="ratio-row">
+            <button type="button" class="ratio-btn active" data-ratio="16:9">X / Twitter 16:9</button>
+            <button type="button" class="ratio-btn" data-ratio="1:1">Discord 1:1</button>
+            <button type="button" class="ratio-btn" data-ratio="9:16">TikTok 9:16</button>
+          </div>
+          <div class="export-row export-actions">
+            <button type="button" class="primary" id="download-btn">Download 2x PNG</button>
+            <button type="button" class="ghost" id="share-btn">Copy shareable link</button>
+            <button type="button" class="ghost" id="pro-btn">Unlock Pro</button>
+          </div>
+          <p class="lead export-status" id="export-status"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="share-view" id="share-view" hidden>
+      <div class="preview-frame">
+        <canvas id="share-preview" aria-label="Shared flex card"></canvas>
+      </div>
+      <div class="cta-row">
+        <a class="primary" href="/" id="make-own">Make Your Own Flex Card</a>
+        <button type="button" class="ghost" id="share-download">Download this card</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-row">
+      <div>
+        <strong>naser.trade · Built by Naser LLC</strong>
+        <div>Virginia, USA · Visual graphic design tool only</div>
+      </div>
+      <nav aria-label="Legal">
+        <a href="/terms">Terms</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/disclaimer">Disclaimer</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="modal" id="pro-modal" hidden>
+    <div class="modal-card" role="dialog" aria-labelledby="pro-title" aria-modal="true">
+      <p class="kicker">Pro</p>
+      <h2 id="pro-title">Unlock Pro</h2>
+      <p id="pro-price">$12 one-time</p>
+      <ul id="pro-features"></ul>
+      <p class="lead" id="pro-note">Checkout stays disabled until Naser LLC adds a live Square payment link in config/monetization.json.</p>
+      <div class="modal-actions">
+        <button type="button" class="ghost" id="pro-close">Close</button>
+        <a class="primary" id="pro-checkout" href="#" hidden>Continue to checkout</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/studio.js?v=dev"></script>
+</body>
+</html>

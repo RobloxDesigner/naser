@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Sitemap: https://naser.trade/sitemap.xml
+Host: https://naser.trade
