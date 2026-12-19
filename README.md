@@ -25,6 +25,8 @@ npm test
 npm run dev
 ```
 
+`npm test` builds the site, runs the Node suite, then runs `python3 scripts/check_site.py`.
+
 The preview server listens on `http://127.0.0.1:8787`.
 
 ## Deploy
