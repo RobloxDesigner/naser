@@ -42,7 +42,7 @@
     <section class="hero" id="hero">
       <p class="kicker">Naser LLC · Newport News, Virginia</p>
       <h1>Make this week’s post card.</h1>
-      <p class="lead">Fill in the shop, the special, and the hours. The card updates as you type. The starter card is a sample. Not a brokerage or trading platform.</p>
+      <p class="lead">Type in your own business, the special, and the hours. The card updates as you type. Not a brokerage or trading platform.</p>
     </section>
 
     <section class="share-banner" id="share-banner" hidden>
@@ -57,11 +57,11 @@
       <form class="panel" id="studio-form">
         <div class="step">
           <h2 class="step-title"><span>1</span>Your business</h2>
-          <p class="fine">Replace the sample with your shop.</p>
+          <p class="fine">Fill in your own business. The card stays blank until you type.</p>
           <div class="switcher" id="kind-switcher" role="tablist" aria-label="Business type"></div>
           <div class="fields">
             <label>Business name
-              <input id="business" maxlength="42" value="Hilton Village Bakery" autocomplete="organization">
+              <input id="business" maxlength="42" placeholder="Your business name" autocomplete="organization">
             </label>
             <label>Neighborhood
               <select id="neighborhood"></select>
@@ -74,24 +74,24 @@
           <div class="switcher preset-row" id="preset-row" aria-label="Weekly post ideas"></div>
           <div class="fields">
             <label>Headline
-              <input id="headline" maxlength="64" value="Saturday cinnamon rolls">
+              <input id="headline" maxlength="64" placeholder="What are you posting this week?">
             </label>
             <label>Details
-              <textarea id="details" maxlength="140">Fresh tray at open. While they last.</textarea>
+              <textarea id="details" maxlength="140" placeholder="A short line neighbors should know"></textarea>
             </label>
             <div class="two">
               <label>Hours
-                <input id="hours" maxlength="40" value="Sat 8am to 1pm">
+                <input id="hours" maxlength="40" placeholder="Your hours">
               </label>
               <label>Price or deal
-                <input id="price" maxlength="28" value="$4">
+                <input id="price" maxlength="28" placeholder="Your price or deal">
               </label>
             </div>
             <label>How customers reach you
-              <input id="reach" maxlength="40" value="Message the page">
+              <input id="reach" maxlength="40" placeholder="How customers reach you">
             </label>
             <label>Button text
-              <input id="cta" maxlength="36" value="Stop by this weekend">
+              <input id="cta" maxlength="36" placeholder="What should they do?">
             </label>
             <label>Post date
               <input id="date" type="date">
@@ -114,7 +114,7 @@
           <div class="export-row export-actions">
             <button type="button" class="primary" id="download-btn">Download PNG</button>
             <button type="button" class="ghost" id="share-btn">Copy link</button>
-            <button type="button" class="ghost" id="reset-btn">Reset sample</button>
+            <button type="button" class="ghost" id="reset-btn">Clear form</button>
             <button type="button" class="ghost" id="pro-btn">Pro · $12 once</button>
           </div>
           <p class="lead export-status" id="export-status"></p>
@@ -140,7 +140,7 @@
       <div class="tutorial-grid">
         <article>
           <h3>1. Put your business on the card</h3>
-          <p>Choose Food, Home service, Shop, Side hustle, or Event. Type your business name and pick the neighborhood. The sample bakery is only a starting point.</p>
+          <p>Choose Food, Home service, Shop, Side hustle, or Event. Type your business name and pick the neighborhood. The form starts blank so the card is yours.</p>
         </article>
         <article>
           <h3>2. Write this week’s post</h3>

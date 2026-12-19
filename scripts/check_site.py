@@ -29,6 +29,10 @@ def main() -> None:
         fail("homepage description must say this is not a brokerage")
     if "Newport News" not in home:
         fail("homepage must say the studio is for Newport News posts")
+    if "Hilton Village Bakery" in home or "Saturday cinnamon rolls" in home:
+        fail("homepage must not prefill another business as the example")
+    if 'placeholder="Your business name"' not in home:
+        fail("studio form must ask visitors to type their own business")
 
     for name in ("terms.html", "privacy.html", "disclaimer.html"):
         html = (PUBLIC / name).read_text(encoding="utf-8")

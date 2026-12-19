@@ -1,4 +1,4 @@
-import { KINDS, NEIGHBORHOODS, WEEKLY_PRESETS, cardSummary, kindInfo, missingFields } from "./copy.js";
+import { KINDS, NEIGHBORHOODS, WEEKLY_PRESETS, cardSummary, missingFields } from "./copy.js";
 import { THEMES, getTheme, isProTheme } from "./themes.js";
 import { downloadBlob, drawCard, exportPng } from "./card.js";
 import { buildShareUrl, readCardFromSearch } from "./share.js";
@@ -7,18 +7,23 @@ const DRAFT_KEY = "naserTradeDraft";
 
 const DEFAULTS = {
   kind: "food",
-  business: "Hilton Village Bakery",
-  neighborhood: "Hilton Village",
-  headline: "Saturday cinnamon rolls",
-  details: "Fresh tray at open. While they last.",
-  hours: "Sat 8am to 1pm",
-  reach: "Message the page",
-  price: "$4",
-  cta: "Stop by this weekend",
+  business: "",
+  neighborhood: "",
+  headline: "",
+  details: "",
+  hours: "",
+  reach: "",
+  price: "",
+  cta: "",
   date: new Date().toISOString().slice(0, 10),
   theme: "counter",
   accent: "",
   ratio: "1:1",
+};
+
+const LEGACY_SAMPLE = {
+  business: "Hilton Village Bakery",
+  headline: "Saturday cinnamon rolls",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -44,18 +49,31 @@ function saveDraft() {
   localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
 }
 
+function isLegacySample(saved) {
+  return saved.business === LEGACY_SAMPLE.business && saved.headline === LEGACY_SAMPLE.headline;
+}
+
 function loadDraft() {
   try {
     const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
-    if (saved && typeof saved === "object" && saved.business) Object.assign(state, saved);
+    if (!saved || typeof saved !== "object") return;
+    if (isLegacySample(saved)) {
+      localStorage.removeItem(DRAFT_KEY);
+      return;
+    }
+    Object.assign(state, saved);
   } catch {
-    // Ignore a broken saved draft and keep the sample card.
+    // Ignore a broken saved draft and keep the blank form.
   }
 }
 
 function fillSelects() {
   const neighborhood = $("neighborhood");
   neighborhood.innerHTML = "";
+  const blank = document.createElement("option");
+  blank.value = "";
+  blank.textContent = "Choose neighborhood";
+  neighborhood.appendChild(blank);
   for (const name of NEIGHBORHOODS) {
     const option = document.createElement("option");
     option.value = name;
@@ -269,13 +287,7 @@ function bind() {
   $("kind-switcher").addEventListener("click", (event) => {
     const btn = event.target.closest("[data-kind]");
     if (!btn) return;
-    const kind = kindInfo(btn.dataset.kind);
     state.kind = btn.dataset.kind;
-    state.headline = kind.headline;
-    state.details = kind.details;
-    state.hours = kind.hours;
-    state.price = kind.price;
-    state.cta = kind.cta;
     syncFormFromState();
     renderPreview();
   });
