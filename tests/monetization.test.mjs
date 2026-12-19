@@ -15,6 +15,8 @@ test("Pro checkout uses the live Square link and partner slots stay disabled", a
     assert.equal(config.partners.every((slot) => slot.enabled === false && slot.url === ""), true);
     assert.equal(config.sponsor.enabled, false);
     assert.equal(config.sponsor.url, "");
+    assert.equal(config.websiteInquiry.endpoint, "");
+    assert.equal(config.websiteInquiry.contactEmail, "");
   }
 });
 

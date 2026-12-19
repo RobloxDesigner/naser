@@ -33,5 +33,16 @@
     "label": "",
     "url": "",
     "imageUrl": ""
+  },
+  "websiteService": {
+    "enabled": true,
+    "name": "Get Your Own Website",
+    "area": "Newport News / Hampton Roads",
+    "managedBy": "Naser LLC"
+  },
+  "websiteInquiry": {
+    "endpoint": "",
+    "contactEmail": "",
+    "note": "Leave endpoint and contactEmail empty until Naser LLC has a real live destination. Never invent an address. With no endpoint, the website form shows a copyable quote request."
   }
 }

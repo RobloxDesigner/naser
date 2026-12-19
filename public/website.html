@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get Your Own Website · naser.trade by Naser LLC</title>
+  <meta name="description" content="Naser LLC builds custom mobile-friendly websites for Newport News and Hampton Roads businesses. Request a free custom quote for hours, services, and contact setup.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://naser.trade/website">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="naser.trade">
+  <meta property="og:title" content="Get Your Own Website · naser.trade by Naser LLC">
+  <meta property="og:description" content="Custom small-business websites for Newport News and Hampton Roads, managed by Naser LLC. Request a free custom quote.">
+  <meta property="og:url" content="https://naser.trade/website">
+  <meta property="og:image" content="https://naser.trade/og.png">
+  <meta property="og:image:alt" content="Get Your Own Website from Naser LLC">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Get Your Own Website · naser.trade by Naser LLC">
+  <meta name="twitter:description" content="Custom small-business websites for Newport News and Hampton Roads, managed by Naser LLC.">
+  <meta name="twitter:image" content="https://naser.trade/og.png">
+  <meta name="theme-color" content="#faf9f6">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=dev">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="wrap header-row">
+      <a class="brand" href="/"><img src="/favicon.svg" alt=""> naser.trade <span>· Naser LLC</span></a>
+      <nav aria-label="Main">
+        <a href="/">Promo cards</a>
+        <a href="/website" aria-current="page">Websites</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero reveal" id="hero">
+      <p class="kicker">Naser LLC · Newport News / Hampton Roads</p>
+      <h1>Get Your Own Website</h1>
+      <p class="lead">Naser LLC builds a custom mobile-friendly site with your hours, services, and contact details. Request a free custom quote.</p>
+      <div class="hero-actions">
+        <a class="primary" href="#quote">Request a Custom Website Quote</a>
+        <a class="ghost" href="/">Make a Free Promo Card</a>
+      </div>
+    </section>
+
+    <section class="service-grid reveal reveal-2" id="included">
+      <article>
+        <h2>Custom and mobile-friendly</h2>
+        <p>The site is built around your business, not a generic template dump. It is laid out so a neighbor can read it on a phone between errands.</p>
+      </article>
+      <article>
+        <h2>Hours, services, and contact</h2>
+        <p>Naser LLC sets up the practical pages a local business actually uses: what you offer, when you are open, and how customers reach you.</p>
+      </article>
+      <article>
+        <h2>Fast turnaround, optional updates</h2>
+        <p>Most local sites can move quickly once the quote is clear. Ongoing updates are optional and stay managed by Naser LLC.</p>
+      </article>
+    </section>
+
+    <section class="quote-layout reveal reveal-3" id="quote">
+      <form class="quote-panel" id="website-form">
+        <h2>Request a Custom Website Quote</h2>
+        <p class="fine">Tell Naser LLC about the business. If you already filled in the Post Card Studio, those details are copied here.</p>
+        <p class="lead" id="prefill-note" hidden>Studio details were copied into this form. Edit anything that should change.</p>
+        <div class="fields">
+          <label>Business name
+            <input id="website-business" maxlength="80" placeholder="Your business here" autocomplete="organization" required>
+          </label>
+          <label>Business type / area
+            <input id="website-type" maxlength="80" placeholder="Shop, service, or neighborhood" required>
+          </label>
+          <label>What they need
+            <textarea id="website-need" maxlength="600" placeholder="Hours, services, contact page, or other needs" required></textarea>
+          </label>
+          <label>Preferred contact
+            <input id="website-contact" maxlength="80" placeholder="Phone, email, or Instagram handle" required>
+          </label>
+        </div>
+        <div class="hero-actions">
+          <button type="submit" class="primary" id="quote-submit">Prepare quote request</button>
+        </div>
+        <p class="warn" id="quote-warning" hidden></p>
+      </form>
+
+      <div class="preview-panel">
+        <div class="panel">
+          <h2>What happens next</h2>
+          <p class="lead">Naser LLC reviews the request and replies with a free custom quote for this business. Pricing depends on the pages, setup, and whether you want ongoing updates.</p>
+        </div>
+        <div class="panel" id="quote-result" hidden>
+          <h2>Quote request ready</h2>
+          <p class="quote-note" id="quote-status"></p>
+          <pre class="quote-summary" id="quote-summary"></pre>
+          <div class="hero-actions">
+            <button type="button" class="primary" id="copy-quote">Copy Quote Request</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-row">
+      <div>
+        <strong>naser.trade · Built by Naser LLC</strong>
+        <div>Newport News, Virginia · Promo cards and local business websites</div>
+        <div>Not a brokerage or trading platform.</div>
+      </div>
+      <nav aria-label="Legal">
+        <a href="/">Studio</a>
+        <a href="/terms">Terms</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/disclaimer">Disclaimer</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script type="module" src="/js/website.js?v=dev"></script>
+</body>
+</html>

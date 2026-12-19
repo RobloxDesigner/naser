@@ -4,21 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>naser.trade — Newport News Post Card Studio by Naser LLC</title>
-  <meta name="description" content="naser.trade is a visual post-card studio by Naser LLC for Newport News shops, side hustles, and events. Make a weekly Facebook or Instagram graphic in your browser. Not a brokerage or trading platform.">
+  <meta name="description" content="Free promo graphics and custom websites for Newport News businesses. Naser LLC helps local shops make a weekly promo card or request a custom website quote.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://naser.trade/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="naser.trade">
-  <meta property="og:title" content="naser.trade — Newport News Post Card Studio by Naser LLC">
-  <meta property="og:description" content="Make a weekly post card for a Newport News shop, side hustle, or event. A visual design tool by Naser LLC. Not a brokerage or trading platform.">
+  <meta property="og:title" content="naser.trade — Free promo graphics and custom websites by Naser LLC">
+  <meta property="og:description" content="Free promo graphics and custom websites for Newport News businesses, from Naser LLC.">
   <meta property="og:url" content="https://naser.trade/">
   <meta property="og:image" content="https://naser.trade/og.png">
-  <meta property="og:image:alt" content="naser.trade Newport News Post Card Studio by Naser LLC">
+  <meta property="og:image:alt" content="naser.trade promo cards and websites by Naser LLC">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="naser.trade — Newport News Post Card Studio by Naser LLC">
-  <meta name="twitter:description" content="Weekly post cards for Newport News shops and side hustles. A visual design tool by Naser LLC. Not a brokerage or trading platform.">
+  <meta name="twitter:title" content="naser.trade — Free promo graphics and custom websites by Naser LLC">
+  <meta name="twitter:description" content="Free promo graphics and custom websites for Newport News businesses, from Naser LLC.">
   <meta name="twitter:image" content="https://naser.trade/og.png">
-  <meta name="theme-color" content="#f4f1eb">
+  <meta name="theme-color" content="#faf9f6">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css?v=dev">
 </head>
@@ -26,54 +26,59 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
     <div class="wrap header-row">
-      <a class="brand" href="/"><img src="/favicon.svg" alt=""> naser.trade <span>· Built by Naser LLC</span></a>
+      <a class="brand" href="/"><img src="/favicon.svg" alt=""> naser.trade <span>· Naser LLC</span></a>
       <nav aria-label="Main">
-        <a href="#studio-view">Studio</a>
+        <a href="#studio-view">Promo cards</a>
         <a href="#tutorial">How to use</a>
-        <a href="#pricing">Pricing</a>
-        <a href="/disclaimer">Disclaimer</a>
-        <a href="/privacy">Privacy</a>
-        <a href="/terms">Terms</a>
+        <a href="/website" class="js-website-link">Websites</a>
+        <a href="#pricing">Card pricing</a>
       </nav>
     </div>
   </header>
 
   <main id="main" class="wrap">
-    <section class="hero" id="hero">
+    <section class="hero reveal" id="hero">
       <p class="kicker">Naser LLC · Newport News, Virginia</p>
-      <h1>Make this week’s post card.</h1>
-      <p class="lead">Type in your own business, the special, and the hours. The card updates as you type. Not a brokerage or trading platform.</p>
+      <h1>Free promo graphics &amp; custom websites for Newport News businesses.</h1>
+      <p class="lead">Make a weekly promo card yourself, or ask Naser LLC for a free custom website quote.</p>
+      <div class="hero-actions">
+        <a class="primary" href="#studio-view">Make a Free Promo Card</a>
+        <a class="ghost js-website-link" href="/website">Get Your Own Website</a>
+      </div>
     </section>
 
     <section class="share-banner" id="share-banner" hidden>
-      <strong>Shared post card</strong>
+      <strong>Shared promo card</strong>
       <p>This card was opened from a share link. Make your own in the studio.</p>
     </section>
 
     <div class="sponsor" id="sponsor-slot" hidden></div>
     <div class="partners" id="partner-slot" hidden></div>
 
-    <section class="studio" id="studio-view">
-      <form class="panel" id="studio-form">
-        <div class="step">
-          <h2 class="step-title"><span>1</span>Your business</h2>
+    <section class="studio reveal reveal-2" id="studio-view">
+      <form class="studio-form" id="studio-form">
+        <section class="panel step">
+          <p class="step-label">Step 1</p>
+          <h2>Your business &amp; offer</h2>
           <p class="fine">Fill in your own business. The card stays blank until you type.</p>
-          <div class="switcher" id="kind-switcher" role="tablist" aria-label="Business type"></div>
           <div class="fields">
             <label>Business name
-              <input id="business" maxlength="42" placeholder="Your business name" autocomplete="organization">
+              <input id="business" maxlength="42" placeholder="Your business here" autocomplete="organization">
             </label>
-            <label>Neighborhood
-              <select id="neighborhood"></select>
+            <div class="two">
+              <label>Business type
+                <select id="kind-switcher"></select>
+              </label>
+              <label>Neighborhood
+                <select id="neighborhood"></select>
+              </label>
+            </div>
+            <label>Optional starter idea
+              <select id="preset-row">
+                <option value="">Write your own offer</option>
+              </select>
             </label>
-          </div>
-        </div>
-
-        <div class="step">
-          <h2 class="step-title"><span>2</span>This week’s post</h2>
-          <div class="switcher preset-row" id="preset-row" aria-label="Weekly post ideas"></div>
-          <div class="fields">
-            <label>Headline
+            <label>This week’s headline
               <input id="headline" maxlength="64" placeholder="What are you posting this week?">
             </label>
             <label>Details
@@ -90,88 +95,97 @@
             <label>How customers reach you
               <input id="reach" maxlength="40" placeholder="How customers reach you">
             </label>
-            <label>Button text
+            <label>Call to action
               <input id="cta" maxlength="36" placeholder="What should they do?">
             </label>
             <label>Post date
               <input id="date" type="date">
             </label>
           </div>
-        </div>
-      </form>
+        </section>
 
-      <div class="preview-panel">
-        <div class="preview-frame">
-          <canvas id="preview" width="1080" height="1080" aria-label="Post card preview"></canvas>
-        </div>
-        <div class="panel preview-actions">
-          <h2 class="step-title"><span>3</span>Download</h2>
-          <div class="ratio-row" id="ratio-row">
-            <button type="button" class="ratio-btn active" data-ratio="1:1">Feed</button>
-            <button type="button" class="ratio-btn" data-ratio="9:16">Story</button>
-            <button type="button" class="ratio-btn" data-ratio="16:9">Wide</button>
-          </div>
-          <div class="export-row export-actions">
-            <button type="button" class="primary" id="download-btn">Download PNG</button>
-            <button type="button" class="ghost" id="share-btn">Copy link</button>
-            <button type="button" class="ghost" id="reset-btn">Clear form</button>
-            <button type="button" class="ghost" id="pro-btn">Pro · $12 once</button>
-          </div>
-          <p class="lead export-status" id="export-status"></p>
+        <section class="panel step">
+          <p class="step-label">Step 2</p>
+          <h2>Look &amp; size</h2>
+          <p class="fine">Pick a look, then choose Feed, Story, or Wide.</p>
+          <p class="field-label">Look</p>
           <div class="theme-row" id="theme-row"></div>
-          <div class="two">
-            <label>Your color <small>Pro</small>
+          <p class="field-label">Size</p>
+          <div class="ratio-row" id="ratio-row">
+            <button type="button" class="ratio-btn active" data-ratio="1:1">Feed post 1:1</button>
+            <button type="button" class="ratio-btn" data-ratio="9:16">Story 9:16</button>
+            <button type="button" class="ratio-btn" data-ratio="16:9">Wide post 16:9</button>
+          </div>
+          <div class="fields">
+            <label>Your colors <small>Pro</small>
               <input id="accent" type="color" value="#0f6e56">
             </label>
             <label>Your logo <small>Pro</small>
               <input id="logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
             </label>
           </div>
-          <p class="lead" id="card-summary"></p>
-          <p class="warn" id="card-warning" hidden></p>
+        </section>
+      </form>
+
+      <div class="preview-panel">
+        <div class="preview-frame" id="preview-frame">
+          <canvas id="preview" width="1080" height="1080" aria-label="Promo card preview"></canvas>
         </div>
+        <p class="lead" id="card-summary"></p>
+        <p class="warn" id="card-warning" hidden></p>
+        <section class="panel step download-step">
+          <p class="step-label">Step 3</p>
+          <h2>Download</h2>
+          <button type="button" class="primary download-main" id="download-btn">Download PNG</button>
+          <div class="export-row export-actions">
+            <button type="button" class="ghost" id="share-btn">Copy shareable link</button>
+            <button type="button" class="ghost" id="reset-btn">Clear form</button>
+            <button type="button" class="ghost" id="pro-btn">Unlock Pro · $12 once</button>
+          </div>
+          <p class="lead export-status" id="export-status"></p>
+        </section>
       </div>
     </section>
 
-    <section class="tutorial" id="tutorial">
+    <section class="tutorial reveal" id="tutorial">
       <p class="kicker">Tutorial</p>
       <h2>How to use it, and why an owner would.</h2>
       <p class="lead">The studio is for the person who runs the shop, side hustle, or event. You do not need a designer. You fill in this week’s facts, download the card, and post it.</p>
       <div class="tutorial-grid">
-        <article>
+        <article class="panel">
           <h3>1. Put your business on the card</h3>
-          <p>Choose Food, Home service, Shop, Side hustle, or Event. Type your business name and pick the neighborhood. The form starts blank so the card is yours.</p>
+          <p>Type your business name, choose the business type, and pick the neighborhood. The form starts blank so the card is yours.</p>
         </article>
-        <article>
+        <article class="panel">
           <h3>2. Write this week’s post</h3>
-          <p>Use a weekly idea, or type your own headline. Add the hours, the price, and how a customer can reach you. The card updates as you type.</p>
+          <p>Use a starter idea, or type your own headline. Add the hours, the price, and how a customer can reach you. The card updates as you type.</p>
         </article>
-        <article>
+        <article class="panel">
           <h3>3. Download and post</h3>
           <p>Choose Feed for Facebook or Instagram, Story for a vertical post, or Wide for a cover image. Click Download PNG, then upload that image. Next week, change the headline and download again.</p>
         </article>
       </div>
       <div class="benefit-grid">
-        <article>
+        <article class="panel">
           <h3>A clear post, every week</h3>
           <p>Neighbors can see the special, the hours, and the price without reading a long caption. That is the job of the card.</p>
         </article>
-        <article>
+        <article class="panel">
           <h3>Less time than starting over</h3>
           <p>Last week’s card stays in this browser. Change the special or the hours, then download a new image. You are not rebuilding the post from a blank page.</p>
         </article>
-        <article>
+        <article class="panel">
           <h3>Free to try. Pro if you post often.</h3>
           <p>A free download is enough to use the studio. Pro is $12 once if you want your logo, your color, and no naser.trade mark on the card.</p>
         </article>
       </div>
     </section>
 
-    <section class="pricing" id="pricing">
+    <section class="pricing reveal reveal-3" id="pricing">
       <div>
-        <p class="kicker">Free and Pro</p>
-        <h2>Pay once if the card is part of your week.</h2>
-        <p class="lead">A free card is enough to try the studio. Pro is for a shop or side hustle that posts every week and wants the card to look like theirs.</p>
+        <p class="kicker">Promo card pricing</p>
+        <h2>Free to try. Pro is $12 once.</h2>
+        <p class="lead">A free card is enough to try the studio. Pro is for a shop that posts every week and wants the card to look like theirs.</p>
       </div>
       <div class="price-grid">
         <article class="panel">
@@ -198,12 +212,21 @@
       </div>
     </section>
 
+    <section class="website-offer reveal reveal-4" id="website-offer">
+      <p class="kicker">Second service</p>
+      <h2>Need your own business website?</h2>
+      <p class="lead">Naser LLC builds custom mobile-friendly sites for Newport News and Hampton Roads businesses. Request a free custom quote. If you already typed your business into the studio, those details travel with you.</p>
+      <div class="offer-actions">
+        <a class="primary js-website-link" href="/website">Get Your Own Website</a>
+      </div>
+    </section>
+
     <section class="share-view" id="share-view" hidden>
       <div class="preview-frame">
-        <canvas id="share-preview" aria-label="Shared post card"></canvas>
+        <canvas id="share-preview" aria-label="Shared promo card"></canvas>
       </div>
       <div class="cta-row">
-        <a class="primary" href="/" id="make-own">Make your own post card</a>
+        <a class="primary" href="/" id="make-own">Make your own promo card</a>
         <button type="button" class="ghost" id="share-download">Download this card</button>
       </div>
     </section>
@@ -213,9 +236,11 @@
     <div class="wrap footer-row">
       <div>
         <strong>naser.trade · Built by Naser LLC</strong>
-        <div>Newport News, Virginia · Visual design tool for local posts</div>
+        <div>Newport News, Virginia · Promo cards and local business websites</div>
+        <div>Not a brokerage or trading platform.</div>
       </div>
       <nav aria-label="Legal">
+        <a href="/website">Website</a>
         <a href="/terms">Terms</a>
         <a href="/privacy">Privacy</a>
         <a href="/disclaimer">Disclaimer</a>

@@ -2,8 +2,9 @@ import { KINDS, NEIGHBORHOODS, WEEKLY_PRESETS, cardSummary, missingFields } from
 import { THEMES, getTheme, isProTheme } from "./themes.js";
 import { downloadBlob, drawCard, exportPng } from "./card.js";
 import { buildShareUrl, readCardFromSearch } from "./share.js";
+import { STUDIO_DRAFT_KEY, WEBSITE_PREFILL_KEY, isStaleSampleDraft, prefillFromStudio, websiteHref } from "./inquiry.js";
 
-const DRAFT_KEY = "naserTradeDraft";
+const DRAFT_KEY = STUDIO_DRAFT_KEY;
 
 const DEFAULTS = {
   kind: "food",
@@ -19,11 +20,6 @@ const DEFAULTS = {
   theme: "counter",
   accent: "",
   ratio: "1:1",
-};
-
-const LEGACY_SAMPLE = {
-  business: "Hilton Village Bakery",
-  headline: "Saturday cinnamon rolls",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -49,22 +45,41 @@ function saveDraft() {
   localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
 }
 
-function isLegacySample(saved) {
-  return saved.business === LEGACY_SAMPLE.business && saved.headline === LEGACY_SAMPLE.headline;
-}
-
 function loadDraft() {
   try {
     const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
     if (!saved || typeof saved !== "object") return;
-    if (isLegacySample(saved)) {
+    if (isStaleSampleDraft(saved)) {
       localStorage.removeItem(DRAFT_KEY);
+      localStorage.removeItem(WEBSITE_PREFILL_KEY);
       return;
     }
     Object.assign(state, saved);
   } catch {
     // Ignore a broken saved draft and keep the blank form.
   }
+}
+
+function confirmButton(button) {
+  if (!button) return;
+  button.classList.remove("is-confirmed");
+  void button.offsetWidth;
+  button.classList.add("is-confirmed");
+}
+
+function pulsePreview() {
+  const frame = $("preview-frame");
+  if (!frame) return;
+  frame.classList.add("is-updating");
+  window.setTimeout(() => frame.classList.remove("is-updating"), 180);
+}
+
+function syncWebsiteLinks() {
+  const href = websiteHref(state);
+  localStorage.setItem(WEBSITE_PREFILL_KEY, JSON.stringify(prefillFromStudio(state)));
+  document.querySelectorAll(".js-website-link").forEach((link) => {
+    link.setAttribute("href", href);
+  });
 }
 
 function fillSelects() {
@@ -93,9 +108,7 @@ function syncFormFromState() {
   $("cta").value = state.cta;
   $("date").value = state.date;
   $("accent").value = state.accent || getTheme(state.theme).accent;
-  document.querySelectorAll("[data-kind]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.kind === state.kind);
-  });
+  $("kind-switcher").value = state.kind;
   document.querySelectorAll("[data-ratio]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.ratio === state.ratio);
   });
@@ -124,11 +137,18 @@ function watermarkOn() {
   return !(isPro && needsPro());
 }
 
+function formStarted() {
+  return Boolean(
+    state.business || state.headline || state.details || state.hours || state.price || state.reach || state.cta || state.neighborhood,
+  );
+}
+
 function renderPreview(canvas = $("preview")) {
   $("card-summary").textContent = cardSummary(state);
   const missing = missingFields(state);
-  $("card-warning").hidden = missing.length === 0;
-  $("card-warning").textContent = missing.length
+  const showWarning = missing.length > 0 && formStarted();
+  $("card-warning").hidden = !showWarning;
+  $("card-warning").textContent = showWarning
     ? `Add ${missing.join(", ")} before you post this card.`
     : "";
   drawCard(canvas, state, {
@@ -136,7 +156,9 @@ function renderPreview(canvas = $("preview")) {
     watermark: watermarkOn(),
     logoImage: isPro ? logoImage : null,
   });
+  pulsePreview();
   saveDraft();
+  syncWebsiteLinks();
 }
 
 function renderThemes() {
@@ -160,37 +182,41 @@ function renderThemes() {
 }
 
 function renderKinds() {
-  const row = $("kind-switcher");
-  row.innerHTML = "";
+  const select = $("kind-switcher");
+  select.innerHTML = "";
   for (const [id, kind] of Object.entries(KINDS)) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "chip";
-    btn.dataset.kind = id;
-    btn.textContent = kind.label;
-    row.appendChild(btn);
+    const option = document.createElement("option");
+    option.value = id;
+    option.textContent = kind.label;
+    select.appendChild(option);
   }
 }
 
 function renderPresets() {
-  const row = $("preset-row");
-  row.innerHTML = "";
+  const select = $("preset-row");
+  select.innerHTML = "";
+  const blank = document.createElement("option");
+  blank.value = "";
+  blank.textContent = "Write your own offer";
+  select.appendChild(blank);
   for (const preset of WEEKLY_PRESETS) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "chip";
-    btn.textContent = preset.label;
-    btn.addEventListener("click", () => {
-      state.headline = preset.headline;
-      state.details = preset.details;
-      state.hours = preset.hours;
-      state.price = preset.price;
-      state.cta = preset.cta;
-      syncFormFromState();
-      renderPreview();
-    });
-    row.appendChild(btn);
+    const option = document.createElement("option");
+    option.value = preset.id;
+    option.textContent = preset.label;
+    select.appendChild(option);
   }
+}
+
+function applyPreset(id) {
+  const preset = WEEKLY_PRESETS.find((item) => item.id === id);
+  if (!preset) return;
+  state.headline = preset.headline;
+  state.details = preset.details;
+  state.hours = preset.hours;
+  state.price = preset.price;
+  state.cta = preset.cta;
+  syncFormFromState();
+  renderPreview();
 }
 
 function openProModal() {
@@ -254,6 +280,14 @@ function renderMonetization() {
 }
 
 async function downloadCurrent(canvasState = state) {
+  if (!shareMode) {
+    const missing = missingFields(canvasState);
+    if (missing.length) {
+      $("card-warning").hidden = false;
+      $("card-warning").textContent = `Add ${missing.join(", ")} before you post this card.`;
+      return;
+    }
+  }
   if (!shareMode && needsPro() && !isPro) {
     openProModal();
     return;
@@ -265,6 +299,7 @@ async function downloadCurrent(canvasState = state) {
   const name = (canvasState.business || "post").replace(/[^\w.-]+/g, "-");
   downloadBlob(blob, `naser-trade-${name}-${canvasState.ratio.replace(":", "x")}.png`);
   $("export-status").textContent = "PNG downloaded. Post it to Facebook, Instagram, or a customer text.";
+  confirmButton($("download-btn"));
 }
 
 function showShareView(card) {
@@ -273,6 +308,7 @@ function showShareView(card) {
   $("hero").hidden = true;
   $("tutorial").hidden = true;
   $("pricing").hidden = true;
+  $("website-offer").hidden = true;
   $("studio-view").hidden = true;
   $("share-view").hidden = false;
   $("share-banner").hidden = false;
@@ -284,12 +320,13 @@ function bind() {
     readForm();
     renderPreview();
   });
-  $("kind-switcher").addEventListener("click", (event) => {
-    const btn = event.target.closest("[data-kind]");
-    if (!btn) return;
-    state.kind = btn.dataset.kind;
+  $("kind-switcher").addEventListener("change", () => {
+    state.kind = $("kind-switcher").value;
     syncFormFromState();
     renderPreview();
+  });
+  $("preset-row").addEventListener("change", () => {
+    applyPreset($("preset-row").value);
   });
   $("ratio-row").addEventListener("click", (event) => {
     const btn = event.target.closest("[data-ratio]");
@@ -337,6 +374,7 @@ function bind() {
     } catch {
       $("export-status").textContent = url;
     }
+    confirmButton($("share-btn"));
   });
   $("pro-btn").addEventListener("click", openProModal);
   $("pricing-pro").addEventListener("click", openProModal);
@@ -350,6 +388,8 @@ function bind() {
     $("logo").value = "";
     syncFormFromState();
     renderPreview();
+    localStorage.removeItem(WEBSITE_PREFILL_KEY);
+    syncWebsiteLinks();
   });
 }
 

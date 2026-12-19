@@ -11,10 +11,11 @@ async function get(path, host = "naser.trade") {
 
 test("studio and legal routes return HTML", async () => {
   for (const [path, needle] of [
-    ["/", "Newport News Post Card Studio by Naser LLC"],
+    ["/", "Free promo graphics"],
+    ["/website", "Get Your Own Website"],
     ["/terms", "Terms of Service"],
     ["/privacy", "Privacy Policy"],
-    ["/disclaimer", "visual graphic design tool only"],
+    ["/disclaimer", "visual graphic design tool and a place to request a custom local website"],
   ]) {
     const res = await get(path);
     const html = await res.text();
@@ -29,6 +30,8 @@ test("static assets are served with browser MIME types", async () => {
   const expected = {
     "/styles.css": "text/css",
     "/js/studio.js": "text/javascript",
+    "/js/website.js": "text/javascript",
+    "/js/inquiry.js": "text/javascript",
     "/js/copy.js": "text/javascript",
     "/favicon.svg": "image/svg+xml",
     "/robots.txt": "text/plain",

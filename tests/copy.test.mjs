@@ -20,7 +20,7 @@ test("card summary explains the weekly post in plain language", () => {
 
 test("blank cards use generic placeholders instead of another shop", () => {
   const summary = cardSummary({});
-  assert.match(summary, /Your business: This week's post/);
+  assert.match(summary, /Your business here: This week's headline/);
   assert.doesNotMatch(summary, /Hilton Village Bakery|cinnamon rolls|Your Newport News shop in Newport News/i);
   assert.equal(KINDS.service.label, "Home service");
 });
@@ -36,8 +36,12 @@ test("studio form starts empty so visitors fill in their own business", async ()
   const home = await readFile(join(publicDir, "index.html"), "utf8");
   const studio = await readFile(join(publicDir, "js/studio.js"), "utf8");
   assert.doesNotMatch(home, /Hilton Village Bakery|Saturday cinnamon rolls/);
-  assert.match(home, /placeholder="Your business name"/);
+  assert.match(home, /placeholder="Your business here"/);
+  assert.match(home, /Get Your Own Website/);
   assert.match(home, /Fill in your own business/);
+  assert.match(home, /Make a Free Promo Card/);
+  assert.match(home, /Step 1/);
+  assert.match(studio, /formStarted/);
   assert.match(home, /Clear form/);
   assert.match(studio, /business: ""/);
   assert.match(studio, /headline: ""/);
