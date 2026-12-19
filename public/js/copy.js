@@ -59,12 +59,12 @@ export const WEEKLY_PRESETS = [
 ];
 
 export function cardSummary(state = {}) {
-  const business = String(state.business || "Your Newport News shop").trim();
-  const neighborhood = String(state.neighborhood || "Newport News").trim();
-  const headline = String(state.headline || "This week's post").trim();
+  const business = String(state.business || "").trim() || "Your business";
+  const neighborhood = String(state.neighborhood || "").trim();
+  const headline = String(state.headline || "").trim() || "This week's post";
   const hours = String(state.hours || "").trim();
   const price = String(state.price || "").trim();
-  const bits = [`${business} in ${neighborhood}: ${headline}.`];
+  const bits = [neighborhood ? `${business} in ${neighborhood}: ${headline}.` : `${business}: ${headline}.`];
   if (hours) bits.push(`Hours: ${hours}.`);
   if (price) bits.push(`Price: ${price}.`);
   return bits.join(" ");

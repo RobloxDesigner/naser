@@ -20,8 +20,8 @@ test("card summary explains the weekly post in plain language", () => {
 
 test("blank cards use generic placeholders instead of another shop", () => {
   const summary = cardSummary({});
-  assert.match(summary, /Your Newport News shop/);
-  assert.doesNotMatch(summary, /Hilton Village Bakery|cinnamon rolls/i);
+  assert.match(summary, /Your business: This week's post/);
+  assert.doesNotMatch(summary, /Hilton Village Bakery|cinnamon rolls|Your Newport News shop in Newport News/i);
   assert.equal(KINDS.service.label, "Home service");
 });
 
