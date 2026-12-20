@@ -62,6 +62,9 @@ test("public listings support search and category filters", async () => {
   assert.match(powerCab.mapsUrl, /^https:\/\/www\.google\.com\/maps\/place\/Power\+Cab/);
   assert.equal(all.listings.find((listing) => listing.businessName === "Hauser's Jewelers").ownerName, "Amy Hart and Brad Hart");
   assert.equal(all.listings.find((listing) => listing.businessName === "The Hilton Wine Shop").ownerName, "");
+  assert.equal(all.listings.some((listing) => /cups & claws/i.test(listing.businessName)), false);
+  assert.equal(all.listings.find((listing) => listing.businessName === "Bisou Bar & Bistro").websiteUrl, "");
+  assert.match(all.listings.find((listing) => listing.businessName === "Toby's Cat Cafe").websiteUrl, /^https:\/\/tobyscatcafe\.com\/$/);
 
   const shops = await (await send("/api/directory/listings?category=Shops%20%26%20Retail", { env })).json();
   assert.ok(shops.listings.every((listing) => listing.category === "Shops & Retail"));
