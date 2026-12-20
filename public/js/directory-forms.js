@@ -125,6 +125,19 @@ async function loadPaymentNotes() {
   if (featuredPrice && directory.featured?.priceDecided && directory.featured.priceLabel) {
     featuredPrice.textContent = `Featured spot price: ${directory.featured.priceLabel}`;
   }
+  const featuredPay = $("featured-pay");
+  if (featuredPay && directory.featured?.checkoutUrl) {
+    try {
+      const url = new URL(directory.featured.checkoutUrl);
+      if (url.protocol === "https:" && url.hostname === "square.link") {
+        featuredPay.href = url.href;
+        featuredPay.target = "_blank";
+        featuredPay.rel = "noopener noreferrer";
+      }
+    } catch {
+      featuredPay.hidden = true;
+    }
+  }
 }
 
 bindListing();

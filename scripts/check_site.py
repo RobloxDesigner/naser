@@ -74,8 +74,14 @@ def main() -> None:
         fail("featured page must show the $20 featured-spot price")
     if "not yet decided" in featured_page or "undecided" in featured_page:
         fail("featured page must not say the featured-spot price is undecided")
-    if "square.link" in featured_page:
-        fail("featured page must not invent or reuse a payment link")
+    if "https://square.link/u/hsOKReMq" not in featured_page:
+        fail("featured page must link the $20 featured Square checkout")
+    if "dwC6BUDt" in featured_page or "4cZonNXb" in featured_page or "hWmeOSsZ" in featured_page:
+        fail("featured page must not reuse the promo or $12 payment links")
+    if "not set" in featured_page or "nothing is charged" in featured_page:
+        fail("featured page must not say the payment link is unset or that nothing is charged")
+    if "week" in featured_page.lower() or "month" in featured_page.lower():
+        fail("featured page must not state a duration Rose did not choose")
     if "Added from public listings" not in directory:
         fail("directory home must label listings added from public information")
     promote = (PUBLIC / "directory-promote.html").read_text(encoding="utf-8")

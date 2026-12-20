@@ -211,7 +211,8 @@ test("featured requests stay hidden until Naser LLC approves them", async () => 
 
   const html = await (await send("/directory/featured", { env })).text();
   assert.match(html, /Featured spot price: \$20/);
-  assert.doesNotMatch(html, /not yet decided|undecided|\$19|square\.link/);
+  assert.match(html, /https:\/\/square\.link\/u\/hsOKReMq/);
+  assert.doesNotMatch(html, /not yet decided|undecided|\$19|dwC6BUDt|4cZonNXb|hWmeOSsZ/);
 
   const login = await send("/api/admin/login", {
     method: "POST",

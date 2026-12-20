@@ -64,8 +64,8 @@
     "featured": {
       "priceDecided": true,
       "priceLabel": "$20",
-      "checkoutUrl": "",
-      "note": "Featured spots cost $20. Leave checkoutUrl empty until the dedicated Square link is provided. Do not reuse the promo links or the $12 Pro link."
+      "checkoutUrl": "https://square.link/u/hsOKReMq",
+      "note": "Dedicated $20 featured-spot link. Do not reuse the promo links or the $12 Pro link. A featured spot appears only after Naser LLC reviews and approves it."
     }
   }
 }
