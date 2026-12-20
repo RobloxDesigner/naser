@@ -106,21 +106,20 @@ async function loadPaymentNotes() {
   const response = await fetch("/config/monetization.json");
   const config = await response.json().catch(() => ({}));
   const directory = config.directory || {};
-  const promoLinks = $("promo-pay-links");
-  if (promoLinks) {
-    const links = (directory.promos || []).filter((item) => item.checkoutUrl);
-    if (links.length) {
-      promoLinks.replaceChildren(
-        ...links.map((item) => {
-          const link = document.createElement("a");
-          link.href = item.checkoutUrl;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          link.textContent = `Pay ${item.priceLabel}`;
-          return link;
-        }),
-      );
+  for (const item of directory.promos || []) {
+    const button = item.sku === "promo-10" ? $("promo-pay-10") : item.sku === "promo-20" ? $("promo-pay-20") : null;
+    if (!button || !item.checkoutUrl) continue;
+    let checkout = "";
+    try {
+      const url = new URL(item.checkoutUrl);
+      if (url.protocol === "https:" && url.hostname === "square.link") checkout = url.href;
+    } catch {
+      checkout = "";
     }
+    if (!checkout) continue;
+    button.href = checkout;
+    button.target = "_blank";
+    button.rel = "noopener noreferrer";
   }
   const featuredPrice = $("featured-price");
   if (featuredPrice && directory.featured?.priceDecided && directory.featured.priceLabel) {

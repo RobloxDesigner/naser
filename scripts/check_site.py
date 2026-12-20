@@ -67,6 +67,26 @@ def main() -> None:
         fail("directory home must not show visitor-facing Places setup text")
     if "not yet decided" not in directory:
         fail("directory home must say the featured-spot price is not yet decided")
+    if "Added from public listings" not in directory:
+        fail("directory home must label listings added from public information")
+    promote = (PUBLIC / "directory-promote.html").read_text(encoding="utf-8")
+    if "https://square.link/u/dwC6BUDt" not in promote or "https://square.link/u/4cZonNXb" not in promote:
+        fail("promo page must link the $10 and $20 Square checkouts")
+    if "not set yet" in promote or "does not charge a card" in promote or "hWmeOSsZ" in promote:
+        fail("promo page must not say payment links are unset or reuse the $12 link")
+    script = (PUBLIC / "js" / "directory.js").read_text(encoding="utf-8")
+    if "Added from public listings" not in script or "powercabtaxi" in script.lower():
+        fail("directory cards must label public listings and must not link the Powercab demo site")
+    if "httpsHref" not in script:
+        fail("directory cards must only open https links")
+    studio = (PUBLIC / "js" / "studio.js").read_text(encoding="utf-8")
+    share = (PUBLIC / "js" / "share.js").read_text(encoding="utf-8")
+    if "location.origin" in studio or "https://naser.trade" not in share:
+        fail("share links must use https://naser.trade")
+    for name in ("directory.html", "directory-list.html", "directory-promote.html", "directory-featured.html", "index.html"):
+        html = (PUBLIC / name).read_text(encoding="utf-8")
+        if "workers.dev" in html or "preview.web.dev" in html or "https.trade" in html or "this preview" in html:
+            fail(f"{name} still shows a preview or unfinished link")
 
     website = (PUBLIC / "website.html").read_text(encoding="utf-8")
     if "Get Your Own Website" not in website:

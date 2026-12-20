@@ -475,7 +475,7 @@ input[type="color"] {
   font-weight: 700;
 }
 .featured-badge, .sponsored-badge { background: #f4ead2; color: var(--gold); }
-.sample-badge { background: #eef6f2; color: var(--accent-ink); }
+.sample-badge, .public-badge { background: #eef6f2; color: var(--accent-ink); }
 .gmaps-attr {
   margin: 0;
   color: #5e5e5e;
@@ -496,6 +496,7 @@ input[type="color"] {
   font-weight: 700;
 }
 .promo-prices { margin: 8px 0 18px; }
+.promo-prices .primary { display: inline-flex; margin-top: 12px; }
 .chip-row { justify-content: flex-start; margin: 12px 0; }
 .is-featured { border-color: rgba(154, 107, 18, 0.35); }
 .is-sponsored { border-style: dashed; }

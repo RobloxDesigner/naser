@@ -67,8 +67,8 @@ export function decodeCard(token) {
   }
 }
 
-export function buildShareUrl(state, origin = "https://naser.trade") {
-  const url = new URL("/", origin);
+export function buildShareUrl(state) {
+  const url = new URL("/", "https://naser.trade");
   url.searchParams.set(CARD_PARAM, encodeCard(state));
   return url.toString();
 }

@@ -14,21 +14,39 @@ function el(tag, className, text) {
   return node;
 }
 
+function httpsHref(value) {
+  try {
+    const url = new URL(String(value || ""));
+    return url.protocol === "https:" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
 function listingCard(listing, extraLabel) {
   const card = el("article", `listing-card${listing.featured ? " is-featured" : ""}`);
   const top = el("div", "listing-top");
   top.append(el("h3", "", listing.businessName));
   if (listing.featured) top.append(el("span", "badge featured-badge", "Featured / Sponsored"));
-  if (listing.sample) top.append(el("span", "badge sample-badge", "Sample data"));
+  if (listing.source === "public") top.append(el("span", "badge public-badge", "Added from public listings"));
+  else if (listing.sample) top.append(el("span", "badge sample-badge", "Sample data"));
   if (extraLabel) top.append(el("span", "badge sponsored-badge", extraLabel));
   card.append(top);
   card.append(el("p", "fine", [listing.category, listing.neighborhood].filter(Boolean).join(" · ")));
+  if (listing.ownerName) card.append(el("p", "fine", `Owner: ${listing.ownerName}`));
   if (listing.description) card.append(el("p", "listing-copy", listing.description));
-  const link = el("a", "primary listing-link", "Visit website");
-  link.href = listing.websiteUrl;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  card.append(link);
+  const websiteHref = httpsHref(listing.websiteUrl);
+  const mapsHref = httpsHref(listing.mapsUrl);
+  const href = websiteHref || mapsHref;
+  if (href) {
+    const link = el("a", "primary listing-link", websiteHref ? "Visit website" : "View on Google Maps");
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    card.append(link);
+  } else {
+    card.append(el("p", "fine", "No website listed."));
+  }
   return card;
 }
 
@@ -41,11 +59,14 @@ function promoCard(promo) {
   card.append(top);
   card.append(el("p", "fine", `${promo.businessName} · $${promo.weeklyPrice} weekly`));
   if (promo.details) card.append(el("p", "listing-copy", promo.details));
-  const link = el("a", "primary listing-link", "Visit website");
-  link.href = promo.websiteUrl;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  card.append(link);
+  const promoHref = httpsHref(promo.websiteUrl);
+  if (promoHref) {
+    const link = el("a", "primary listing-link", "Visit website");
+    link.href = promoHref;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    card.append(link);
+  }
   return card;
 }
 
@@ -56,16 +77,18 @@ function rankItem(place) {
   item.append(el("span", "rank-score", `${place.rating.toFixed(1)} · ${place.reviewCount} Google Maps reviews`));
   if (place.address) item.append(el("span", "fine", place.address));
   const links = el("div", "rank-links");
-  if (place.websiteUrl) {
+  const websiteHref = httpsHref(place.websiteUrl);
+  const mapsHref = httpsHref(place.mapsUrl);
+  if (websiteHref) {
     const site = el("a", "", "Website");
-    site.href = place.websiteUrl;
+    site.href = websiteHref;
     site.target = "_blank";
     site.rel = "noopener noreferrer";
     links.append(site);
   }
-  if (place.mapsUrl) {
+  if (mapsHref) {
     const maps = el("a", "", "Google Maps");
-    maps.href = place.mapsUrl;
+    maps.href = mapsHref;
     maps.target = "_blank";
     maps.rel = "noopener noreferrer";
     links.append(maps);
@@ -91,6 +114,7 @@ function renderFilters() {
 function renderListings() {
   const featured = state.listings.filter((listing) => listing.featured);
   $("featured-list").replaceChildren(...featured.map((listing) => listingCard(listing)));
+  $("featured-empty").hidden = featured.length > 0;
   $("listing-grid").replaceChildren(...state.listings.map((listing) => listingCard(listing)));
   $("listing-status").textContent = state.listings.length
     ? `${state.listings.length} listing${state.listings.length === 1 ? "" : "s"}`
@@ -129,7 +153,8 @@ function showPromoPopup(promo) {
   $("promo-pop-title").textContent = promo.headline;
   $("promo-pop-copy").textContent = `${promo.businessName}: ${promo.details || "Sponsored weekly promo."}`;
   $("promo-pop-sample").hidden = !promo.sample;
-  $("promo-pop-link").href = promo.websiteUrl;
+  const popupHref = httpsHref(promo.websiteUrl);
+  $("promo-pop-link").href = popupHref || "/directory";
   $("promo-modal").hidden = false;
   $("promo-pop-dismiss").onclick = () => {
     sessionStorage.setItem("naserDirectoryPromoDismissed", promo.id);

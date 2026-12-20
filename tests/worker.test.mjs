@@ -100,6 +100,26 @@ test("www host redirects to the canonical apex domain", async () => {
   assert.equal(res.headers.get("location"), "https://naser.trade/privacy");
 });
 
+test("duplicate directory URLs redirect to the clean path", async () => {
+  const cases = [
+    ["/directory/", "https://naser.trade/directory"],
+    ["/directory.html", "https://naser.trade/directory"],
+    ["/directory/list/", "https://naser.trade/directory/list"],
+    ["/directory/promote/", "https://naser.trade/directory/promote"],
+    ["/directory/featured/", "https://naser.trade/directory/featured"],
+    ["/directory/list.html", "https://naser.trade/directory/list"],
+    ["/directory/promote.html", "https://naser.trade/directory/promote"],
+    ["/directory/featured.html", "https://naser.trade/directory/featured"],
+  ];
+  for (const [path, location] of cases) {
+    const res = await get(path);
+    assert.equal(res.status, 301, path);
+    assert.equal(res.headers.get("location"), location, path);
+  }
+  const clean = await get("/directory");
+  assert.equal(clean.status, 200);
+});
+
 test("POST /api/quote-requests validates required fields and length limits", async () => {
   const env = envWithStore();
   const missing = await send("/api/quote-requests", {

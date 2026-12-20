@@ -44,6 +44,8 @@ test("directory pages stay free of invented website prices and personal names", 
     assert.match(html, /Naser LLC/);
     assert.doesNotMatch(html, /\$400|\$25\s*\/\s*mo|\$19|square\.link\/u\/hWmeOSsZ/i);
     assert.doesNotMatch(html, /\bRose\b/);
+    assert.doesNotMatch(html, /this preview|workers\.dev|https\.trade|preview\.web\.dev/i);
+    assert.doesNotMatch(html, /placeholder="https:\/\/"/);
   }
 });
 
@@ -51,9 +53,28 @@ test("public listings support search and category filters", async () => {
   const env = envWithStore();
   const all = await (await send("/api/directory/listings", { env })).json();
   assert.equal(all.ok, true);
-  assert.ok(all.listings.length >= 4);
-  assert.ok(all.listings.every((listing) => listing.websiteUrl.startsWith("https://")));
-  assert.ok(all.listings.some((listing) => listing.sample));
+  assert.ok(all.listings.length >= 12);
+  assert.ok(all.listings.every((listing) => listing.source === "public"));
+  assert.ok(all.listings.every((listing) => !listing.sample));
+  assert.ok(all.listings.every((listing) => listing.websiteUrl.startsWith("https://") || listing.mapsUrl.startsWith("https://www.google.com/maps/")));
+  const listingHost = (value) => {
+    try {
+      return new URL(String(value || "")).hostname.toLowerCase();
+    } catch {
+      return "";
+    }
+  };
+  assert.ok(all.listings.every((listing) => listingHost(listing.websiteUrl) !== "powercabtaxi.com" && listingHost(listing.mapsUrl) !== "powercabtaxi.com"));
+  assert.ok(all.listings.every((listing) => !String(listing.description || "").toLowerCase().includes("powercabtaxi")));
+  const powerCab = all.listings.find((listing) => listing.businessName === "Power Cab");
+  assert.ok(powerCab);
+  assert.equal(powerCab.websiteUrl, "");
+  assert.match(powerCab.mapsUrl, /^https:\/\/www\.google\.com\/maps\/place\/Power\+Cab/);
+  assert.equal(all.listings.find((listing) => listing.businessName === "Hauser's Jewelers").ownerName, "Amy Hart and Brad Hart");
+  assert.equal(all.listings.find((listing) => listing.businessName === "The Hilton Wine Shop").ownerName, "");
+  assert.equal(all.listings.some((listing) => /cups & claws/i.test(listing.businessName)), false);
+  assert.equal(all.listings.find((listing) => listing.businessName === "Bisou Bar & Bistro").websiteUrl, "");
+  assert.match(all.listings.find((listing) => listing.businessName === "Toby's Cat Cafe").websiteUrl, /^https:\/\/tobyscatcafe\.com\/$/);
 
   const shops = await (await send("/api/directory/listings?category=Shops%20%26%20Retail", { env })).json();
   assert.ok(shops.listings.every((listing) => listing.category === "Shops & Retail"));
@@ -127,6 +148,12 @@ test("promo requests accept only $10 or $20 and stay off the public sponsored li
   const live = await (await send("/api/directory/promos", { env })).json();
   assert.equal(live.label, "Sponsored");
   assert.equal(live.promos.some((promo) => promo.headline === "Friday bread"), false);
+  assert.equal(live.promos.some((promo) => promo.sample), false);
+});
+
+test("public sponsored list stays empty until a paid promo is approved", async () => {
+  const live = await (await send("/api/directory/promos")).json();
+  assert.deepEqual(live.promos, []);
 });
 
 test("directory admin APIs reject unauthenticated access and let the owner approve", async () => {

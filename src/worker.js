@@ -105,12 +105,24 @@ async function serveAsset(env, request, path) {
   return env.ASSETS.fetch(new Request(url, request));
 }
 
+const CLEAN_DIRECTORY_PATHS = {
+  "/directory.html": "/directory",
+  "/directory/list.html": "/directory/list",
+  "/directory/promote.html": "/directory/promote",
+  "/directory/featured.html": "/directory/featured",
+};
+
 function canonicalRedirect(url) {
   const host = url.hostname.toLowerCase();
-  if (host === "www.naser.trade") {
+  const directoryClean = CLEAN_DIRECTORY_PATHS[url.pathname]
+    || (url.pathname.length > 1 && url.pathname.endsWith("/") && HTML_ROUTES[url.pathname.replace(/\/+$/, "")] && url.pathname.startsWith("/directory")
+      ? url.pathname.replace(/\/+$/, "")
+      : "");
+  if (host === "www.naser.trade" || directoryClean) {
     const next = new URL(url);
     next.protocol = "https:";
-    next.hostname = "naser.trade";
+    if (host === "www.naser.trade") next.hostname = "naser.trade";
+    if (directoryClean) next.pathname = directoryClean;
     return Response.redirect(next.toString(), 301);
   }
   return null;

@@ -17,7 +17,20 @@ test("Pro checkout uses the live Square link and partner slots stay disabled", a
     assert.equal(config.sponsor.url, "");
     assert.equal(config.websiteInquiry.endpoint, "");
     assert.equal(config.websiteInquiry.contactEmail, "");
+    assert.equal(config.directory.promos[0].checkoutUrl, "https://square.link/u/dwC6BUDt");
+    assert.equal(config.directory.promos[1].checkoutUrl, "https://square.link/u/4cZonNXb");
+    assert.equal(config.directory.featured.checkoutUrl, "");
   }
+});
+
+test("sponsored promo page offers the matching Square checkout for each weekly option", async () => {
+  const html = await readFile(join(publicDir, "directory-promote.html"), "utf8");
+  assert.match(html, /id="promo-pay-10"[^>]*href="https:\/\/square\.link\/u\/dwC6BUDt"/);
+  assert.match(html, /id="promo-pay-20"[^>]*href="https:\/\/square\.link\/u\/4cZonNXb"/);
+  assert.match(html, /id="promo-pay-10"[^>]*target="_blank"/);
+  assert.match(html, /id="promo-pay-20"[^>]*rel="noopener noreferrer"/);
+  assert.doesNotMatch(html, /square\.link\/u\/hWmeOSsZ|not set yet|does not charge a card|\$400|\$25\s*\/\s*mo/);
+  assert.match(html, /Naser LLC approves/);
 });
 
 test("Unlock Pro checkout markup opens in a new tab", async () => {

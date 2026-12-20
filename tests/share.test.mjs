@@ -25,10 +25,16 @@ test("share encoding round-trips card settings", () => {
 });
 
 test("share URLs use the card query parameter", () => {
-  const url = buildShareUrl(sample, "https://naser.trade");
+  const url = buildShareUrl(sample);
   assert.equal(new URL(url).origin, "https://naser.trade");
   assert.equal(new URL(url).searchParams.has("card"), true);
   assert.deepEqual(readCardFromSearch(new URL(url).search), sample);
+});
+
+test("share URLs stay on naser.trade", () => {
+  const url = buildShareUrl(sample);
+  assert.equal(url.startsWith("https://naser.trade/?card="), true);
+  assert.equal(url.includes("workers.dev"), false);
 });
 
 test("invalid share tokens decode to null", () => {
