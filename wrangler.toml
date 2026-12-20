@@ -36,6 +36,17 @@ head_sampling_rate = 0.01
 # id = "<namespace id>"
 # Owner access uses Worker secrets ADMIN_PASSWORD and optional SESSION_SECRET.
 # If QUOTE_REQUESTS or ADMIN_PASSWORD is missing, the Worker returns a clean 503.
+# Keep this block commented in the committed file. Production already binds
+# QUOTE_REQUESTS in the dashboard; deploying this file must not drop that binding.
+#
+# Directory preview uses a separate D1 database and Worker. Do not point preview
+# migrations at the production naser-trade database.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "naser-trade-directory-preview"
+# database_id = "<preview database id>"
+# migrations_dir = "migrations"
+# Google Places rankings use Worker secret GOOGLE_PLACES_API_KEY. Do not commit the key.
 
 [vars]
 SITE_ORIGIN = "https://naser.trade"

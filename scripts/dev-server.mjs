@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createKvMock } from "../tests/helpers.mjs";
+import { createMemoryDirectoryStore } from "../src/directory-store.js";
 
 const root = join(fileURLToPath(new URL("..", import.meta.url)));
 const publicDir = join(root, "dist", "public");
@@ -29,6 +30,8 @@ const env = {
   ADMIN_PASSWORD: localPassword,
   SESSION_SECRET: process.env.SESSION_SECRET || "",
   QUOTE_REQUESTS: createKvMock(),
+  DIRECTORY_STORE: createMemoryDirectoryStore(),
+  GOOGLE_PLACES_API_KEY: process.env.GOOGLE_PLACES_API_KEY || "",
   ASSETS: {
     async fetch(request) {
       const url = new URL(request.url);

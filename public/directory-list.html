@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>List your business · Newport News Directory by Naser LLC</title>
+  <meta name="description" content="List a Newport News business for free on the Naser LLC directory. Listings wait for approval before they appear.">
+  <link rel="canonical" href="https://naser.trade/directory/list">
+  <meta name="theme-color" content="#faf9f6">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=dev">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="wrap header-row">
+      <a class="brand" href="/"><img src="/favicon.svg" alt=""> naser.trade <span>· Naser LLC</span></a>
+      <nav aria-label="Main">
+        <a href="/directory">Directory</a>
+        <a href="/directory/list" aria-current="page">List a business</a>
+        <a href="/directory/promote">Sponsored promo</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <section class="hero">
+      <p class="kicker">Naser LLC · Free listing</p>
+      <h1>List your Newport News business.</h1>
+      <p class="lead">Business listings are free. Add the website customers should visit. Naser LLC reviews each listing before it appears.</p>
+    </section>
+    <section class="quote-layout">
+      <form class="quote-panel" id="listing-form">
+        <div id="listing-form-panel">
+          <h2>Free business listing</h2>
+          <p class="fine">No listing fee. Rankings on the directory home stay based on Google Maps reviews, not payment.</p>
+          <div class="fields">
+            <label>Business name
+              <input id="listing-name" name="businessName" maxlength="80" required>
+            </label>
+            <label>Category
+              <select id="listing-category" name="category" required>
+                <option value="">Choose a category</option>
+                <option>Food &amp; Drink</option>
+                <option>Shops &amp; Retail</option>
+                <option>Home Services</option>
+                <option>Health &amp; Beauty</option>
+                <option>Auto</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label>Neighborhood
+              <input id="listing-neighborhood" name="neighborhood" maxlength="60" placeholder="City Center, Hilton Village, Denbigh">
+            </label>
+            <label>Business website
+              <input id="listing-website" name="websiteUrl" type="url" maxlength="300" placeholder="https://" required>
+            </label>
+            <label>Short description
+              <textarea id="listing-description" name="description" maxlength="400" placeholder="What neighbors should know"></textarea>
+            </label>
+            <label>Contact for Naser LLC
+              <input id="listing-contact" name="contact" maxlength="80" placeholder="Phone, email, or Instagram handle" required>
+            </label>
+            <label class="hp-field" aria-hidden="true">Company website
+              <input id="listing-hp" name="companyWebsite" tabindex="-1" autocomplete="off">
+            </label>
+          </div>
+          <div class="hero-actions">
+            <button type="submit" class="primary" id="listing-submit">Send listing for review</button>
+          </div>
+          <p class="warn" id="listing-warning" hidden></p>
+        </div>
+        <div class="confirm-card" id="listing-result" hidden>
+          <h2>Listing received</h2>
+          <p class="quote-note">Naser LLC will review this free listing before it appears in the directory.</p>
+          <div class="hero-actions">
+            <a class="primary" href="/directory">Back to the directory</a>
+          </div>
+        </div>
+      </form>
+      <div class="preview-panel">
+        <div class="panel">
+          <h2>What happens next</h2>
+          <p class="lead">The listing stays private until Naser LLC approves it. After approval, visitors can open the business website from the directory.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+    <div class="wrap footer-row">
+      <div>
+        <strong>naser.trade · Built by Naser LLC</strong>
+        <div>Newport News, Virginia · Local business directory</div>
+      </div>
+      <nav aria-label="Legal">
+        <a href="/directory">Directory</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </nav>
+    </div>
+  </footer>
+  <script type="module" src="/js/directory-forms.js?v=dev"></script>
+</body>
+</html>

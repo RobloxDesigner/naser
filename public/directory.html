@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Newport News Directory · naser.trade by Naser LLC</title>
+  <meta name="description" content="Browse Newport News businesses and websites. Free listings, Google Maps rankings, and sponsored weekly promos from Naser LLC.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://naser.trade/directory">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="naser.trade">
+  <meta property="og:title" content="Newport News Directory · naser.trade by Naser LLC">
+  <meta property="og:description" content="Scroll local businesses and websites in Newport News. Rankings use Google Maps reviews.">
+  <meta property="og:url" content="https://naser.trade/directory">
+  <meta property="og:image" content="https://naser.trade/og.png">
+  <meta name="theme-color" content="#faf9f6">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=dev">
+</head>
+<body class="directory-body">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="wrap header-row">
+      <a class="brand" href="/"><img src="/favicon.svg" alt=""> naser.trade <span>· Naser LLC</span></a>
+      <nav aria-label="Main">
+        <a href="/directory" aria-current="page">Directory</a>
+        <a href="/directory/list">List a business</a>
+        <a href="/directory/promote">Sponsored promo</a>
+        <a href="/">Promo cards</a>
+        <a href="/website">Websites</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero reveal" id="hero">
+      <p class="kicker">Naser LLC · Newport News, Virginia</p>
+      <h1>Newport News businesses and websites, in one place.</h1>
+      <p class="lead">Scroll local shops and places to eat, open their websites, and see this week’s top-ranked spots from Google Maps reviews. Business listings are free.</p>
+      <form class="directory-search" id="directory-search" role="search">
+        <label class="sr-only" for="directory-q">Search businesses</label>
+        <input id="directory-q" name="q" type="search" maxlength="80" placeholder="Search a shop, restaurant, or neighborhood">
+        <button type="submit" class="primary">Search</button>
+      </form>
+      <div class="hero-actions">
+        <a class="primary" href="/directory/list">List your business free</a>
+        <a class="ghost" href="/directory/promote">Request a sponsored promo</a>
+      </div>
+    </section>
+
+    <section class="rank-panel reveal reveal-2" id="rankings">
+      <div class="section-heading">
+        <div>
+          <p class="kicker">Google Maps rankings</p>
+          <h2>Top-ranked shops and places to eat right now</h2>
+          <p class="lead">Order uses Google Maps ratings and review counts only. Payment never moves a business up this list.</p>
+        </div>
+        <p class="gmaps-attr">Google Maps</p>
+      </div>
+      <p class="lead" id="rankings-status">Google Maps rankings are unavailable right now.</p>
+      <div class="rank-grid">
+        <div>
+          <h3>Top-ranked shops</h3>
+          <ol class="rank-list" id="rank-shops"></ol>
+        </div>
+        <div>
+          <h3>Top places to eat</h3>
+          <ol class="rank-list" id="rank-eats"></ol>
+        </div>
+      </div>
+      <p class="fine" id="rankings-note">Google checks for fake reviews when it finds them. Open a place on Google Maps for the source listing.</p>
+    </section>
+
+    <section class="featured-panel reveal reveal-3" id="featured">
+      <div class="section-heading">
+        <div>
+          <p class="kicker">Featured / Sponsored</p>
+          <h2>Featured spots</h2>
+          <p class="lead">Featured listings are paid placements. They are labeled Featured / Sponsored and do not change Google Maps rankings.</p>
+        </div>
+        <a class="ghost" href="/directory/featured">Request a featured spot</a>
+      </div>
+      <p class="price-note" id="featured-price">Featured spot price: not yet decided by Naser LLC.</p>
+      <div class="listing-grid" id="featured-list"></div>
+    </section>
+
+    <section class="sponsored-panel reveal reveal-4" id="sponsored">
+      <div class="section-heading">
+        <div>
+          <p class="kicker">Sponsored</p>
+          <h2>Sponsored weekly promos</h2>
+          <p class="lead">Businesses can request a $10 or $20 weekly promo. Approved promos appear here and can pop up for visitors.</p>
+        </div>
+        <a class="ghost" href="/directory/promote">Request a weekly promo</a>
+      </div>
+      <div class="listing-grid" id="promo-list"></div>
+      <p class="lead" id="promo-empty" hidden>No sponsored weekly promos are live right now.</p>
+    </section>
+
+    <section class="browse-panel reveal reveal-5" id="browse">
+      <div class="section-heading">
+        <div>
+          <p class="kicker">Free listings</p>
+          <h2>Browse Newport News businesses</h2>
+          <p class="lead">Each listing links to the business website. Sample listings are marked Sample data.</p>
+        </div>
+      </div>
+      <div class="chip-row" id="category-filters" role="toolbar" aria-label="Categories"></div>
+      <p class="lead" id="listing-status">Loading listings…</p>
+      <div class="listing-grid" id="listing-grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-row">
+      <div>
+        <strong>naser.trade · Built by Naser LLC</strong>
+        <div>Newport News, Virginia · Local business directory</div>
+        <div>Not a brokerage or trading platform.</div>
+      </div>
+      <nav aria-label="Legal">
+        <a href="/">Studio</a>
+        <a href="/website">Website</a>
+        <a href="/terms">Terms</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/disclaimer">Disclaimer</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="modal" id="promo-modal" hidden>
+    <div class="modal-card promo-pop" role="dialog" aria-labelledby="promo-pop-title" aria-modal="true">
+      <p class="kicker">Sponsored</p>
+      <h2 id="promo-pop-title">This week’s sponsored promo</h2>
+      <p class="lead" id="promo-pop-copy"></p>
+      <p class="fine" id="promo-pop-sample" hidden>Sample data. This is not a paid placement.</p>
+      <div class="modal-actions">
+        <button type="button" class="ghost" id="promo-pop-dismiss">Dismiss</button>
+        <a class="primary" id="promo-pop-link" href="#" target="_blank" rel="noopener noreferrer">Visit website</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/directory.js?v=dev"></script>
+</body>
+</html>

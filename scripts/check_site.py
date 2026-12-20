@@ -55,6 +55,19 @@ def main() -> None:
         fail("homepage must offer the Naser LLC website service")
     assert_clean_page("index.html", home)
 
+    for name in ("directory.html", "directory-list.html", "directory-promote.html", "directory-featured.html"):
+        html = (PUBLIC / name).read_text(encoding="utf-8")
+        assert_clean_page(name, html)
+        if "$19" in html or "$400" in html:
+            fail(f"{name} shows a directory price that is not the owner's current choice")
+    directory = (PUBLIC / "directory.html").read_text(encoding="utf-8")
+    if "Google Maps" not in directory or "Sponsored" not in directory:
+        fail("directory home must credit Google Maps and label the Sponsored section")
+    if "Places API key is configured" in directory:
+        fail("directory home must not show visitor-facing Places setup text")
+    if "not yet decided" not in directory:
+        fail("directory home must say the featured-spot price is not yet decided")
+
     website = (PUBLIC / "website.html").read_text(encoding="utf-8")
     if "Get Your Own Website" not in website:
         fail("website page is missing the service title")
@@ -84,6 +97,8 @@ def main() -> None:
         fail("sitemap.xml must list the apex host only")
     if "https://naser.trade/website" not in sitemap:
         fail("sitemap.xml must list the website service page")
+    if "https://naser.trade/directory" not in sitemap:
+        fail("sitemap.xml must list the directory page")
     if "/admin" in sitemap:
         fail("sitemap.xml must not list owner pages")
 

@@ -1,6 +1,12 @@
+import { directoryAdminPage, handleDirectoryApi } from "./directory.js";
+
 const HTML_ROUTES = {
   "/": "/index.html",
   "/website": "/website.html",
+  "/directory": "/directory.html",
+  "/directory/list": "/directory-list.html",
+  "/directory/promote": "/directory-promote.html",
+  "/directory/featured": "/directory-featured.html",
   "/terms": "/terms.html",
   "/privacy": "/privacy.html",
   "/disclaimer": "/disclaimer.html",
@@ -48,9 +54,11 @@ const HONEYPOT_FIELDS = ["companyWebsite", "website", "hp"];
 
 function withHeaders(response, extra = {}, status = response.status) {
   const headers = new Headers(response.headers);
-  for (const [key, value] of Object.entries({ ...SECURITY_HEADERS, ...extra })) {
+  const { previewNoIndex, ...headerExtra } = extra;
+  for (const [key, value] of Object.entries({ ...SECURITY_HEADERS, ...headerExtra })) {
     headers.set(key, value);
   }
+  if (previewNoIndex) headers.set("X-Robots-Tag", "noindex, nofollow");
   return new Response(response.body, {
     status,
     statusText: status === 404 ? "Not Found" : response.statusText,
@@ -427,7 +435,7 @@ function handleAdminLogout(request) {
   );
 }
 
-function adminPageShell({ title, body, script = true }) {
+function adminPageShell({ title, body, script = true, scriptSrc = "/js/admin-requests.js", current = "requests" }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -446,7 +454,8 @@ function adminPageShell({ title, body, script = true }) {
       <a class="brand" href="/"><img src="/favicon.svg" alt=""> naser.trade <span>· Naser LLC</span></a>
       <nav aria-label="Owner">
         <a href="/website">Website</a>
-        <a href="/admin/requests" aria-current="page">Requests</a>
+        <a href="/admin/requests"${current === "requests" ? ' aria-current="page"' : ""}>Requests</a>
+        <a href="/admin/directory"${current === "directory" ? ' aria-current="page"' : ""}>Directory</a>
       </nav>
     </div>
   </header>
@@ -461,7 +470,7 @@ function adminPageShell({ title, body, script = true }) {
       </div>
     </div>
   </footer>
-  ${script ? '<script type="module" src="/js/admin-requests.js"></script>' : ""}
+  ${script ? `<script type="module" src="${scriptSrc}"></script>` : ""}
 </body>
 </html>`;
 }
@@ -529,6 +538,14 @@ async function handleApi(request, env, path) {
   if (id && request.method === "DELETE") return handleQuoteDelete(request, env, id);
   if (path === "/api/admin/login" && request.method === "POST") return handleAdminLogin(request, env);
   if (path === "/api/admin/logout" && request.method === "POST") return handleAdminLogout(request);
+  if (path.startsWith("/api/directory/")) {
+    return handleDirectoryApi(request, env, path, {
+      jsonResponse,
+      readJsonBody,
+      requireOwner,
+      ADMIN_HEADERS,
+    });
+  }
   if (path.startsWith("/api/")) {
     return jsonResponse({ ok: false, error: "Not Found" }, 404);
   }
@@ -540,6 +557,7 @@ export default {
     const url = new URL(request.url);
     const redirected = canonicalRedirect(url);
     if (redirected) return redirected;
+    const previewNoIndex = url.hostname.endsWith(".workers.dev") ? { previewNoIndex: true } : {};
 
     const path = normalizePath(url.pathname);
 
@@ -547,6 +565,18 @@ export default {
 
     if (path === "/admin/requests" && (request.method === "GET" || request.method === "HEAD")) {
       return handleAdminPage(request, env);
+    }
+
+    if (path === "/admin/directory" && (request.method === "GET" || request.method === "HEAD")) {
+      const signedIn = await ownerSignedIn(request, env);
+      const html = directoryAdminPage({
+        signedIn,
+        shell: adminPageShell,
+      });
+      if (request.method === "HEAD") {
+        return withHeaders(new Response(null, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }), { ...ADMIN_HEADERS, ...previewNoIndex });
+      }
+      return htmlResponse(html, 200, { ...ADMIN_HEADERS, ...previewNoIndex });
     }
 
     if (path.startsWith("/api/")) {
@@ -566,6 +596,7 @@ export default {
       return withHeaders(asset, {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "public, max-age=60",
+        ...previewNoIndex,
       });
     }
 

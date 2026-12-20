@@ -44,5 +44,28 @@
     "endpoint": "",
     "contactEmail": "",
     "note": "The /website form posts to the Worker at /api/quote-requests. Keep contactEmail empty. Never invent a public inbox address."
+  },
+  "directory": {
+    "listingPrice": "free",
+    "promos": [
+      {
+        "sku": "promo-10",
+        "priceLabel": "$10 weekly",
+        "checkoutUrl": "",
+        "note": "Leave checkoutUrl empty until Naser LLC adds a dedicated promo payment link. Do not reuse the $12 Pro card link."
+      },
+      {
+        "sku": "promo-20",
+        "priceLabel": "$20 weekly",
+        "checkoutUrl": "",
+        "note": "Leave checkoutUrl empty until Naser LLC adds a dedicated promo payment link. Do not reuse the $12 Pro card link."
+      }
+    ],
+    "featured": {
+      "priceDecided": false,
+      "priceLabel": "",
+      "checkoutUrl": "",
+      "note": "Featured-spot price is not yet decided. Do not publish an invented price as final."
+    }
   }
 }
