@@ -51,14 +51,14 @@
       {
         "sku": "promo-10",
         "priceLabel": "$10 weekly",
-        "checkoutUrl": "",
-        "note": "Leave checkoutUrl empty until Naser LLC adds a dedicated promo payment link. Do not reuse the $12 Pro card link."
+        "checkoutUrl": "https://square.link/u/dwC6BUDt",
+        "note": "Dedicated $10 weekly sponsored promo link. Do not reuse the $12 Pro card link."
       },
       {
         "sku": "promo-20",
         "priceLabel": "$20 weekly",
-        "checkoutUrl": "",
-        "note": "Leave checkoutUrl empty until Naser LLC adds a dedicated promo payment link. Do not reuse the $12 Pro card link."
+        "checkoutUrl": "https://square.link/u/4cZonNXb",
+        "note": "Dedicated $20 weekly sponsored promo link. Do not reuse the $12 Pro card link."
       }
     ],
     "featured": {

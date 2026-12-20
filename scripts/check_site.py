@@ -69,6 +69,11 @@ def main() -> None:
         fail("directory home must say the featured-spot price is not yet decided")
     if "Added from public listings" not in directory:
         fail("directory home must label listings added from public information")
+    promote = (PUBLIC / "directory-promote.html").read_text(encoding="utf-8")
+    if "https://square.link/u/dwC6BUDt" not in promote or "https://square.link/u/4cZonNXb" not in promote:
+        fail("promo page must link the $10 and $20 Square checkouts")
+    if "not set yet" in promote or "does not charge a card" in promote or "hWmeOSsZ" in promote:
+        fail("promo page must not say payment links are unset or reuse the $12 link")
     script = (PUBLIC / "js" / "directory.js").read_text(encoding="utf-8")
     if "Added from public listings" not in script or "powercabtaxi.com" in script:
         fail("directory cards must label public listings and must not link the Powercab demo site")

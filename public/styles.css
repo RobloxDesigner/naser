@@ -496,6 +496,7 @@ input[type="color"] {
   font-weight: 700;
 }
 .promo-prices { margin: 8px 0 18px; }
+.promo-prices .primary { display: inline-flex; margin-top: 12px; }
 .chip-row { justify-content: flex-start; margin: 12px 0; }
 .is-featured { border-color: rgba(154, 107, 18, 0.35); }
 .is-sponsored { border-style: dashed; }
