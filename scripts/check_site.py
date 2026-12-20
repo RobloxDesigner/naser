@@ -67,6 +67,11 @@ def main() -> None:
         fail("directory home must not show visitor-facing Places setup text")
     if "not yet decided" not in directory:
         fail("directory home must say the featured-spot price is not yet decided")
+    if "Added from public listings" not in directory:
+        fail("directory home must label listings added from public information")
+    script = (PUBLIC / "js" / "directory.js").read_text(encoding="utf-8")
+    if "Added from public listings" not in script or "powercabtaxi.com" in script:
+        fail("directory cards must label public listings and must not link the Powercab demo site")
 
     website = (PUBLIC / "website.html").read_text(encoding="utf-8")
     if "Get Your Own Website" not in website:

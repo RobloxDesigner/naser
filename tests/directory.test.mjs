@@ -51,9 +51,17 @@ test("public listings support search and category filters", async () => {
   const env = envWithStore();
   const all = await (await send("/api/directory/listings", { env })).json();
   assert.equal(all.ok, true);
-  assert.ok(all.listings.length >= 4);
-  assert.ok(all.listings.every((listing) => listing.websiteUrl.startsWith("https://")));
-  assert.ok(all.listings.some((listing) => listing.sample));
+  assert.ok(all.listings.length >= 12);
+  assert.ok(all.listings.every((listing) => listing.source === "public"));
+  assert.ok(all.listings.every((listing) => !listing.sample));
+  assert.ok(all.listings.every((listing) => listing.websiteUrl.startsWith("https://") || listing.mapsUrl.startsWith("https://www.google.com/maps/")));
+  assert.ok(all.listings.every((listing) => !/powercabtaxi\.com/i.test(`${listing.websiteUrl} ${listing.mapsUrl} ${listing.description}`)));
+  const powerCab = all.listings.find((listing) => listing.businessName === "Power Cab");
+  assert.ok(powerCab);
+  assert.equal(powerCab.websiteUrl, "");
+  assert.match(powerCab.mapsUrl, /^https:\/\/www\.google\.com\/maps\/place\/Power\+Cab/);
+  assert.equal(all.listings.find((listing) => listing.businessName === "Hauser's Jewelers").ownerName, "Amy Hart and Brad Hart");
+  assert.equal(all.listings.find((listing) => listing.businessName === "The Hilton Wine Shop").ownerName, "");
 
   const shops = await (await send("/api/directory/listings?category=Shops%20%26%20Retail", { env })).json();
   assert.ok(shops.listings.every((listing) => listing.category === "Shops & Retail"));

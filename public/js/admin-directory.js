@@ -59,8 +59,8 @@ async function review(kind, id, status, extra = {}) {
 function listingCard(record) {
   return card(
     record.businessName,
-    `${record.status}${record.sample ? " · Sample data" : ""} · ${record.category || ""}`,
-    `${record.websiteUrl} · ${record.contact || "No contact"} · ${record.description || ""}`,
+    `${record.status}${record.source === "public" ? " · Added from public listings" : record.sample ? " · Sample data" : ""} · ${record.category || ""}`,
+    `${record.websiteUrl || record.mapsUrl || "No website"} · ${record.ownerName ? `Owner: ${record.ownerName} · ` : ""}${record.contact || "No contact"} · ${record.description || ""}`,
     [
       actionButton("Approve", () => review("listings", record.id, "approved"), "primary"),
       actionButton("Feature", () => review("listings", record.id, "approved", { featured: true })),

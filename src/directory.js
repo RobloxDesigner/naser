@@ -52,8 +52,11 @@ function publicListing(record) {
     businessName: record.businessName,
     category: record.category,
     neighborhood: record.neighborhood,
-    websiteUrl: record.websiteUrl,
+    websiteUrl: record.websiteUrl || "",
+    mapsUrl: record.mapsUrl || "",
     description: record.description,
+    ownerName: record.ownerName || "",
+    source: record.source || (record.sample ? "sample" : "submitted"),
     city: record.city,
     featured: Boolean(record.featured),
     sample: Boolean(record.sample),
@@ -75,7 +78,7 @@ function publicPromo(record) {
 
 function matchesQuery(record, query) {
   if (!query) return true;
-  const haystack = [record.businessName, record.category, record.neighborhood, record.description, record.websiteUrl]
+  const haystack = [record.businessName, record.category, record.neighborhood, record.description, record.websiteUrl, record.ownerName, record.mapsUrl]
     .join(" ")
     .toLowerCase();
   return haystack.includes(query);
@@ -354,6 +357,9 @@ export async function handleDirectoryApi(request, env, path, helpers) {
       featured: false,
       status: "pending",
       sample: false,
+      source: "submitted",
+      ownerName: "",
+      mapsUrl: "",
       createdAt: now,
       updatedAt: now,
       reviewedAt: "",

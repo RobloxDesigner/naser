@@ -19,16 +19,23 @@ function listingCard(listing, extraLabel) {
   const top = el("div", "listing-top");
   top.append(el("h3", "", listing.businessName));
   if (listing.featured) top.append(el("span", "badge featured-badge", "Featured / Sponsored"));
-  if (listing.sample) top.append(el("span", "badge sample-badge", "Sample data"));
+  if (listing.source === "public") top.append(el("span", "badge public-badge", "Added from public listings"));
+  else if (listing.sample) top.append(el("span", "badge sample-badge", "Sample data"));
   if (extraLabel) top.append(el("span", "badge sponsored-badge", extraLabel));
   card.append(top);
   card.append(el("p", "fine", [listing.category, listing.neighborhood].filter(Boolean).join(" · ")));
+  if (listing.ownerName) card.append(el("p", "fine", `Owner: ${listing.ownerName}`));
   if (listing.description) card.append(el("p", "listing-copy", listing.description));
-  const link = el("a", "primary listing-link", "Visit website");
-  link.href = listing.websiteUrl;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  card.append(link);
+  const href = listing.websiteUrl || listing.mapsUrl;
+  if (href) {
+    const link = el("a", "primary listing-link", listing.websiteUrl ? "Visit website" : "View on Google Maps");
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    card.append(link);
+  } else {
+    card.append(el("p", "fine", "No website listed."));
+  }
   return card;
 }
 
@@ -91,6 +98,7 @@ function renderFilters() {
 function renderListings() {
   const featured = state.listings.filter((listing) => listing.featured);
   $("featured-list").replaceChildren(...featured.map((listing) => listingCard(listing)));
+  $("featured-empty").hidden = featured.length > 0;
   $("listing-grid").replaceChildren(...state.listings.map((listing) => listingCard(listing)));
   $("listing-status").textContent = state.listings.length
     ? `${state.listings.length} listing${state.listings.length === 1 ? "" : "s"}`
