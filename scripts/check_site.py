@@ -75,7 +75,7 @@ def main() -> None:
     if "not set yet" in promote or "does not charge a card" in promote or "hWmeOSsZ" in promote:
         fail("promo page must not say payment links are unset or reuse the $12 link")
     script = (PUBLIC / "js" / "directory.js").read_text(encoding="utf-8")
-    if "Added from public listings" not in script or "powercabtaxi.com" in script:
+    if "Added from public listings" not in script or "powercabtaxi" in script.lower():
         fail("directory cards must label public listings and must not link the Powercab demo site")
     if "httpsHref" not in script:
         fail("directory cards must only open https links")
