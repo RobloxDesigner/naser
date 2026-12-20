@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sponsored weekly promo · Newport News Directory by Naser LLC</title>
+  <meta name="description" content="Request a $10 or $20 sponsored weekly promo on the Naser LLC Newport News directory.">
+  <link rel="canonical" href="https://naser.trade/directory/promote">
+  <meta name="theme-color" content="#faf9f6">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=dev">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="wrap header-row">
+      <a class="brand" href="/"><img src="/favicon.svg" alt=""> naser.trade <span>· Naser LLC</span></a>
+      <nav aria-label="Main">
+        <a href="/directory">Directory</a>
+        <a href="/directory/list">List a business</a>
+        <a href="/directory/promote" aria-current="page">Sponsored promo</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <section class="hero">
+      <p class="kicker">Sponsored</p>
+      <h1>Request a sponsored weekly promo.</h1>
+      <p class="lead">Weekly promos are $10 or $20. Approved promos appear in the Sponsored section and can pop up for visitors. This preview does not charge a card.</p>
+    </section>
+    <section class="price-grid promo-prices">
+      <article class="panel">
+        <h3>Sponsored · $10 weekly</h3>
+        <p class="price">$10 <span>one week</span></p>
+        <p class="lead">A weekly promo in the Sponsored section.</p>
+      </article>
+      <article class="panel featured-price">
+        <h3>Sponsored · $20 weekly</h3>
+        <p class="price">$20 <span>one week</span></p>
+        <p class="lead">The same Sponsored placement, requested at the higher weekly option.</p>
+      </article>
+    </section>
+    <p class="price-note" id="promo-pay-note">Payment links are configurable and are not set yet. The older $12 Pro card link is not used for directory promos.</p>
+    <p class="lead" id="promo-pay-links"></p>
+    <section class="quote-layout">
+      <form class="quote-panel" id="promo-form">
+        <div id="promo-form-panel">
+          <h2>Sponsored promo request</h2>
+          <div class="fields">
+            <label>Business name
+              <input id="promo-name" maxlength="80" required>
+            </label>
+            <label>Business website
+              <input id="promo-website" type="url" maxlength="300" placeholder="https://" required>
+            </label>
+            <label>Promo headline
+              <input id="promo-headline" maxlength="80" required>
+            </label>
+            <label>Promo details
+              <textarea id="promo-details" maxlength="280"></textarea>
+            </label>
+            <label>Weekly option
+              <select id="promo-price" required>
+                <option value="10">$10 weekly</option>
+                <option value="20">$20 weekly</option>
+              </select>
+            </label>
+            <label>Contact for Naser LLC
+              <input id="promo-contact" maxlength="80" required>
+            </label>
+            <label class="hp-field" aria-hidden="true">Company website
+              <input id="promo-hp" name="companyWebsite" tabindex="-1" autocomplete="off">
+            </label>
+          </div>
+          <div class="hero-actions">
+            <button type="submit" class="primary" id="promo-submit">Send promo request</button>
+          </div>
+          <p class="warn" id="promo-warning" hidden></p>
+        </div>
+        <div class="confirm-card" id="promo-result" hidden>
+          <h2>Promo request received</h2>
+          <p class="quote-note">Naser LLC will review this sponsored request. Nothing is charged on this preview.</p>
+          <div class="hero-actions">
+            <a class="primary" href="/directory">Back to the directory</a>
+          </div>
+        </div>
+      </form>
+      <div class="preview-panel">
+        <div class="panel">
+          <h2>Sponsored means paid</h2>
+          <p class="lead">Sponsored promos are labeled Sponsored. They do not change Google Maps rankings.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+    <div class="wrap footer-row">
+      <div>
+        <strong>naser.trade · Built by Naser LLC</strong>
+        <div>Newport News, Virginia · Local business directory</div>
+      </div>
+    </div>
+  </footer>
+  <script type="module" src="/js/directory-forms.js?v=dev"></script>
+</body>
+</html>

@@ -38,11 +38,14 @@ export function createKvMock(initial = {}) {
   };
 }
 
+import { createMemoryDirectoryStore } from "../src/directory-store.js";
+
 export function assetEnv(overrides = {}) {
   return {
     SITE_ORIGIN: "https://naser.trade",
     ADMIN_PASSWORD: TEST_ADMIN_PASSWORD,
     QUOTE_REQUESTS: createKvMock(),
+    DIRECTORY_STORE: createMemoryDirectoryStore(),
     ASSETS: {
       async fetch(request) {
         const url = new URL(request.url);

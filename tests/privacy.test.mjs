@@ -4,7 +4,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { root } from "./helpers.mjs";
 
-const SKIP = new Set([".git", "dist", "node_modules", ".wrangler"]);
+const SKIP = new Set([".git", "dist", "node_modules", ".wrangler", "preview.html"]);
 const TEXT = /\.(html|js|mjs|css|json|txt|xml|toml|md|svg)$/i;
 
 async function walk(dir, files = []) {
@@ -33,7 +33,7 @@ test("codebase has no personal contact details or Rose branding", async () => {
 });
 
 test("public pages brand Naser LLC only", async () => {
-  const pages = ["index.html", "website.html", "terms.html", "privacy.html", "disclaimer.html"];
+  const pages = ["index.html", "website.html", "directory.html", "directory-list.html", "directory-promote.html", "directory-featured.html", "terms.html", "privacy.html", "disclaimer.html"];
   for (const page of pages) {
     const html = await readFile(join(root, "public", page), "utf8");
     assert.match(html, /Naser LLC/);

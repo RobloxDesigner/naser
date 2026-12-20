@@ -17,9 +17,11 @@ await cp(join(root, "config", "monetization.json"), join(publicDir, "config", "m
 
 const worker = await readFile(join(root, "src", "worker.js"), "utf8");
 await writeFile(join(serverDir, "index.js"), worker);
+await writeFile(join(serverDir, "directory.js"), await readFile(join(root, "src", "directory.js"), "utf8"));
+await writeFile(join(serverDir, "directory-store.js"), await readFile(join(root, "src", "directory-store.js"), "utf8"));
 
 const stamp = Date.now().toString(36);
-for (const page of ["index.html", "website.html"]) {
+for (const page of ["index.html", "website.html", "directory.html", "directory-list.html", "directory-promote.html", "directory-featured.html"]) {
   const pagePath = join(publicDir, page);
   let html = await readFile(pagePath, "utf8");
   html = html.replaceAll("?v=dev", `?v=${stamp}`);

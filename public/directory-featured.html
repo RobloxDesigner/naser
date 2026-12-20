@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Featured spot · Newport News Directory by Naser LLC</title>
+  <meta name="description" content="Request a featured spot on the Naser LLC Newport News directory. The featured price is not yet decided.">
+  <link rel="canonical" href="https://naser.trade/directory/featured">
+  <meta name="theme-color" content="#faf9f6">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=dev">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="wrap header-row">
+      <a class="brand" href="/"><img src="/favicon.svg" alt=""> naser.trade <span>· Naser LLC</span></a>
+      <nav aria-label="Main">
+        <a href="/directory">Directory</a>
+        <a href="/directory/featured" aria-current="page">Featured spot</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <section class="hero">
+      <p class="kicker">Featured / Sponsored</p>
+      <h1>Request a featured spot.</h1>
+      <p class="lead">Featured spots are paid placements and stay labeled Featured / Sponsored. The featured-spot price is not yet decided by Naser LLC.</p>
+      <p class="price-note" id="featured-price">Featured spot price: not yet decided. This is configurable and is not a final price.</p>
+      <p class="lead" id="featured-pay-note">A featured payment link can be added later. No featured checkout is live on this preview.</p>
+    </section>
+    <section class="quote-layout">
+      <form class="quote-panel" id="featured-form">
+        <div id="featured-form-panel">
+          <h2>Featured request</h2>
+          <div class="fields">
+            <label>Business name
+              <input id="featured-name" maxlength="80" required>
+            </label>
+            <label>Business website
+              <input id="featured-website" type="url" maxlength="300" placeholder="https://" required>
+            </label>
+            <label>Note for Naser LLC
+              <textarea id="featured-note" maxlength="280"></textarea>
+            </label>
+            <label>Contact for Naser LLC
+              <input id="featured-contact" maxlength="80" required>
+            </label>
+            <label class="hp-field" aria-hidden="true">Company website
+              <input id="featured-hp" name="companyWebsite" tabindex="-1" autocomplete="off">
+            </label>
+          </div>
+          <div class="hero-actions">
+            <button type="submit" class="primary" id="featured-submit">Send featured request</button>
+          </div>
+          <p class="warn" id="featured-warning" hidden></p>
+        </div>
+        <div class="confirm-card" id="featured-result" hidden>
+          <h2>Featured request received</h2>
+          <p class="quote-note">Naser LLC will review this request. The featured price is still undecided, and nothing is charged here.</p>
+          <div class="hero-actions">
+            <a class="primary" href="/directory">Back to the directory</a>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+  <footer class="footer">
+    <div class="wrap footer-row">
+      <div>
+        <strong>naser.trade · Built by Naser LLC</strong>
+        <div>Newport News, Virginia · Local business directory</div>
+      </div>
+    </div>
+  </footer>
+  <script type="module" src="/js/directory-forms.js?v=dev"></script>
+</body>
+</html>
