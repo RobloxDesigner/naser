@@ -325,7 +325,7 @@ export async function handleDirectoryApi(request, env, path, helpers) {
     const query = clean(url.searchParams.get("q")).toLowerCase();
     const category = clean(url.searchParams.get("category"));
     const listings = (await ready.store.listListings())
-      .filter((record) => record.status === "approved")
+      .filter((record) => record.status === "approved" && !record.sample)
       .filter((record) => !category || record.category === category)
       .filter((record) => matchesQuery(record, query))
       .sort((left, right) => Number(right.featured) - Number(left.featured) || left.businessName.localeCompare(right.businessName))

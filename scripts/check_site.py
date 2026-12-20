@@ -102,6 +102,8 @@ def main() -> None:
         html = (PUBLIC / name).read_text(encoding="utf-8")
         if "workers.dev" in html or "preview.web.dev" in html or "https.trade" in html or "this preview" in html:
             fail(f"{name} still shows a preview or unfinished link")
+        if "Sample data. This is not a paid placement." in html:
+            fail(f"{name} still contains sample sponsored copy")
 
     website = (PUBLIC / "website.html").read_text(encoding="utf-8")
     if "Get Your Own Website" not in website:

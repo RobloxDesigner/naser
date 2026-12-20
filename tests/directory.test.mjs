@@ -156,6 +156,62 @@ test("public sponsored list stays empty until a paid promo is approved", async (
   assert.deepEqual(live.promos, []);
 });
 
+test("rejecting a paid promo or featured request keeps it hidden from visitors", async () => {
+  const env = envWithStore();
+  const promo = await send("/api/directory/promos", {
+    method: "POST",
+    env,
+    body: {
+      businessName: "Harbor Corner Shop",
+      websiteUrl: "https://example.com/harbor-corner",
+      headline: "Friday bread",
+      details: "Fresh loaves",
+      weeklyPrice: 10,
+      contact: "shop page",
+    },
+  });
+  const featured = await send("/api/directory/featured", {
+    method: "POST",
+    env,
+    body: {
+      businessName: "Harbor Corner Shop",
+      websiteUrl: "https://example.com/harbor-corner",
+      contact: "shop page",
+      note: "Please feature the shop",
+    },
+  });
+  const promoId = (await promo.json()).id;
+  const featuredId = (await featured.json()).id;
+  const login = await send("/api/admin/login", {
+    method: "POST",
+    env,
+    body: { password: TEST_ADMIN_PASSWORD },
+  });
+  const cookie = sessionCookie(login);
+  const queue = await send("/api/directory/admin", { env, cookie });
+  assert.equal(queue.status, 200);
+  const payload = await queue.json();
+  assert.equal(payload.promos.some((item) => item.id === promoId && item.contact === "shop page"), true);
+  assert.equal(payload.featured.some((item) => item.id === featuredId && item.websiteUrl === "https://example.com/harbor-corner"), true);
+
+  await send(`/api/directory/admin/promos/${promoId}`, {
+    method: "PATCH",
+    env,
+    cookie,
+    body: { status: "rejected" },
+  });
+  await send(`/api/directory/admin/featured/${featuredId}`, {
+    method: "PATCH",
+    env,
+    cookie,
+    body: { status: "rejected" },
+  });
+  const publicPromos = await (await send("/api/directory/promos", { env })).json();
+  const publicListings = await (await send("/api/directory/listings", { env })).json();
+  assert.equal(publicPromos.promos.some((item) => item.headline === "Friday bread"), false);
+  assert.equal(publicListings.featured.length, 0);
+});
+
 test("directory admin APIs reject unauthenticated access and let the owner approve", async () => {
   const env = envWithStore();
   const created = await send("/api/directory/listings", { method: "POST", env, body: sampleListing });

@@ -55,7 +55,6 @@ function promoCard(promo) {
   const top = el("div", "listing-top");
   top.append(el("h3", "", promo.headline));
   top.append(el("span", "badge sponsored-badge", "Sponsored"));
-  if (promo.sample) top.append(el("span", "badge sample-badge", "Sample data"));
   card.append(top);
   card.append(el("p", "fine", `${promo.businessName} · $${promo.weeklyPrice} weekly`));
   if (promo.details) card.append(el("p", "listing-copy", promo.details));
@@ -152,7 +151,6 @@ function showPromoPopup(promo) {
   if (!promo || sessionStorage.getItem("naserDirectoryPromoDismissed") === promo.id) return;
   $("promo-pop-title").textContent = promo.headline;
   $("promo-pop-copy").textContent = `${promo.businessName}: ${promo.details || "Sponsored weekly promo."}`;
-  $("promo-pop-sample").hidden = !promo.sample;
   const popupHref = httpsHref(promo.websiteUrl);
   $("promo-pop-link").href = popupHref || "/directory";
   $("promo-modal").hidden = false;
@@ -165,7 +163,7 @@ function showPromoPopup(promo) {
 async function loadPromos() {
   const response = await fetch("/api/directory/promos");
   const payload = await response.json().catch(() => ({}));
-  const promos = payload.promos || [];
+  const promos = (payload.promos || []).filter((promo) => !promo.sample);
   $("promo-list").replaceChildren(...promos.map(promoCard));
   $("promo-empty").hidden = promos.length > 0;
   if (promos[0]) showPromoPopup(promos[0]);

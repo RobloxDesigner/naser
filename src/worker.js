@@ -478,7 +478,7 @@ function adminPageShell({ title, body, script = true, scriptSrc = "/js/admin-req
     <div class="wrap footer-row">
       <div>
         <strong>naser.trade · Built by Naser LLC</strong>
-        <div>Private owner requests for website quotes</div>
+        <div>Private owner requests for Naser LLC</div>
       </div>
     </div>
   </footer>
@@ -494,7 +494,7 @@ function adminLoginPage() {
     <section class="admin-login panel">
       <p class="kicker">Naser LLC · Private</p>
       <h1>Owner requests</h1>
-      <p class="lead">Sign in to review website quote requests sent through naser.trade.</p>
+      <p class="lead">Sign in to review website quote requests, sponsored promo requests, and featured spot requests.</p>
       <form id="admin-login" class="fields">
         <label>Owner password
           <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
@@ -510,21 +510,31 @@ function adminLoginPage() {
 
 function adminDashboardPage() {
   return adminPageShell({
-    title: "Website quote requests · naser.trade",
+    title: "Owner requests · naser.trade",
     body: `
     <section class="admin-dashboard">
       <div class="admin-heading">
         <div>
           <p class="kicker">Naser LLC · Private</p>
-          <h1>Website quote requests</h1>
-          <p class="lead">Newest requests from /website. These stay on this owner page.</p>
+          <h1>Owner requests</h1>
+          <p class="lead">Website quote requests, sponsored promo requests, and featured spot requests stay on this owner page.</p>
         </div>
         <button type="button" class="ghost" id="admin-logout">Sign out</button>
       </div>
-      <div class="admin-counts" id="request-counts" aria-live="polite"></div>
       <p class="warn" id="admin-error" hidden></p>
+      <h2>Website quote requests</h2>
+      <p class="lead">Newest requests from /website.</p>
+      <div class="admin-counts" id="request-counts" aria-live="polite"></div>
       <div class="request-list" id="request-list"></div>
       <p class="lead" id="request-empty" hidden>No website quote requests yet.</p>
+      <h2>Sponsored promo requests</h2>
+      <p class="lead">A paid promo appears to visitors only after you approve it. Payment alone does not publish it.</p>
+      <div class="request-list" id="promo-queue"></div>
+      <p class="lead" id="promo-empty" hidden>No sponsored promo requests yet.</p>
+      <h2>Featured spot requests</h2>
+      <p class="lead">A featured spot costs $20 and appears to visitors only after you approve it. Payment alone does not publish it.</p>
+      <div class="request-list" id="featured-queue"></div>
+      <p class="lead" id="featured-empty" hidden>No featured spot requests yet.</p>
     </section>`,
   });
 }

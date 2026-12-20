@@ -293,7 +293,10 @@ test("owner requests page is private to crawlers and absent from the sitemap", a
   assert.equal(dashboard.headers.get("x-robots-tag"), "noindex, nofollow");
   assert.equal(dashboard.headers.get("cache-control"), "no-store");
   assert.match(dashboardHtml, /Website quote requests/);
+  assert.match(dashboardHtml, /Sponsored promo requests/);
+  assert.match(dashboardHtml, /Featured spot requests/);
   assert.match(dashboardHtml, /Sign out/);
+  assert.doesNotMatch(loginHtml, /Sponsored promo requests|Featured spot requests/);
 
   const robots = await (await get("/robots.txt", "naser.trade", env)).text();
   const sitemap = await (await get("/sitemap.xml", "naser.trade", env)).text();
