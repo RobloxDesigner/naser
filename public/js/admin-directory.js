@@ -86,7 +86,7 @@ function promoCard(record) {
 function featuredCard(record) {
   return card(
     record.businessName,
-    `${record.status} · Featured / Sponsored · price not yet decided`,
+    `${record.status} · Featured / Sponsored · $20`,
     `${record.websiteUrl} · ${record.contact || "No contact"} · ${record.note || ""}`,
     [
       actionButton("Approve", () => review("featured", record.id, "approved"), "primary"),

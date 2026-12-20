@@ -62,10 +62,10 @@
       }
     ],
     "featured": {
-      "priceDecided": false,
-      "priceLabel": "",
+      "priceDecided": true,
+      "priceLabel": "$20",
       "checkoutUrl": "",
-      "note": "Featured-spot price is not yet decided. Do not publish an invented price as final."
+      "note": "Featured spots cost $20. Leave checkoutUrl empty until the dedicated Square link is provided. Do not reuse the promo links or the $12 Pro link."
     }
   }
 }

@@ -20,6 +20,8 @@ test("Pro checkout uses the live Square link and partner slots stay disabled", a
     assert.equal(config.directory.promos[0].checkoutUrl, "https://square.link/u/dwC6BUDt");
     assert.equal(config.directory.promos[1].checkoutUrl, "https://square.link/u/4cZonNXb");
     assert.equal(config.directory.featured.checkoutUrl, "");
+    assert.equal(config.directory.featured.priceDecided, true);
+    assert.equal(config.directory.featured.priceLabel, "$20");
   }
 });
 

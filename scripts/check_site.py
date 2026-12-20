@@ -65,8 +65,17 @@ def main() -> None:
         fail("directory home must credit Google Maps and label the Sponsored section")
     if "Places API key is configured" in directory:
         fail("directory home must not show visitor-facing Places setup text")
-    if "not yet decided" not in directory:
-        fail("directory home must say the featured-spot price is not yet decided")
+    if "Featured spot price: $20" not in directory:
+        fail("directory home must show the $20 featured-spot price")
+    if "not yet decided" in directory or "undecided" in directory:
+        fail("directory home must not say the featured-spot price is undecided")
+    featured_page = (PUBLIC / "directory-featured.html").read_text(encoding="utf-8")
+    if "Featured spot price: $20" not in featured_page or "Featured spots cost $20" not in featured_page:
+        fail("featured page must show the $20 featured-spot price")
+    if "not yet decided" in featured_page or "undecided" in featured_page:
+        fail("featured page must not say the featured-spot price is undecided")
+    if "square.link" in featured_page:
+        fail("featured page must not invent or reuse a payment link")
     if "Added from public listings" not in directory:
         fail("directory home must label listings added from public information")
     promote = (PUBLIC / "directory-promote.html").read_text(encoding="utf-8")

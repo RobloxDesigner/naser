@@ -491,14 +491,23 @@ export async function handleDirectoryApi(request, env, path, helpers) {
     record.updatedAt = now;
     record.reviewedAt = now;
     await ready.store.putFeaturedRequest(record);
-    if (status === "approved") {
-      const listings = await ready.store.listListings();
-      const match = listings.find(
-        (listing) => listing.websiteUrl === record.websiteUrl || listing.businessName === record.businessName,
+    const listings = await ready.store.listListings();
+    const match = listings.find(
+      (listing) => listing.websiteUrl === record.websiteUrl || listing.businessName === record.businessName,
+    );
+    if (status === "approved" && match) {
+      match.featured = true;
+      match.status = match.status === "pending" ? "approved" : match.status;
+      match.updatedAt = now;
+      await ready.store.putListing(match);
+    } else if ((status === "hidden" || status === "rejected") && match?.featured) {
+      const others = (await ready.store.listFeaturedRequests()).some(
+        (item) => item.id !== record.id
+          && item.status === "approved"
+          && (item.websiteUrl === match.websiteUrl || item.businessName === match.businessName),
       );
-      if (match) {
-        match.featured = true;
-        match.status = match.status === "pending" ? "approved" : match.status;
+      if (!others) {
+        match.featured = false;
         match.updatedAt = now;
         await ready.store.putListing(match);
       }
