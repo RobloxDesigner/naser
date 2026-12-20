@@ -167,25 +167,7 @@ const SAMPLE_LISTINGS = [
   }),
 ];
 
-const SAMPLE_PROMOS = [
-  {
-    id: "sample-promo",
-    listingId: "sample-hilton-wine",
-    businessName: "The Hilton Wine Shop",
-    websiteUrl: "https://thehiltonwineshop.com/",
-    headline: "Sample sponsored weekly promo",
-    details: "This is sample sponsored content so the Sponsored section and pop-up can be reviewed. It is not a paid placement.",
-    weeklyPrice: 10,
-    status: "approved",
-    sample: 1,
-    contact: "",
-    startsAt: "2026-12-20T00:00:00.000Z",
-    endsAt: "2027-12-20T00:00:00.000Z",
-    createdAt: "2026-12-20T00:00:00.000Z",
-    updatedAt: "2026-12-20T00:00:00.000Z",
-    reviewedAt: "2026-12-20T00:00:00.000Z",
-  },
-];
+const SAMPLE_PROMOS = [];
 
 function listingFromRow(row) {
   return {

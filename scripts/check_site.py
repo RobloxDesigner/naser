@@ -79,6 +79,14 @@ def main() -> None:
         fail("directory cards must label public listings and must not link the Powercab demo site")
     if "httpsHref" not in script:
         fail("directory cards must only open https links")
+    studio = (PUBLIC / "js" / "studio.js").read_text(encoding="utf-8")
+    share = (PUBLIC / "js" / "share.js").read_text(encoding="utf-8")
+    if "location.origin" in studio or "https://naser.trade" not in share:
+        fail("share links must use https://naser.trade")
+    for name in ("directory.html", "directory-list.html", "directory-promote.html", "directory-featured.html", "index.html"):
+        html = (PUBLIC / name).read_text(encoding="utf-8")
+        if "workers.dev" in html or "preview.web.dev" in html or "https.trade" in html or "this preview" in html:
+            fail(f"{name} still shows a preview or unfinished link")
 
     website = (PUBLIC / "website.html").read_text(encoding="utf-8")
     if "Get Your Own Website" not in website:

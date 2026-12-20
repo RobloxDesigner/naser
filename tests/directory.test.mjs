@@ -44,6 +44,8 @@ test("directory pages stay free of invented website prices and personal names", 
     assert.match(html, /Naser LLC/);
     assert.doesNotMatch(html, /\$400|\$25\s*\/\s*mo|\$19|square\.link\/u\/hWmeOSsZ/i);
     assert.doesNotMatch(html, /\bRose\b/);
+    assert.doesNotMatch(html, /this preview|workers\.dev|https\.trade|preview\.web\.dev/i);
+    assert.doesNotMatch(html, /placeholder="https:\/\/"/);
   }
 });
 
@@ -146,6 +148,12 @@ test("promo requests accept only $10 or $20 and stay off the public sponsored li
   const live = await (await send("/api/directory/promos", { env })).json();
   assert.equal(live.label, "Sponsored");
   assert.equal(live.promos.some((promo) => promo.headline === "Friday bread"), false);
+  assert.equal(live.promos.some((promo) => promo.sample), false);
+});
+
+test("public sponsored list stays empty until a paid promo is approved", async () => {
+  const live = await (await send("/api/directory/promos")).json();
+  assert.deepEqual(live.promos, []);
 });
 
 test("directory admin APIs reject unauthenticated access and let the owner approve", async () => {

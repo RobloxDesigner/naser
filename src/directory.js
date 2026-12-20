@@ -85,7 +85,7 @@ function matchesQuery(record, query) {
 }
 
 function promoIsLive(record, now = Date.now()) {
-  if (record.status !== "approved") return false;
+  if (record.status !== "approved" || record.sample) return false;
   const start = record.startsAt ? Date.parse(record.startsAt) : 0;
   const end = record.endsAt ? Date.parse(record.endsAt) : Number.POSITIVE_INFINITY;
   return (!Number.isFinite(start) || start <= now) && (!Number.isFinite(end) || end > now);

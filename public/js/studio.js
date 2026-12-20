@@ -366,7 +366,7 @@ function bind() {
   $("download-btn").addEventListener("click", () => downloadCurrent());
   $("share-download").addEventListener("click", () => downloadCurrent(state));
   $("share-btn").addEventListener("click", async () => {
-    const url = buildShareUrl(state, location.origin);
+    const url = buildShareUrl(state);
     try {
       await navigator.clipboard.writeText(url);
       $("export-status").textContent = "Shareable link copied. Send it to whoever helps with the page.";
