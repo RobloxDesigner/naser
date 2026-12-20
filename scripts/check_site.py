@@ -77,6 +77,8 @@ def main() -> None:
     script = (PUBLIC / "js" / "directory.js").read_text(encoding="utf-8")
     if "Added from public listings" not in script or "powercabtaxi.com" in script:
         fail("directory cards must label public listings and must not link the Powercab demo site")
+    if "httpsHref" not in script:
+        fail("directory cards must only open https links")
 
     website = (PUBLIC / "website.html").read_text(encoding="utf-8")
     if "Get Your Own Website" not in website:

@@ -109,7 +109,15 @@ async function loadPaymentNotes() {
   for (const item of directory.promos || []) {
     const button = item.sku === "promo-10" ? $("promo-pay-10") : item.sku === "promo-20" ? $("promo-pay-20") : null;
     if (!button || !item.checkoutUrl) continue;
-    button.href = item.checkoutUrl;
+    let checkout = "";
+    try {
+      const url = new URL(item.checkoutUrl);
+      if (url.protocol === "https:" && url.hostname === "square.link") checkout = url.href;
+    } catch {
+      checkout = "";
+    }
+    if (!checkout) continue;
+    button.href = checkout;
     button.target = "_blank";
     button.rel = "noopener noreferrer";
   }
