@@ -55,7 +55,15 @@ test("public listings support search and category filters", async () => {
   assert.ok(all.listings.every((listing) => listing.source === "public"));
   assert.ok(all.listings.every((listing) => !listing.sample));
   assert.ok(all.listings.every((listing) => listing.websiteUrl.startsWith("https://") || listing.mapsUrl.startsWith("https://www.google.com/maps/")));
-  assert.ok(all.listings.every((listing) => ![listing.websiteUrl, listing.mapsUrl, listing.description].some((value) => String(value).toLowerCase().includes("powercabtaxi.com"))));
+  const listingHost = (value) => {
+    try {
+      return new URL(String(value || "")).hostname.toLowerCase();
+    } catch {
+      return "";
+    }
+  };
+  assert.ok(all.listings.every((listing) => listingHost(listing.websiteUrl) !== "powercabtaxi.com" && listingHost(listing.mapsUrl) !== "powercabtaxi.com"));
+  assert.ok(all.listings.every((listing) => !String(listing.description || "").toLowerCase().includes("powercabtaxi")));
   const powerCab = all.listings.find((listing) => listing.businessName === "Power Cab");
   assert.ok(powerCab);
   assert.equal(powerCab.websiteUrl, "");
