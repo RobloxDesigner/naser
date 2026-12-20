@@ -116,12 +116,12 @@ async function loadListings() {
 async function loadRankings() {
   const response = await fetch("/api/directory/rankings");
   const payload = await response.json().catch(() => ({}));
-  $("rankings-status").textContent = payload.message || payload.rankingBasis || "";
+  const hasRankings = (payload.shops || []).length || (payload.restaurants || []).length;
+  $("rankings-status").textContent = hasRankings
+    ? payload.rankingBasis || ""
+    : payload.message || "Google Maps rankings are unavailable right now.";
   $("rank-shops").replaceChildren(...(payload.shops || []).map(rankItem));
   $("rank-eats").replaceChildren(...(payload.restaurants || []).map(rankItem));
-  if (!(payload.shops || []).length && !(payload.restaurants || []).length && !payload.message) {
-    $("rankings-status").textContent = "No Google Maps rankings are available yet.";
-  }
 }
 
 function showPromoPopup(promo) {

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { assetEnv, loadWorker, TEST_ADMIN_PASSWORD } from "./helpers.mjs";
-import { loadRankings } from "../src/directory.js";
+import { loadRankings, PLACES_DAILY_LIMIT, PLACES_MONTHLY_LIMIT, placesPeriodKeys } from "../src/directory.js";
 
 const worker = await loadWorker();
 
@@ -69,7 +69,8 @@ test("rankings do not invent Google reviews when no Places key is configured", a
   assert.equal(rankings.source, "unconfigured");
   assert.deepEqual(rankings.shops, []);
   assert.deepEqual(rankings.restaurants, []);
-  assert.match(rankings.message, /No sample ratings/);
+  assert.equal(rankings.message, "Google Maps rankings are unavailable right now.");
+  assert.doesNotMatch(rankings.message, /Places API key|configured/i);
   assert.equal(rankings.attribution, "Google Maps");
 });
 
@@ -177,6 +178,130 @@ test("featured requests stay pending and the public price stays undecided", asyn
   const html = await (await send("/directory/featured", { env })).text();
   assert.match(html, /not yet decided/);
   assert.doesNotMatch(html, /\$19/);
+});
+
+function placesEnv() {
+  const env = envWithStore({ GOOGLE_PLACES_API_KEY: "test-places-key" });
+  return env;
+}
+
+function mockPlacesFetch() {
+  const calls = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), body: String(options.body || "") });
+    const query = JSON.parse(options.body || "{}").textQuery || "";
+    const name = /restaurant/i.test(query) ? "Sample Cafe" : "Sample Shop";
+    return Response.json({
+      places: [
+        {
+          id: "place-1",
+          displayName: { text: name },
+          formattedAddress: "Newport News, VA",
+          rating: 4.8,
+          userRatingCount: 120,
+          websiteUri: "https://example.com/sample-place",
+          googleMapsUri: "https://maps.google.com/?cid=1",
+          primaryTypeDisplayName: { text: "Shop" },
+        },
+      ],
+    });
+  };
+  return {
+    calls,
+    restore() {
+      globalThis.fetch = original;
+    },
+  };
+}
+
+test("Places usage stops at the daily ceiling and counts both ranking searches", async () => {
+  const env = placesEnv();
+  const mock = mockPlacesFetch();
+  try {
+    const refreshes = PLACES_DAILY_LIMIT / 2;
+    for (let i = 0; i < refreshes; i += 1) {
+      const rankings = await loadRankings(env);
+      assert.equal(rankings.source, "google-places");
+      assert.equal(rankings.shops[0].name, "Sample Shop");
+    }
+    assert.equal(mock.calls.length, PLACES_DAILY_LIMIT);
+    const blocked = await loadRankings(env);
+    assert.equal(blocked.source, "limited");
+    assert.equal(blocked.message, "Google Maps rankings are unavailable right now.");
+    assert.equal(blocked.shops.length, 0);
+    assert.equal(mock.calls.length, PLACES_DAILY_LIMIT);
+    const keys = placesPeriodKeys();
+    const usage = await env.DIRECTORY_STORE.getPlacesUsage(keys.dayKey, keys.monthKey);
+    assert.equal(usage.dayCount, PLACES_DAILY_LIMIT);
+    assert.equal(usage.monthCount, PLACES_DAILY_LIMIT);
+  } finally {
+    mock.restore();
+  }
+});
+
+test("monthly Places ceiling blocks requests even when the day still has room", async () => {
+  const env = envWithStore();
+  const keys = placesPeriodKeys();
+  for (let i = 0; i < PLACES_MONTHLY_LIMIT / 2; i += 1) {
+    const reserved = await env.DIRECTORY_STORE.reservePlacesRequests(2, 10_000, PLACES_MONTHLY_LIMIT, `day:fill-${i}`, keys.monthKey);
+    assert.equal(reserved.ok, true);
+  }
+  const blocked = await env.DIRECTORY_STORE.reservePlacesRequests(2, PLACES_DAILY_LIMIT, PLACES_MONTHLY_LIMIT, keys.dayKey, keys.monthKey);
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.monthCount, PLACES_MONTHLY_LIMIT);
+});
+
+test("concurrent Places reservations cannot pass the daily ceiling", async () => {
+  const env = envWithStore();
+  const keys = placesPeriodKeys();
+  const attempts = await Promise.all(
+    Array.from({ length: 20 }, () =>
+      env.DIRECTORY_STORE.reservePlacesRequests(2, PLACES_DAILY_LIMIT, PLACES_MONTHLY_LIMIT, keys.dayKey, keys.monthKey),
+    ),
+  );
+  const accepted = attempts.filter((result) => result.ok).length;
+  const usage = await env.DIRECTORY_STORE.getPlacesUsage(keys.dayKey, keys.monthKey);
+  assert.equal(accepted, PLACES_DAILY_LIMIT / 2);
+  assert.equal(usage.dayCount, PLACES_DAILY_LIMIT);
+  assert.equal(usage.monthCount, PLACES_DAILY_LIMIT);
+  const blocked = await env.DIRECTORY_STORE.reservePlacesRequests(2, PLACES_DAILY_LIMIT, PLACES_MONTHLY_LIMIT, keys.dayKey, keys.monthKey);
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.dayCount, PLACES_DAILY_LIMIT);
+});
+
+test("concurrent ranking page loads share one in-flight Google refresh", async () => {
+  const env = placesEnv();
+  const mock = mockPlacesFetch();
+  try {
+    const results = await Promise.all(Array.from({ length: 8 }, () => loadRankings(env)));
+    assert.equal(mock.calls.length, 2);
+    assert.ok(results.every((result) => result.source === "google-places"));
+    const keys = placesPeriodKeys();
+    const usage = await env.DIRECTORY_STORE.getPlacesUsage(keys.dayKey, keys.monthKey);
+    assert.equal(usage.dayCount, 2);
+  } finally {
+    mock.restore();
+  }
+});
+
+test("owner can read the monthly Places request count and visitors cannot", async () => {
+  const env = envWithStore();
+  const locked = await send("/api/directory/admin", { env });
+  assert.equal(locked.status, 401);
+  const login = await send("/api/admin/login", {
+    method: "POST",
+    env,
+    body: { password: TEST_ADMIN_PASSWORD },
+  });
+  const queue = await send("/api/directory/admin", { env, cookie: sessionCookie(login) });
+  assert.equal(queue.status, 200);
+  const payload = await queue.json();
+  assert.equal(payload.placesUsage.monthlyLimit, PLACES_MONTHLY_LIMIT);
+  assert.equal(payload.placesUsage.dailyLimit, PLACES_DAILY_LIMIT);
+  assert.equal(typeof payload.placesUsage.monthCount, "number");
+  const page = await (await send("/directory", { env })).text();
+  assert.doesNotMatch(page, /Places API key is configured/);
 });
 
 test("quote request flow still works beside the directory", async () => {

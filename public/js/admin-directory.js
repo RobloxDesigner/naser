@@ -107,6 +107,11 @@ async function loadQueue() {
     setError(payload.error || "Could not load the directory queue.");
     return;
   }
+  const usage = payload.placesUsage || {};
+  if ($("places-usage")) {
+    $("places-usage").textContent =
+      `Google Places requests this month: ${usage.monthCount || 0} of ${usage.monthlyLimit || 960}. Today: ${usage.dayCount || 0} of ${usage.dailyLimit || 32}.`;
+  }
   $("listing-queue").replaceChildren(...(payload.listings || []).map(listingCard));
   $("promo-queue").replaceChildren(...(payload.promos || []).map(promoCard));
   $("featured-queue").replaceChildren(...(payload.featured || []).map(featuredCard));

@@ -151,6 +151,46 @@ async function searchPlaces(apiKey, textQuery, includedType) {
   return (payload.places || []).map(placeFromGoogle).filter((place) => place.name);
 }
 
+export const PLACES_DAILY_LIMIT = 32;
+export const PLACES_MONTHLY_LIMIT = 960;
+const PLACES_REQUESTS_PER_REFRESH = 2;
+const UNAVAILABLE_RANKINGS = "Google Maps rankings are unavailable right now.";
+
+let inFlightRankings = null;
+
+export function placesPeriodKeys(now = new Date()) {
+  const day = now.toISOString().slice(0, 10);
+  return { dayKey: `day:${day}`, monthKey: `month:${day.slice(0, 7)}`, day, month: day.slice(0, 7) };
+}
+
+export async function readPlacesUsage(env, now = new Date()) {
+  const store = directoryStore(env);
+  const keys = placesPeriodKeys(now);
+  const usage = store && typeof store.getPlacesUsage === "function"
+    ? await store.getPlacesUsage(keys.dayKey, keys.monthKey)
+    : { dayCount: 0, monthCount: 0 };
+  return {
+    day: keys.day,
+    month: keys.month,
+    dayCount: usage.dayCount,
+    monthCount: usage.monthCount,
+    dailyLimit: PLACES_DAILY_LIMIT,
+    monthlyLimit: PLACES_MONTHLY_LIMIT,
+    requestsPerRefresh: PLACES_REQUESTS_PER_REFRESH,
+  };
+}
+
+async function fetchRankingsFromGoogle(apiKey) {
+  const [shops, restaurants] = await Promise.all([
+    searchPlaces(apiKey, "shops and stores in Newport News, VA"),
+    searchPlaces(apiKey, "restaurants in Newport News, VA", "restaurant"),
+  ]);
+  return {
+    shops: rankPlaces(shops).slice(0, 8),
+    restaurants: rankPlaces(restaurants).slice(0, 8),
+  };
+}
+
 export async function loadRankings(env) {
   const apiKey = clean(env.GOOGLE_PLACES_API_KEY);
   const base = {
@@ -158,40 +198,49 @@ export async function loadRankings(env) {
     rankingBasis: "Google Maps rating, then review count. Payment never changes this order.",
     reviewNote: "Rankings use Google Maps ratings and review counts. Google checks for fake reviews when it finds them.",
   };
-  if (!apiKey) {
-    return {
-      ...base,
-      source: "unconfigured",
-      configured: false,
-      shops: [],
-      restaurants: [],
-      message:
-        "Google Maps rankings will appear here after a Places API key is configured. No sample ratings are shown as real Google reviews.",
-    };
-  }
-  try {
-    const [shops, restaurants] = await Promise.all([
-      searchPlaces(apiKey, "shops and stores in Newport News, VA"),
-      searchPlaces(apiKey, "restaurants in Newport News, VA", "restaurant"),
-    ]);
-    return {
-      ...base,
-      source: "google-places",
-      configured: true,
-      shops: rankPlaces(shops).slice(0, 8),
-      restaurants: rankPlaces(restaurants).slice(0, 8),
-      message: "",
-    };
-  } catch {
-    return {
-      ...base,
-      source: "error",
-      configured: true,
-      shops: [],
-      restaurants: [],
-      message: "Google Maps rankings could not be loaded right now. No substitute ratings are shown.",
-    };
-  }
+  const unavailable = (source) => ({
+    ...base,
+    source,
+    configured: Boolean(apiKey),
+    shops: [],
+    restaurants: [],
+    message: UNAVAILABLE_RANKINGS,
+  });
+  if (!apiKey) return unavailable("unconfigured");
+
+  const store = directoryStore(env);
+  if (!store || typeof store.reservePlacesRequests !== "function") return unavailable("unavailable");
+
+  if (inFlightRankings) return inFlightRankings;
+
+  inFlightRankings = (async () => {
+    const keys = placesPeriodKeys();
+    const reserved = await store.reservePlacesRequests(
+      PLACES_REQUESTS_PER_REFRESH,
+      PLACES_DAILY_LIMIT,
+      PLACES_MONTHLY_LIMIT,
+      keys.dayKey,
+      keys.monthKey,
+    );
+    if (!reserved.ok) return unavailable("limited");
+    try {
+      const ranked = await fetchRankingsFromGoogle(apiKey);
+      return {
+        ...base,
+        source: "google-places",
+        configured: true,
+        shops: ranked.shops,
+        restaurants: ranked.restaurants,
+        message: "",
+      };
+    } catch {
+      return unavailable("error");
+    }
+  })().finally(() => {
+    inFlightRankings = null;
+  });
+
+  return inFlightRankings;
 }
 
 function validateListing(data) {
@@ -315,7 +364,7 @@ export async function handleDirectoryApi(request, env, path, helpers) {
 
   if (path === "/api/directory/rankings" && (request.method === "GET" || request.method === "HEAD")) {
     const rankings = await loadRankings(env);
-    return jsonResponse({ ok: true, ...rankings });
+    return jsonResponse({ ok: true, ...rankings }, 200, { "Cache-Control": "no-store" });
   }
 
   if (path === "/api/directory/promos" && (request.method === "GET" || request.method === "HEAD")) {
@@ -386,7 +435,8 @@ export async function handleDirectoryApi(request, env, path, helpers) {
     const listings = await ready.store.listListings();
     const promos = await ready.store.listPromos();
     const featured = await ready.store.listFeaturedRequests();
-    return jsonResponse({ ok: true, listings, promos, featured }, 200, ADMIN_HEADERS);
+    const placesUsage = await readPlacesUsage(env);
+    return jsonResponse({ ok: true, listings, promos, featured, placesUsage }, 200, ADMIN_HEADERS);
   }
 
   const review = path.match(/^\/api\/directory\/admin\/(listings|promos|featured)\/([A-Za-z0-9-]+)$/);
@@ -490,6 +540,7 @@ export function directoryAdminPage({ signedIn, shell }) {
         <button type="button" class="ghost" id="admin-logout">Sign out</button>
       </div>
       <p class="warn" id="admin-error" hidden></p>
+      <p class="lead" id="places-usage">Google Places requests this month: loading…</p>
       <h2>Listing submissions</h2>
       <div class="request-list" id="listing-queue"></div>
       <h2>Sponsored promo requests</h2>

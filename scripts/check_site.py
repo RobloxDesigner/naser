@@ -63,6 +63,8 @@ def main() -> None:
     directory = (PUBLIC / "directory.html").read_text(encoding="utf-8")
     if "Google Maps" not in directory or "Sponsored" not in directory:
         fail("directory home must credit Google Maps and label the Sponsored section")
+    if "Places API key is configured" in directory:
+        fail("directory home must not show visitor-facing Places setup text")
     if "not yet decided" not in directory:
         fail("directory home must say the featured-spot price is not yet decided")
 

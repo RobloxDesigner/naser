@@ -144,6 +144,7 @@ export function createMemoryDirectoryStore() {
   const promos = new Map(SAMPLE_PROMOS.map((row) => [row.id, { ...row, sample: row.sample === 1 }]));
   const featured = new Map();
   const limits = new Map();
+  const placesUsage = new Map();
   return {
     kind: "memory",
     async listListings() {
@@ -182,6 +183,22 @@ export function createMemoryDirectoryStore() {
       }
       current.count += 1;
       return current.count > limit;
+    },
+    async getPlacesUsage(dayKey, monthKey) {
+      return {
+        dayCount: placesUsage.get(dayKey) || 0,
+        monthCount: placesUsage.get(monthKey) || 0,
+      };
+    },
+    async reservePlacesRequests(count, dailyLimit, monthlyLimit, dayKey, monthKey) {
+      const dayCount = placesUsage.get(dayKey) || 0;
+      const monthCount = placesUsage.get(monthKey) || 0;
+      if (dayCount + count > dailyLimit || monthCount + count > monthlyLimit) {
+        return { ok: false, dayCount, monthCount };
+      }
+      placesUsage.set(dayKey, dayCount + count);
+      placesUsage.set(monthKey, monthCount + count);
+      return { ok: true, dayCount: dayCount + count, monthCount: monthCount + count };
     },
   };
 }
@@ -339,6 +356,34 @@ export function createD1DirectoryStore(db) {
       const next = Number(row.count) + 1;
       await db.prepare("UPDATE directory_rate_limits SET count = ? WHERE bucket = ?").bind(next, bucket).run();
       return next > limit;
+    },
+    async getPlacesUsage(dayKey, monthKey) {
+      const day = await db.prepare("SELECT count FROM directory_places_usage WHERE period = ?").bind(dayKey).first();
+      const month = await db.prepare("SELECT count FROM directory_places_usage WHERE period = ?").bind(monthKey).first();
+      return {
+        dayCount: Number(day?.count || 0),
+        monthCount: Number(month?.count || 0),
+      };
+    },
+    async reservePlacesRequests(count, dailyLimit, monthlyLimit, dayKey, monthKey) {
+      await db.prepare("INSERT INTO directory_places_usage (period, count) VALUES (?, 0) ON CONFLICT(period) DO NOTHING").bind(dayKey).run();
+      await db.prepare("INSERT INTO directory_places_usage (period, count) VALUES (?, 0) ON CONFLICT(period) DO NOTHING").bind(monthKey).run();
+      const dayUpdate = await db
+        .prepare("UPDATE directory_places_usage SET count = count + ? WHERE period = ? AND count + ? <= ?")
+        .bind(count, dayKey, count, dailyLimit)
+        .run();
+      if (!dayUpdate.meta || dayUpdate.meta.changes !== 1) {
+        return { ok: false, ...(await this.getPlacesUsage(dayKey, monthKey)) };
+      }
+      const monthUpdate = await db
+        .prepare("UPDATE directory_places_usage SET count = count + ? WHERE period = ? AND count + ? <= ?")
+        .bind(count, monthKey, count, monthlyLimit)
+        .run();
+      if (!monthUpdate.meta || monthUpdate.meta.changes !== 1) {
+        await db.prepare("UPDATE directory_places_usage SET count = count - ? WHERE period = ?").bind(count, dayKey).run();
+        return { ok: false, ...(await this.getPlacesUsage(dayKey, monthKey)) };
+      }
+      return { ok: true, ...(await this.getPlacesUsage(dayKey, monthKey)) };
     },
   };
 }
