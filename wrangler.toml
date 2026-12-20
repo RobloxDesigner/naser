@@ -30,22 +30,22 @@ head_sampling_rate = 1
 enabled = true
 head_sampling_rate = 0.01
 
-# Quote requests use KV binding QUOTE_REQUESTS. Create the namespace, then add:
-# [[kv_namespaces]]
-# binding = "QUOTE_REQUESTS"
-# id = "<namespace id>"
+# Quote requests stay on the production KV namespace. Keep this binding in the
+# committed file so a production deploy does not drop quote storage.
+[[kv_namespaces]]
+binding = "QUOTE_REQUESTS"
+id = "f1341860dace41b69de738de183a7c47"
+
+# Live directory storage. This database is separate from the preview database
+# and from the older naser-trade D1 database.
+[[d1_databases]]
+binding = "DB"
+database_name = "naser-trade-directory"
+database_id = "48a3ee54-e0fe-4f25-9424-a2d23395679c"
+migrations_dir = "migrations"
+
 # Owner access uses Worker secrets ADMIN_PASSWORD and optional SESSION_SECRET.
 # If QUOTE_REQUESTS or ADMIN_PASSWORD is missing, the Worker returns a clean 503.
-# Keep this block commented in the committed file. Production already binds
-# QUOTE_REQUESTS in the dashboard; deploying this file must not drop that binding.
-#
-# Directory preview uses a separate D1 database and Worker. Do not point preview
-# migrations at the production naser-trade database.
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "naser-trade-directory-preview"
-# database_id = "<preview database id>"
-# migrations_dir = "migrations"
 # Google Places rankings use Worker secret GOOGLE_PLACES_API_KEY. Do not commit the key.
 
 [vars]
