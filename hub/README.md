@@ -2,7 +2,9 @@
 
 This is the source of the Worker that serves naser.trade. It was copied from the deployed Worker, then changed. The rest of this repository is the older post-card site, which deploys to a different Worker.
 
-## Before you deploy
+## Before you merge or deploy
+
+Cloudflare builds `naser-hub` from this repository. While that build uses the repository's root folder, it builds the older post-card site. In Cloudflare, open `naser-hub`, then Settings, then Build, and set the root directory to `hub` before merging to `main`.
 
 1. **Keep the trailer video.** The live site serves `/media/hospital-siege-teaser-v2.mp4` from a static asset that is not in this repository. Put the file at `hub/public/media/hospital-siege-teaser-v2.mp4` and add this to `wrangler.toml`. Without it, the trailer on the home page stops working.
 
