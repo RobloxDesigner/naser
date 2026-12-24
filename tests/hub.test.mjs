@@ -395,3 +395,31 @@ test("hub: the home page points visitors to current Naser services", async () =>
   assert.match(home, /href="\/build">Naser Trade/);
   assert.doesNotMatch(home, /trade\.naser|private beta opens December 23|id="editor"/);
 });
+
+test("staff deployment: real hub session checks and isolated task persistence", async () => {
+  const { default: isolated } = await import("../hub/src/staff-route.mjs");
+  const { env, call, sqlite } = setup();
+  const staffDb = new DatabaseSync(":memory:");
+  staffDb.exec(await readFile(join(migrationDir, "0002_staff_tasks.sql"), "utf8"));
+  staffDb.exec(await readFile(join(root, "hub/staff-migrations/0001_verify_release.sql"), "utf8"));
+  const cookie = await ownerCookie(call);
+  const bindings = { HUB: { fetch: req => worker.fetch(req, env, {}) }, DB: d1(staffDb) };
+  const fetchStaff = (path, method = "GET", data) => isolated.fetch(new Request(ORIGIN + "/admin/staff" + path, {
+    method, headers: { Cookie: cookie, Origin: ORIGIN, "Content-Type": "application/json" },
+    body: data ? JSON.stringify(data) : undefined
+  }), bindings);
+  assert.match(await (await fetchStaff("")).text(), /id="work"/);
+  const listing = await fetchStaff("/tasks");
+  assert.equal(listing.status, 200);
+  assert.equal((await listing.json()).tasks.length, 15);
+  const { task } = await (await fetchStaff("/tasks", "POST", { title: "Private test", project: "web" })).json();
+  assert.equal((await fetchStaff("/tasks/" + task.id, "PATCH", { status: "done" })).status, 200);
+  assert.equal(staffDb.prepare("SELECT status FROM staff_tasks WHERE id = ?").get(task.id).status, "done");
+  assert.equal(sqlite.prepare("SELECT id FROM staff_tasks WHERE id = ?").get(task.id), undefined);
+  assert.equal((await fetchStaff("/tasks/" + task.id, "DELETE")).status, 200);
+  await call("/api/admin/logout", { cookie, method: "POST" });
+  assert.equal((await fetchStaff("/tasks")).status, 401);
+  assert.match(await (await fetchStaff("")).text(), /id="login"/);
+  staffDb.close();
+  sqlite.close();
+});

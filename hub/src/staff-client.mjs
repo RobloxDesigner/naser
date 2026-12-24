@@ -2,7 +2,8 @@
 export const STAFF_JS = String.raw`"use strict";
 const $ = (id) => document.getElementById(id);
 const all = (selector) => [...document.querySelectorAll(selector)];
-const route = "/api/admin/tasks";
+const route = document.currentScript?.getAttribute("src") === "/admin/staff/staff-hub.js"
+  ? "/admin/staff/tasks" : "/api/admin/tasks";
 
 async function api(path, method = "GET", data) {
   let response, result;

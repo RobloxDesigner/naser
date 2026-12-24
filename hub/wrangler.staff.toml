@@ -1,0 +1,17 @@
+# Independent release for the owner-only task dashboard. No public site build.
+name = "naser-staff-hub"
+main = "src/staff-route.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "https://naser.trade/admin/staff*", zone_name = "naser.trade" }]
+
+[[services]]
+binding = "HUB"
+service = "naser-hub"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "naser-staff-tasks"
+database_id = "6c50e4f3-e33c-4071-a3cd-216ff0003c82"
+migrations_dir = "staff-migrations"

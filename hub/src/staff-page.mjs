@@ -178,12 +178,12 @@ const staff = `<a class="skip" href="#main">Skip to tasks</a>${sidebar}
   </div>
 </main>${editor}<div id="toast" role="status"></div>`;
 
-export function staffPage(request, authorized) {
+export function staffPage(request, authorized, scoped = false) {
   const page = `<!doctype html><html lang="en"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${authorized ? "Dashboard" : "Owner sign-in"} · Naser LLC Staff Hub</title>
-    <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/staff-hub.css">
-    <script defer src="/js/staff-hub.js"></script>
+    <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="${scoped ? "/admin/staff" : ""}/staff-hub.css">
+    <script defer src="${scoped ? "/admin/staff" : "/js"}/staff-hub.js"></script>
   </head><body>${symbols}${authorized ? staff : login}<noscript>Enable JavaScript to use the staff hub.</noscript></body></html>`;
   return new Response(request.method === "HEAD" ? null : page, { headers: {
     "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow",
