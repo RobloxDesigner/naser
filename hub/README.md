@@ -32,3 +32,17 @@ The button stays hidden until the Worker has the secrets `FACEBOOK_APP_ID` and `
 ## Tests
 
 `npm test` from the repository root covers this folder in `tests/hub.test.mjs`.
+
+## Staff Hub
+
+Open `/admin/staff` or choose **Staff hub** from the owner requests or directory page. Sign in with the existing owner password. This page uses the same session and sign-out rules as the other owner pages. Neither a Discord role nor a business account grants access. Assigning a task records a name only. It sends no notifications.
+
+The hub uses the `DB` binding. Apply pending hub migrations as described above before deploying. Migration `0002_staff_tasks.sql` creates the task table and inserts 13 starter tasks once. They represent work to check. The migration includes no customer data or private staff assignments. Do not add private task details to the public migration. Enter them in the authenticated hub.
+
+- Choose a project or a dashboard count to narrow the list. Switch to the board to see tasks grouped by status.
+- Select a title to edit its details. The checkbox completes or reopens a task. Use the status menu to put work in progress.
+- **Copy list** copies titles, projects, priorities and statuses for the current selection. Review the text before sharing it. It excludes notes, assignees and due dates.
+- **Official links** includes the main site, website quotes, creator pages, social accounts and community servers.
+- The hub uses Eastern time for greetings and due dates. Refresh to see edits from another device.
+
+For a release check, verify signed-out access to `/api/admin/tasks` returns 401, sign in, create a test task, reload, change its status and delete it. Sign out and verify the old session no longer works. Check that the public staff application and other production routes remain on their intended services.

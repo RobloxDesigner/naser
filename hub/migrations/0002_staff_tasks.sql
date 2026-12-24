@@ -1,0 +1,41 @@
+CREATE TABLE staff_tasks (
+  sequence INTEGER PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
+  title TEXT NOT NULL,
+  notes TEXT NOT NULL DEFAULT '',
+  project TEXT NOT NULL CHECK (project IN ('web', 'directory', 'siege', 'roleplay', 'hq', 'studio')),
+  status TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'in_progress', 'done')),
+  priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('high', 'medium', 'low')),
+  assignee TEXT NOT NULL DEFAULT '',
+  due_date TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+-- Seed once, in reverse display order. Later reads never recreate a deleted task.
+INSERT INTO staff_tasks (project, priority, title, notes) VALUES
+  ('studio', 'low', 'Review Virginia registration details',
+    'Compare the Naser LLC name and public company details with the Virginia State Corporation Commission record. Keep private filing details out of the site and Discord.'),
+  ('roleplay', 'low', 'Plan the next roleplay session',
+    'Confirm the Rensselaer County host, available roles and start time in Eastern time. Draft a session notice for the roleplay server.'),
+  ('directory', 'low', 'Test a creator page on mobile',
+    'Open /build, preview a creator page and check its links on a phone. Confirm that the shared page shows only details the creator chose to publish.'),
+  ('web', 'medium', 'Check promo card exports',
+    'Export a sample Newport News promotion in feed, story and wide formats. Check that the hours, price and business name stay legible in each file.'),
+  ('roleplay', 'medium', 'Check the roleplay server invite',
+    'Follow the Rensselaer County link from the game servers section. Check that it opens the correct Discord server and that a new member can find the rules.'),
+  ('hq', 'medium', 'Check the community hub link',
+    'Follow Community details from the home page. Confirm that /hub opens the NASER HQ guide and that the invite leads to the right server.'),
+  ('siege', 'medium', 'Reproduce deployment issues',
+    'Run a private Hospital Siege round with approved testers. Record the build, role, steps and expected result for each deployment issue. Retest after fixes.'),
+  ('directory', 'medium', 'Review 757 directory listings',
+    'Open the directory queue. Verify Hampton Roads business names and website links, check for duplicates and review sponsored requests before approval.'),
+  ('hq', 'high', 'Fix the staff application form',
+    'Restore the JavaScript response for /staff.js, which returned home page HTML. Check Discord sign-in and test an application in staging. Keep staff review private.'),
+  ('hq', 'high', 'Test Discord announcements',
+    'In a test environment, run /announce as an approved NASER HQ staff member. Check /announcements and the home page for a single matching post.'),
+  ('studio', 'high', 'Verify official Naser links',
+    'Use https://naser.trade as the main site. Check Instagram @757naserllc, TikTok @nasertrade and @dev.naser, Roblox DeveloperNaser and backyards studios, and Discord dev.naser. Correct outdated links in public profiles.'),
+  ('siege', 'high', 'Check the private beta roster',
+    'Match the Hospital Siege v0.35 Roblox access list to approved playtesters. Confirm that joining Discord alone does not grant game access. Keep tester details private.'),
+  ('web', 'high', 'Review website quote requests',
+    'Check new requests in /admin/requests. Confirm the website scope, preferred contact and next step for each business. Mark a request contacted after following up.');
