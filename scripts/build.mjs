@@ -17,6 +17,7 @@ await cp(join(root, "config", "monetization.json"), join(publicDir, "config", "m
 
 const worker = await readFile(join(root, "src", "worker.js"), "utf8");
 await writeFile(join(serverDir, "index.js"), worker);
+await writeFile(join(serverDir, "captcha.js"), await readFile(join(root, "src", "captcha.js"), "utf8"));
 await writeFile(join(serverDir, "directory.js"), await readFile(join(root, "src", "directory.js"), "utf8"));
 await writeFile(join(serverDir, "directory-store.js"), await readFile(join(root, "src", "directory-store.js"), "utf8"));
 

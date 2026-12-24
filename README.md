@@ -23,6 +23,17 @@ Edit `config/monetization.json`:
 - Affiliate and sponsor slots stay disabled until those URLs are added
 - Website quote requests post to `/api/quote-requests` and are stored in the `QUOTE_REQUESTS` KV namespace. Keep `websiteInquiry.contactEmail` empty. Do not invent a public inbox.
 
+## Analytics, error reports, and CAPTCHA
+
+- Analytics: turn on Web Analytics for `naser.trade` in the Cloudflare dashboard (automatic setup). The content security policy already allows its script.
+- Errors: browser and Worker errors appear in Workers logs as `browser error` and `worker error`.
+- CAPTCHA: create a Turnstile widget for `naser.trade`, then set both values. It stays off until both exist.
+
+```
+npx wrangler@4 secret put TURNSTILE_SITE_KEY
+npx wrangler@4 secret put TURNSTILE_SECRET_KEY
+```
+
 ## Run locally
 
 ```

@@ -8,8 +8,10 @@ import {
   prefillFromStudio,
   readPrefillFromSearch,
 } from "./inquiry.js";
+import { setupCaptcha } from "./captcha.js";
 
 const $ = (id) => document.getElementById(id);
+const captcha = setupCaptcha($("website-form"));
 
 function readStorage(key) {
   try {
@@ -75,6 +77,7 @@ async function submitInquiry(fields) {
       preferredContact: fields.contact,
       companyWebsite: fields.companyWebsite,
       source: "naser.trade/website",
+      captchaToken: captcha.token(),
     }),
   });
   const payload = await response.json().catch(() => ({}));
@@ -117,6 +120,7 @@ async function boot() {
     } catch (error) {
       showWarning(error.message || "The quote request could not be sent. Try again in a moment.");
     } finally {
+      captcha.reset();
       button.disabled = false;
     }
   });
