@@ -1,3 +1,4 @@
+import { captchaError, captchaSiteKey } from "./captcha.js";
 import { directoryAdminPage, handleDirectoryApi } from "./directory.js";
 
 const HTML_ROUTES = {
@@ -29,7 +30,7 @@ const SECURITY_HEADERS = {
   "X-Frame-Options": "DENY",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "Content-Security-Policy":
-    "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; frame-src https://challenges.cloudflare.com; connect-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
 };
 
 const ADMIN_HEADERS = {
@@ -344,6 +345,9 @@ async function handleQuoteSubmit(request, env) {
     return jsonResponse({ ok: false, error: "Quote request storage is not configured." }, 503);
   }
 
+  const blocked = await captchaError(request, env, parsed.data);
+  if (blocked) return jsonResponse({ ok: false, error: blocked }, 400);
+
   const id = crypto.randomUUID();
   const record = {
     id,
@@ -359,6 +363,29 @@ async function handleQuoteSubmit(request, env) {
   const index = await readQuoteIndex(store);
   await writeQuoteIndex(store, [id, ...index.filter((existing) => existing !== id)]);
   return jsonResponse({ ok: true, id, received: true }, 201);
+}
+
+function withoutQuery(value, limit) {
+  return clean(value).replace(/[?#][^\s)]*/g, "").slice(0, limit);
+}
+
+// Browser error reports go to Workers logs only. Query strings are dropped because
+// share links carry card text.
+async function handleErrorReport(request) {
+  if (request.headers.get("origin") !== new URL(request.url).origin) {
+    return jsonResponse({ ok: false, error: "Not Found" }, 404);
+  }
+  const parsed = await readJsonBody(request);
+  if (parsed.error) return jsonResponse({ ok: false, error: "Send the report as JSON." }, 400);
+  console.error(JSON.stringify({
+    message: "browser error",
+    error: withoutQuery(parsed.data.message, 300),
+    source: withoutQuery(parsed.data.source, 200),
+    page: withoutQuery(parsed.data.page, 100),
+    line: Number(parsed.data.line) || 0,
+    column: Number(parsed.data.column) || 0,
+  }));
+  return withHeaders(new Response(null, { status: 204 }));
 }
 
 async function requireOwner(request, env) {
@@ -539,6 +566,10 @@ async function handleAdminPage(request, env) {
 }
 
 async function handleApi(request, env, path) {
+  if (path === "/api/errors" && request.method === "POST") return handleErrorReport(request);
+  if (path === "/api/captcha" && request.method === "GET") {
+    return jsonResponse({ ok: true, siteKey: captchaSiteKey(env) }, 200, { "Cache-Control": "no-store" });
+  }
   if (path === "/api/quote-requests" && request.method === "POST") {
     return handleQuoteSubmit(request, env);
   }
@@ -564,75 +595,88 @@ async function handleApi(request, env, path) {
   return null;
 }
 
+async function route(request, env) {
+  const url = new URL(request.url);
+  const redirected = canonicalRedirect(url);
+  if (redirected) return redirected;
+  const previewNoIndex = url.hostname.endsWith(".workers.dev") ? { previewNoIndex: true } : {};
+
+  const path = normalizePath(url.pathname);
+
+  console.log(JSON.stringify({ message: "incoming request", method: request.method, path }));
+
+  if (path === "/admin/requests" && (request.method === "GET" || request.method === "HEAD")) {
+    return handleAdminPage(request, env);
+  }
+
+  if (path === "/admin/directory" && (request.method === "GET" || request.method === "HEAD")) {
+    const signedIn = await ownerSignedIn(request, env);
+    const html = directoryAdminPage({
+      signedIn,
+      shell: adminPageShell,
+    });
+    if (request.method === "HEAD") {
+      return withHeaders(new Response(null, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }), { ...ADMIN_HEADERS, ...previewNoIndex });
+    }
+    return htmlResponse(html, 200, { ...ADMIN_HEADERS, ...previewNoIndex });
+  }
+
+  if (path.startsWith("/api/")) {
+    const apiResponse = await handleApi(request, env, path);
+    if (apiResponse) return apiResponse;
+  }
+
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return withHeaders(new Response("Method Not Allowed", { status: 405 }));
+  }
+
+  if (HTML_ROUTES[path]) {
+    const asset = await serveAsset(env, request, HTML_ROUTES[path]);
+    if (asset.status === 404) {
+      return withHeaders(new Response("Not Found", { status: 404 }));
+    }
+    return withHeaders(asset, {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=60",
+      ...previewNoIndex,
+    });
+  }
+
+  const asset = await env.ASSETS.fetch(request);
+  if (asset.status !== 404) {
+    const cache = path.startsWith("/config/")
+      ? "public, max-age=30"
+      : "public, max-age=300";
+    const type = contentTypeFor(path);
+    return withHeaders(asset, type ? { "Content-Type": type, "Cache-Control": cache } : { "Cache-Control": cache });
+  }
+
+  const notFound = await serveAsset(env, request, "/404.html");
+  if (notFound.status !== 404) {
+    return withHeaders(
+      notFound,
+      {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+      404,
+    );
+  }
+
+  return withHeaders(new Response("Not Found", { status: 404 }));
+}
+
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    const redirected = canonicalRedirect(url);
-    if (redirected) return redirected;
-    const previewNoIndex = url.hostname.endsWith(".workers.dev") ? { previewNoIndex: true } : {};
-
-    const path = normalizePath(url.pathname);
-
-    console.log(JSON.stringify({ message: "incoming request", method: request.method, path }));
-
-    if (path === "/admin/requests" && (request.method === "GET" || request.method === "HEAD")) {
-      return handleAdminPage(request, env);
+    try {
+      return await route(request, env);
+    } catch (error) {
+      console.error(JSON.stringify({
+        message: "worker error",
+        path: new URL(request.url).pathname,
+        error: String(error?.stack || error).slice(0, 1000),
+      }));
+      return withHeaders(new Response("Something went wrong.", { status: 500 }));
     }
-
-    if (path === "/admin/directory" && (request.method === "GET" || request.method === "HEAD")) {
-      const signedIn = await ownerSignedIn(request, env);
-      const html = directoryAdminPage({
-        signedIn,
-        shell: adminPageShell,
-      });
-      if (request.method === "HEAD") {
-        return withHeaders(new Response(null, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }), { ...ADMIN_HEADERS, ...previewNoIndex });
-      }
-      return htmlResponse(html, 200, { ...ADMIN_HEADERS, ...previewNoIndex });
-    }
-
-    if (path.startsWith("/api/")) {
-      const apiResponse = await handleApi(request, env, path);
-      if (apiResponse) return apiResponse;
-    }
-
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      return withHeaders(new Response("Method Not Allowed", { status: 405 }));
-    }
-
-    if (HTML_ROUTES[path]) {
-      const asset = await serveAsset(env, request, HTML_ROUTES[path]);
-      if (asset.status === 404) {
-        return withHeaders(new Response("Not Found", { status: 404 }));
-      }
-      return withHeaders(asset, {
-        "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "public, max-age=60",
-        ...previewNoIndex,
-      });
-    }
-
-    const asset = await env.ASSETS.fetch(request);
-    if (asset.status !== 404) {
-      const cache = path.startsWith("/config/")
-        ? "public, max-age=30"
-        : "public, max-age=300";
-      const type = contentTypeFor(path);
-      return withHeaders(asset, type ? { "Content-Type": type, "Cache-Control": cache } : { "Cache-Control": cache });
-    }
-
-    const notFound = await serveAsset(env, request, "/404.html");
-    if (notFound.status !== 404) {
-      return withHeaders(
-        notFound,
-        {
-          "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "no-store",
-        },
-        404,
-      );
-    }
-
-    return withHeaders(new Response("Not Found", { status: 404 }));
   },
 };

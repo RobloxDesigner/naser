@@ -1,3 +1,4 @@
+import { captchaError } from "./captcha.js";
 import { directoryStore } from "./directory-store.js";
 
 export const DIRECTORY_CATEGORIES = [
@@ -349,6 +350,8 @@ export async function handleDirectoryApi(request, env, path, helpers) {
     if (await ready.store.hitRateLimit(clientBucket(request, "listing"), RATE_LIMIT, RATE_WINDOW_MS)) {
       return jsonResponse({ ok: false, error: "Too many listing requests. Try again later." }, 429);
     }
+    const blocked = await captchaError(request, env, parsed.data);
+    if (blocked) return jsonResponse({ ok: false, error: blocked }, 400);
     const now = new Date().toISOString();
     const record = {
       id: crypto.randomUUID(),
@@ -391,6 +394,8 @@ export async function handleDirectoryApi(request, env, path, helpers) {
     if (await ready.store.hitRateLimit(clientBucket(request, "promo"), RATE_LIMIT, RATE_WINDOW_MS)) {
       return jsonResponse({ ok: false, error: "Too many promo requests. Try again later." }, 429);
     }
+    const blocked = await captchaError(request, env, parsed.data);
+    if (blocked) return jsonResponse({ ok: false, error: blocked }, 400);
     const now = new Date().toISOString();
     const record = {
       id: crypto.randomUUID(),
@@ -419,6 +424,8 @@ export async function handleDirectoryApi(request, env, path, helpers) {
     if (await ready.store.hitRateLimit(clientBucket(request, "featured"), RATE_LIMIT, RATE_WINDOW_MS)) {
       return jsonResponse({ ok: false, error: "Too many featured requests. Try again later." }, 429);
     }
+    const blocked = await captchaError(request, env, parsed.data);
+    if (blocked) return jsonResponse({ ok: false, error: blocked }, 400);
     const now = new Date().toISOString();
     const record = {
       id: crypto.randomUUID(),

@@ -1,3 +1,5 @@
+import { setupCaptcha } from "./captcha.js";
+
 const $ = (id) => document.getElementById(id);
 
 function show(id, message) {
@@ -23,6 +25,7 @@ async function post(path, body) {
 function bindListing() {
   const form = $("listing-form");
   if (!form) return;
+  const captcha = setupCaptcha(form);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     show("listing-warning", "");
@@ -37,12 +40,14 @@ function bindListing() {
         description: $("listing-description").value,
         contact: $("listing-contact").value,
         companyWebsite: $("listing-hp").value,
+        captchaToken: captcha.token(),
       });
       $("listing-form-panel").hidden = true;
       $("listing-result").hidden = false;
     } catch (error) {
       show("listing-warning", error.message);
     } finally {
+      captcha.reset();
       button.disabled = false;
     }
   });
@@ -51,6 +56,7 @@ function bindListing() {
 function bindPromo() {
   const form = $("promo-form");
   if (!form) return;
+  const captcha = setupCaptcha(form);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     show("promo-warning", "");
@@ -65,12 +71,14 @@ function bindPromo() {
         weeklyPrice: Number($("promo-price").value),
         contact: $("promo-contact").value,
         companyWebsite: $("promo-hp").value,
+        captchaToken: captcha.token(),
       });
       $("promo-form-panel").hidden = true;
       $("promo-result").hidden = false;
     } catch (error) {
       show("promo-warning", error.message);
     } finally {
+      captcha.reset();
       button.disabled = false;
     }
   });
@@ -79,6 +87,7 @@ function bindPromo() {
 function bindFeatured() {
   const form = $("featured-form");
   if (!form) return;
+  const captcha = setupCaptcha(form);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     show("featured-warning", "");
@@ -91,12 +100,14 @@ function bindFeatured() {
         note: $("featured-note").value,
         contact: $("featured-contact").value,
         companyWebsite: $("featured-hp").value,
+        captchaToken: captcha.token(),
       });
       $("featured-form-panel").hidden = true;
       $("featured-result").hidden = false;
     } catch (error) {
       show("featured-warning", error.message);
     } finally {
+      captcha.reset();
       button.disabled = false;
     }
   });
