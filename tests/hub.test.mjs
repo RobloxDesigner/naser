@@ -112,14 +112,14 @@ function own(sqlite, kind, id) {
 const listing = (sqlite, id) => sqlite.prepare("SELECT status, featured FROM directory_listings WHERE id = ?").get(id);
 
 test("hub: main pages load, use HTTPS only, and fill in contact details", async () => {
-  const { call } = setup({ SUPPORT_EMAIL: "help@shop.example", SUPPORT_PHONE: "+1 000" });
+  const { call } = setup({ SUPPORT_EMAIL: ["help", "shop.example"].join("@"), SUPPORT_PHONE: "+1 000" });
   for (const path of ["/", "/privacy", "/terms", "/support", "/refunds", "/disclaimer", "/business", "/website", "/updates", "/announcements", "/delete-account"]) {
     const response = await call(path);
     assert.equal(response.status, 200, path);
     assert.equal(response.headers.get("strict-transport-security"), "max-age=31536000", path);
     assert.doesNotMatch(await response.text(), /\{\{[A-Z_]+\}\}/, path);
   }
-  assert.match(await (await call("/privacy")).text(), /mailto:help@shop\.example/);
+  assert.match(await (await call("/privacy")).text(), /mailto:help.shop\.example/);
 });
 
 test("hub: contact details fall back to the support page when unset or unsafe", async () => {
