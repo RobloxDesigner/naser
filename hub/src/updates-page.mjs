@@ -1,6 +1,15 @@
 import { ANN_CSS, escapeHtml } from "./announce.mjs";
 var UPDATES = [
   {
+    date: "2026-12-24",
+    label: "Dec 24, 2026",
+    items: [
+      ["Cookie choice", "Visitor statistics on the home page now load only if you choose Allow. You can change your choice at the bottom of the home page or on the Privacy page."],
+      ["Delete your account", "Businesses that sign in can delete their account and everything linked to it. The Delete your data page explains how."],
+      ["Security", "Signing out now ends that sign-in everywhere it was copied, business sign-ins last 12 hours, and repeated sign-in attempts are limited more strictly."]
+    ]
+  },
+  {
     date: "2026-12-23",
     label: "Dec 23, 2026",
     items: [

@@ -2,6 +2,10 @@ import worker_social_verified_default from "./worker.social-verified.js";
 import { MAX_PAYLOAD_BYTES, announcementsPage, handleInteractions, homeSection, listAnnouncements } from "./announce.mjs";
 import { handleBotAnnouncement } from "./announce-bot-route.mjs";
 import { addLogLink, updatesPage } from "./updates-page.mjs";
+import { clearRateLimit, hitRateLimit } from "./rate-limit.mjs";
+import { CONSENT_JS } from "./consent.mjs";
+import { fillContacts } from "./contacts.mjs";
+import { deleteAccountPage } from "./delete-account.mjs";
 var HOME_ANCHOR = '  <footer class="shell site-footer">';
 var LOGIN_FAIL_LIMIT = 5;
 var LOGIN_WINDOW_MS = 15 * 60 * 1e3;
@@ -10,24 +14,6 @@ var QUOTE_WINDOW_MS = 60 * 60 * 1e3;
 function clientIp(request) {
   return String(request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "local").trim().slice(0, 80);
 }
-async function readBucket(env, bucket, now) {
-  const row = await env.DB.prepare("SELECT count, reset_at FROM directory_rate_limits WHERE bucket = ?").bind(bucket).first();
-  if (!row || Number(row.reset_at) <= now) return { count: 0, resetAt: 0 };
-  return { count: Number(row.count) || 0, resetAt: Number(row.reset_at) };
-}
-async function addToBucket(env, bucket, windowMs, now) {
-  const current = await readBucket(env, bucket, now);
-  if (!current.resetAt) {
-    await env.DB.prepare(
-      `INSERT INTO directory_rate_limits (bucket, count, reset_at) VALUES (?, 1, ?)
-         ON CONFLICT(bucket) DO UPDATE SET count = 1, reset_at = excluded.reset_at`
-    ).bind(bucket, now + windowMs).run();
-    return { count: 1, resetAt: now + windowMs };
-  }
-  const next = current.count + 1;
-  await env.DB.prepare("UPDATE directory_rate_limits SET count = ? WHERE bucket = ?").bind(next, bucket).run();
-  return { count: next, resetAt: current.resetAt };
-}
 function tooMany(message, resetAt, now) {
   const retry = Math.max(1, Math.ceil((resetAt - now) / 1e3));
   return new Response(JSON.stringify({ ok: false, error: message }), {
@@ -35,29 +21,36 @@ function tooMany(message, resetAt, now) {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "retry-after": String(retry), "x-content-type-options": "nosniff" }
   });
 }
+// Every try is counted before the password is checked, so a burst of parallel guesses can't slip through.
+// If the counter can't be reached, sign-in is refused rather than left unlimited.
 async function guardedAdminLogin(request, env, ctx) {
-  if (!env.DB) return worker_social_verified_default.fetch(request, env, ctx);
+  const unavailable = () => new Response(JSON.stringify({ ok: false, error: "Owner sign-in is not available right now. Try again in a minute." }), {
+    status: 503,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" }
+  });
+  if (!env.DB) return unavailable();
   const bucket = `admin-login-fail:${clientIp(request)}`;
   const now = Date.now();
   try {
-    const state = await readBucket(env, bucket, now);
-    if (state.count >= LOGIN_FAIL_LIMIT) return tooMany("Too many wrong passwords. Wait 15 minutes and try again.", state.resetAt, now);
+    const state = await hitRateLimit(env.DB, bucket, LOGIN_WINDOW_MS, now);
+    if (state.count > LOGIN_FAIL_LIMIT) return tooMany("Too many wrong passwords. Wait 15 minutes and try again.", state.resetAt, now);
   } catch {
+    return unavailable();
   }
   const response = await worker_social_verified_default.fetch(request, env, ctx);
-  try {
-    if (response.status === 401) await addToBucket(env, bucket, LOGIN_WINDOW_MS, now);
-    else if (response.status === 200) await env.DB.prepare("DELETE FROM directory_rate_limits WHERE bucket = ?").bind(bucket).run();
-  } catch {
+  if (response.status === 200) {
+    try {
+      await clearRateLimit(env.DB, bucket);
+    } catch {
+    }
   }
   return response;
 }
 async function guardedQuoteSubmit(request, env, ctx) {
   if (!env.DB) return worker_social_verified_default.fetch(request, env, ctx);
-  const bucket = `quote:${clientIp(request)}`;
   const now = Date.now();
   try {
-    const state = await addToBucket(env, bucket, QUOTE_WINDOW_MS, now);
+    const state = await hitRateLimit(env.DB, `quote:${clientIp(request)}`, QUOTE_WINDOW_MS, now);
     if (state.count > QUOTE_LIMIT) return tooMany("Too many requests from this connection. Please try again in an hour.", state.resetAt, now);
   } catch {
   }
@@ -78,6 +71,13 @@ function withPageHeaders(response) {
   for (const [name, value] of Object.entries(PAGE_HEADERS)) {
     if (!headers.has(name)) headers.set(name, value);
   }
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+// Tells browsers to use HTTPS for this host only. Subdomains are left out because they are run separately.
+function withTransportSecurity(request, response) {
+  if (new URL(request.url).protocol !== "https:") return response;
+  const headers = new Headers(response.headers);
+  headers.set("strict-transport-security", "max-age=31536000");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 async function serveMedia(request, env) {
@@ -123,6 +123,16 @@ async function route(request, env, ctx) {
       headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=30", "access-control-allow-origin": "*" }
     });
   }
+  if (path === "/js/consent.js" && (request.method === "GET" || request.method === "HEAD")) {
+    return new Response(request.method === "HEAD" ? null : CONSENT_JS, {
+      headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" }
+    });
+  }
+  if (path === "/delete-account" && (request.method === "GET" || request.method === "HEAD")) {
+    return new Response(request.method === "HEAD" ? null : deleteAccountPage(), {
+      headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "no-store" }
+    });
+  }
   if (path === "/changelog") return Response.redirect(new URL("/updates", url).toString(), 301);
   if (path === "/updates" && (request.method === "GET" || request.method === "HEAD")) {
     return new Response(request.method === "HEAD" ? null : updatesPage(), {
@@ -151,7 +161,7 @@ async function route(request, env, ctx) {
 }
 var hub_entry_default = {
   async fetch(request, env, ctx) {
-    return withPageHeaders(await route(request, env, ctx));
+    return withTransportSecurity(request, await fillContacts(withPageHeaders(await route(request, env, ctx)), env));
   }
 };
 export { hub_entry_default as default, withPageHeaders };
