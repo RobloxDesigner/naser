@@ -275,3 +275,123 @@ test("hub: browser scripts parse", () => {
   new vm.Script(CONSENT_JS);
   new vm.Script(`(async () => {${BUSINESS_JS}})`);
 });
+
+const tasksPath = "/api/admin/tasks";
+
+test("hub: private tasks require an active owner session and same-origin edits", async (t) => {
+  const { call } = setup(FACEBOOK);
+  const business = await facebookSignIn(t, call);
+  const cookie = await ownerCookie(call);
+  const list = await call(tasksPath, { cookie });
+  assert.equal(list.status, 200);
+  assert.equal(list.headers.get("cache-control"), "no-store");
+  const { tasks } = await list.json();
+  const item = tasksPath + "/" + tasks[0].id;
+  assert.equal((await call(tasksPath, { cookie: business.cookie })).status, 401);
+  for (const [method, path] of [["GET", tasksPath], ["POST", tasksPath], ["PATCH", item], ["DELETE", item]]) {
+    assert.equal((await call(path, { method })).status, 401);
+    if (method === "GET") continue;
+    for (const Origin of ["", "https://other.example"]) {
+      assert.equal((await call(path, { method, cookie, headers: { Origin } })).status, 403);
+    }
+  }
+  assert.deepEqual((await (await call(tasksPath, { cookie })).json()).tasks, tasks);
+  await call("/api/admin/logout", { method: "POST", cookie });
+  assert.equal((await call(tasksPath, { cookie })).status, 401);
+});
+
+test("hub: task changes persist, preserve omitted fields and never recreate removed tasks", async () => {
+  const { call } = setup();
+  const cookie = await ownerCookie(call);
+  const list = async () => (await (await call(tasksPath, { cookie })).json()).tasks;
+  const initial = await list();
+  assert.deepEqual(new Set(initial.map((task) => task.project)), new Set(["web", "directory", "siege", "roleplay", "hq", "studio"]));
+  assert.ok(initial.every((task) => task.status === "todo" && !task.assignee && !task.dueDate));
+  const create = await call(tasksPath, { method: "POST", cookie, body: { title: "  Check the roster  ", project: "siege" } });
+  assert.equal(create.status, 201);
+  const { task } = await create.json();
+  assert.equal(task.title, "Check the roster");
+  assert.equal(task.priority, "medium");
+  assert.equal(task.status, "todo");
+  assert.ok(Number.isFinite(Date.parse(task.updatedAt)));
+  const path = tasksPath + "/" + task.id;
+  const patch = (body) => call(path, { method: "PATCH", cookie, body });
+  const changes = { notes: "Player's report\nSecond line", status: "in_progress", priority: "high", assignee: "QA", dueDate: "2028-02-29" };
+  assert.equal((await patch(changes)).status, 200);
+  const { task: done } = await (await patch({ status: "done", dueDate: "" })).json();
+  assert.deepEqual(done, { ...task, ...changes, status: "done", dueDate: "", updatedAt: done.updatedAt });
+  assert.deepEqual(await list(), [done, ...initial]);
+  assert.equal((await call(path, { method: "DELETE", cookie })).status, 200);
+  assert.equal((await patch({ status: "todo" })).status, 404);
+  assert.deepEqual(await list(), initial);
+  const first = tasksPath + "/" + initial[0].id;
+  assert.equal((await call(first, { method: "DELETE", cookie })).status, 200);
+  assert.equal((await call(first, { method: "DELETE", cookie })).status, 404);
+  assert.deepEqual(await list(), initial.slice(1));
+});
+
+test("hub: task input is validated before writing", async () => {
+  const { call, sqlite } = setup();
+  const cookie = await ownerCookie(call);
+  const post = (body, headers) => call(tasksPath, { method: "POST", cookie, body, headers });
+  const { tasks } = await (await call(tasksPath, { cookie })).json();
+  const path = tasksPath + "/" + tasks[0].id;
+  for (const body of [{}, null, [], { title: " " }, { assignee: 123 }, { title: "x".repeat(121) },
+    { notes: "x".repeat(2001) }, { assignee: "x".repeat(81) }, { project: "other" }, { priority: "urgent" },
+    { status: "open" }, { dueDate: "2027-02-29" }, { dueDate: "01/01/2027" }, { id: "changed" }]) {
+    assert.equal((await call(path, { method: "PATCH", cookie, body })).status, 400);
+  }
+  assert.equal((await post({ title: "Missing project" })).status, 400);
+  assert.equal((await post({ project: "hq" })).status, 400);
+  assert.equal((await post({}, { "Content-Type": "text/plain" })).status, 415);
+  assert.equal((await post({ notes: "x".repeat(17000) })).status, 413);
+  assert.equal((await call(tasksPath, { method: "DELETE", cookie })).status, 405);
+  assert.deepEqual((await (await call(tasksPath, { cookie })).json()).tasks, tasks);
+  sqlite.exec("DROP TABLE staff_tasks");
+  assert.equal((await call(tasksPath, { cookie })).status, 503);
+});
+
+test("hub: staff page uses owner sessions, safe scripts and private responses", async (t) => {
+  const { call } = setup();
+  const business = await facebookSignIn(t, call);
+  const path = "/admin/staff";
+  for (const cookie of ["", business.cookie]) {
+    const page = await call(path, { cookie });
+    const html = await page.text();
+    assert.match(html, /Owner sign-in/);
+    assert.doesNotMatch(html, /id="work"|id="editor"/);
+    assert.equal(page.headers.get("cache-control"), "no-store");
+  }
+  const cookie = await ownerCookie(call);
+  const page = await call(path, { cookie });
+  const html = await page.text();
+  assert.equal(page.headers.get("cache-control"), "no-store");
+  assert.match(page.headers.get("x-robots-tag"), /noindex/);
+  assert.match(page.headers.get("content-security-policy"), /frame-ancestors 'none'/);
+  assert.match(html, /id="work"/);
+  assert.match(html, /id="editor"/);
+  assert.match(html, /https:\/\/naser\.trade\//);
+  for (const account of ["757naserllc", "@nasertrade", "@dev.naser", "DeveloperNaser", "backyards studios"]) {
+    assert.ok(html.includes(account), account);
+  }
+  for (const name of ["requests", "directory"]) {
+    assert.match(await (await call("/admin/" + name, { cookie })).text(), /href="\/admin\/staff"/);
+  }
+  assert.equal(await (await call(path, { cookie, method: "HEAD" })).text(), "");
+  assert.equal((await call(path, { cookie, method: "POST" })).status, 405);
+  const js = await call("/js/staff-hub.js");
+  assert.match(js.headers.get("content-type"), /javascript/);
+  new vm.Script(await js.text());
+  assert.match((await call("/staff-hub.css")).headers.get("content-type"), /text\/css/);
+  await call("/api/admin/logout", { cookie, method: "POST" });
+  assert.match(await (await call(path, { cookie })).text(), /Owner sign-in/);
+});
+
+test("hub: the home page points visitors to current Naser services", async () => {
+  const { call } = setup();
+  const home = await (await call("/")).text();
+  assert.match(home, /independent web studio, community hub and Roblox game development workspace in Newport News, Virginia/);
+  assert.match(home, /v0\.35 is in private beta on Roblox for approved playtesters/);
+  assert.match(home, /href="\/build">Naser Trade/);
+  assert.doesNotMatch(home, /trade\.naser|private beta opens December 23|id="editor"/);
+});

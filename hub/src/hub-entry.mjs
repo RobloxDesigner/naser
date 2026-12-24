@@ -1,4 +1,6 @@
-import worker_social_verified_default from "./worker.social-verified.js";
+import { handleStaffTasks } from "./staff-tasks.mjs";
+import { staffPage, staffAsset } from "./staff-page.mjs";
+import worker_social_verified_default, { ownerSignedIn } from "./worker.social-verified.js";
 import { MAX_PAYLOAD_BYTES, announcementsPage, handleInteractions, homeSection, listAnnouncements } from "./announce.mjs";
 import { handleBotAnnouncement } from "./announce-bot-route.mjs";
 import { addLogLink, updatesPage } from "./updates-page.mjs";
@@ -112,6 +114,19 @@ async function serveMedia(request, env) {
 async function route(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
+  if (path === "/api/admin/tasks" || path.startsWith("/api/admin/tasks/")) {
+    if (!await ownerSignedIn(request, env)) {
+      return Response.json({ error: "Sign in required." }, { status: 401, headers: { "cache-control": "no-store" } });
+    }
+    return handleStaffTasks(request, env, path);
+  }
+  if (path === "/admin/staff" || path === "/js/staff-hub.js" || path === "/staff-hub.css") {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
+    }
+    if (path === "/admin/staff") return staffPage(request, await ownerSignedIn(request, env));
+    return staffAsset(request, path);
+  }
   if (path === "/api/discord/interactions") return handleInteractions(request, env);
   if (path.startsWith("/media/") && (request.method === "GET" || request.method === "HEAD")) return serveMedia(request, env);
   if (path === "/api/admin/login" && request.method === "POST") return guardedAdminLogin(request, env, ctx);
