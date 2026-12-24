@@ -1,0 +1,157 @@
+import worker_social_verified_default from "./worker.social-verified.js";
+import { MAX_PAYLOAD_BYTES, announcementsPage, handleInteractions, homeSection, listAnnouncements } from "./announce.mjs";
+import { handleBotAnnouncement } from "./announce-bot-route.mjs";
+import { addLogLink, updatesPage } from "./updates-page.mjs";
+var HOME_ANCHOR = '  <footer class="shell site-footer">';
+var LOGIN_FAIL_LIMIT = 5;
+var LOGIN_WINDOW_MS = 15 * 60 * 1e3;
+var QUOTE_LIMIT = 8;
+var QUOTE_WINDOW_MS = 60 * 60 * 1e3;
+function clientIp(request) {
+  return String(request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "local").trim().slice(0, 80);
+}
+async function readBucket(env, bucket, now) {
+  const row = await env.DB.prepare("SELECT count, reset_at FROM directory_rate_limits WHERE bucket = ?").bind(bucket).first();
+  if (!row || Number(row.reset_at) <= now) return { count: 0, resetAt: 0 };
+  return { count: Number(row.count) || 0, resetAt: Number(row.reset_at) };
+}
+async function addToBucket(env, bucket, windowMs, now) {
+  const current = await readBucket(env, bucket, now);
+  if (!current.resetAt) {
+    await env.DB.prepare(
+      `INSERT INTO directory_rate_limits (bucket, count, reset_at) VALUES (?, 1, ?)
+         ON CONFLICT(bucket) DO UPDATE SET count = 1, reset_at = excluded.reset_at`
+    ).bind(bucket, now + windowMs).run();
+    return { count: 1, resetAt: now + windowMs };
+  }
+  const next = current.count + 1;
+  await env.DB.prepare("UPDATE directory_rate_limits SET count = ? WHERE bucket = ?").bind(next, bucket).run();
+  return { count: next, resetAt: current.resetAt };
+}
+function tooMany(message, resetAt, now) {
+  const retry = Math.max(1, Math.ceil((resetAt - now) / 1e3));
+  return new Response(JSON.stringify({ ok: false, error: message }), {
+    status: 429,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "retry-after": String(retry), "x-content-type-options": "nosniff" }
+  });
+}
+async function guardedAdminLogin(request, env, ctx) {
+  if (!env.DB) return worker_social_verified_default.fetch(request, env, ctx);
+  const bucket = `admin-login-fail:${clientIp(request)}`;
+  const now = Date.now();
+  try {
+    const state = await readBucket(env, bucket, now);
+    if (state.count >= LOGIN_FAIL_LIMIT) return tooMany("Too many wrong passwords. Wait 15 minutes and try again.", state.resetAt, now);
+  } catch {
+  }
+  const response = await worker_social_verified_default.fetch(request, env, ctx);
+  try {
+    if (response.status === 401) await addToBucket(env, bucket, LOGIN_WINDOW_MS, now);
+    else if (response.status === 200) await env.DB.prepare("DELETE FROM directory_rate_limits WHERE bucket = ?").bind(bucket).run();
+  } catch {
+  }
+  return response;
+}
+async function guardedQuoteSubmit(request, env, ctx) {
+  if (!env.DB) return worker_social_verified_default.fetch(request, env, ctx);
+  const bucket = `quote:${clientIp(request)}`;
+  const now = Date.now();
+  try {
+    const state = await addToBucket(env, bucket, QUOTE_WINDOW_MS, now);
+    if (state.count > QUOTE_LIMIT) return tooMany("Too many requests from this connection. Please try again in an hour.", state.resetAt, now);
+  } catch {
+  }
+  return worker_social_verified_default.fetch(request, env, ctx);
+}
+var PAGE_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-frame-options": "DENY",
+  "permissions-policy": "camera=(), microphone=(), geolocation=()",
+  "content-security-policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+};
+function withPageHeaders(response) {
+  const type = response.headers.get("content-type") || "";
+  if (!type.toLowerCase().includes("text/html")) return response;
+  if (response.headers.has("content-security-policy")) return response;
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(PAGE_HEADERS)) {
+    if (!headers.has(name)) headers.set(name, value);
+  }
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+async function serveMedia(request, env) {
+  if (!env.ASSETS) return new Response("Not found", { status: 404 });
+  const asset = await env.ASSETS.fetch(new Request(new URL(request.url).toString(), { method: "GET" }));
+  if (asset.status !== 200) return asset;
+  const headers = new Headers(asset.headers);
+  headers.set("accept-ranges", "bytes");
+  headers.set("cache-control", "public, max-age=86400");
+  headers.set("x-content-type-options", "nosniff");
+  if (request.method === "HEAD") return new Response(null, { status: 200, headers });
+  const range = (request.headers.get("range") || "").trim();
+  if (!range) return new Response(asset.body, { status: 200, headers });
+  const buf = await asset.arrayBuffer();
+  const size = buf.byteLength;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(range);
+  let start, end;
+  if (m && m[1] === "" && m[2] !== "") {
+    start = Math.max(0, size - Number(m[2]));
+    end = size - 1;
+  } else if (m && m[1] !== "") {
+    start = Number(m[1]);
+    end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1);
+  }
+  if (!m || start === void 0 || start >= size || start > end) {
+    return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
+  }
+  headers.set("content-range", `bytes ${start}-${end}/${size}`);
+  headers.set("content-length", String(end - start + 1));
+  return new Response(buf.slice(start, end + 1), { status: 206, headers });
+}
+async function route(request, env, ctx) {
+  const url = new URL(request.url);
+  const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
+  if (path === "/api/discord/interactions") return handleInteractions(request, env);
+  if (path.startsWith("/media/") && (request.method === "GET" || request.method === "HEAD")) return serveMedia(request, env);
+  if (path === "/api/admin/login" && request.method === "POST") return guardedAdminLogin(request, env, ctx);
+  if (path === "/api/quote-requests" && request.method === "POST") return guardedQuoteSubmit(request, env, ctx);
+  if (path === "/api/announcements" && request.method === "POST") return handleBotAnnouncement(request, env);
+  if (path === "/api/announcements" && (request.method === "GET" || request.method === "HEAD")) {
+    const items = await listAnnouncements(env);
+    return new Response(request.method === "HEAD" ? null : JSON.stringify({ announcements: items, maxPayloadBytes: MAX_PAYLOAD_BYTES }), {
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=30", "access-control-allow-origin": "*" }
+    });
+  }
+  if (path === "/changelog") return Response.redirect(new URL("/updates", url).toString(), 301);
+  if (path === "/updates" && (request.method === "GET" || request.method === "HEAD")) {
+    return new Response(request.method === "HEAD" ? null : updatesPage(), {
+      headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "public, max-age=300" }
+    });
+  }
+  if (path === "/announcements" && (request.method === "GET" || request.method === "HEAD")) {
+    const items = await listAnnouncements(env);
+    return new Response(request.method === "HEAD" ? null : addLogLink(announcementsPage(items)), {
+      headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "no-store" }
+    });
+  }
+  const response = await worker_social_verified_default.fetch(request, env, ctx);
+  if (request.method === "GET" && path === "/" && response.status === 200 && (response.headers.get("content-type") || "").includes("text/html")) {
+    const html = await response.text();
+    if (html.split(HOME_ANCHOR).length === 2 && !html.includes('id="announcements"')) {
+      const items = await listAnnouncements(env, 3);
+      const headers = new Headers(response.headers);
+      headers.delete("content-length");
+      headers.delete("etag");
+      return new Response(addLogLink(html.replace(HOME_ANCHOR, homeSection(items) + HOME_ANCHOR)), { status: 200, headers });
+    }
+    return new Response(html, { status: response.status, headers: response.headers });
+  }
+  return response;
+}
+var hub_entry_default = {
+  async fetch(request, env, ctx) {
+    return withPageHeaders(await route(request, env, ctx));
+  }
+};
+export { hub_entry_default as default, withPageHeaders };

@@ -24,7 +24,8 @@ test("codebase has no personal contact details or Rose branding", async () => {
   for (const file of files) {
     if (!TEXT.test(file) && !file.endsWith("LICENSE")) continue;
     if (file.endsWith("tests/privacy.test.mjs")) continue;
-    const text = await readFile(file, "utf8");
+    // Public Roblox profile links carry a 10-digit user number that looks like a phone number.
+    const text = (await readFile(file, "utf8")).replace(/https:\/\/www\.roblox\.com\/users\/\d+\/profile/g, "");
     if (/\bRose\b/.test(text)) hits.push(`${file}: Rose`);
     if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(text)) hits.push(`${file}: email`);
     if (/\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b/.test(text)) hits.push(`${file}: phone`);
