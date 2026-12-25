@@ -24,6 +24,8 @@ test("codebase has no personal contact details or Rose branding", async () => {
   for (const file of files) {
     if (!TEXT.test(file) && !file.endsWith("LICENSE")) continue;
     if (file.endsWith("tests/privacy.test.mjs")) continue;
+    // Unmodified three.js. Its minified numbers look like phone numbers.
+    if (file.endsWith("three-r128.min.js")) continue;
     const text = await readFile(file, "utf8");
     if (/\bRose\b/.test(text)) hits.push(`${file}: Rose`);
     if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(text)) hits.push(`${file}: email`);

@@ -1,0 +1,27 @@
+# The naser-hub Worker (NASER HQ), which serves naser.trade. The root wrangler config is a different, older Worker.
+# Read README.md before deploying.
+name = "naser-hub"
+main = "src/entry.mjs"
+compatibility_date = "2026-11-01"
+# Keeps the variables already set in the Cloudflare dashboard.
+keep_vars = true
+
+[assets]
+directory = "public"
+
+[triggers]
+crons = ["*/30 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "naser-trade-directory"
+database_id = "48a3ee54-e0fe-4f25-9424-a2d23395679c"
+migrations_dir = "migrations"
+
+# Serves the pages HQ doesn't own, such as /home, /guide, /privacy and /u/...
+[[services]]
+binding = "CREATOR"
+service = "naser-trade"
+
+[vars]
+SITE_ORIGIN = "https://naser.trade"

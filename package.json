@@ -5,7 +5,7 @@
   "description": "Naser LLC Newport News Post Card Studio for naser.trade",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node scripts/build.mjs && node --test tests/*.test.mjs && python3 scripts/check_site.py",
+    "test": "node scripts/build.mjs && node --test tests/*.test.mjs hq/tests/*.test.mjs && python3 scripts/check_site.py",
     "dev": "node scripts/build.mjs && node scripts/dev-server.mjs"
   }
 }
