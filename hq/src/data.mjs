@@ -1,13 +1,32 @@
+// "note" says what the account is. An empty url means the company link isn't confirmed yet.
 export const OFFICIAL_ACCOUNTS = [
-  { id: "tiktok", label: "TikTok", handle: "@nasertrade", url: "https://www.tiktok.com/@nasertrade", note: "Business account" },
-  { id: "instagram", label: "Instagram", handle: "@757naserllc", url: "https://www.instagram.com/757naserllc/", note: "Naser LLC" },
-  { id: "x", label: "X", handle: "@devnaserhim", url: "https://x.com/devnaserhim", note: "Main hub" },
-  { id: "facebook", label: "Facebook", handle: "Meelad Naser Fazlee", url: "", note: "Public figure page" },
-  { id: "nextdoor", label: "Nextdoor", handle: "Naser LLC", url: "", note: "Verified business" },
-  { id: "discord", label: "Discord", handle: "NASER HQ server", url: "https://discord.gg/CYS5uqkunY", note: "Community server \xB7 owner dev.naser" },
-  { id: "whatsapp", label: "WhatsApp", handle: "Naser LLC group", url: "https://chat.whatsapp.com/CUUWFrCEREcHy4JGbEMTDf", note: "Official group chat" },
-  { id: "roblox", label: "Roblox", handle: "DeveloperNaser", url: "", note: "Group: backyards studios" }
+  { id: "tiktok", label: "TikTok", handle: "@naserllc", url: "https://www.tiktok.com/@naserllc", note: "Official company account" },
+  { id: "instagram", label: "Instagram", handle: "@officalnaserllc", url: "https://www.instagram.com/officalnaserllc/", note: "Official company account" },
+  { id: "discord", label: "Discord", handle: "NASER HQ", url: "https://discord.gg/CYS5uqkunY", note: "Community server" },
+  { id: "youtube", label: "YouTube", handle: "Naser.TradeOffical", url: "https://www.youtube.com/channel/UCVawmLsFkTyLfxbjST-pdzg", note: "Official channel", onDiscord: true },
+  { id: "x", label: "X", handle: "@devnaserhim", url: "https://x.com/devnaserhim", note: "Naser's account", onDiscord: true },
+  { id: "github", label: "GitHub", handle: "RobloxDesigner", url: "https://github.com/RobloxDesigner", note: "Code", onDiscord: true },
+  { id: "roblox", label: "Roblox", handle: "DeveloperNaser", url: "https://www.roblox.com/users/9781784676/profile", note: "Developer account", onDiscord: true },
+  { id: "roblox", label: "Roblox", handle: "developernaseroff", url: "https://www.roblox.com/users/12112963968/profile", note: "Second account", onDiscord: true },
+  { id: "twitch", label: "Twitch", handle: "devnaser", url: "https://www.twitch.tv/devnaser", note: "Existing NASER channel" },
+  { id: "whatsapp", label: "WhatsApp", handle: "Naser LLC group", url: "https://chat.whatsapp.com/CUUWFrCEREcHy4JGbEMTDf", note: "Community group" },
+  { id: "facebook", label: "Facebook", handle: "Naser LLC", url: "", note: "Company page link pending confirmation" },
+  { id: "nextdoor", label: "Nextdoor", handle: "Naser LLC", url: "", note: "Company page link pending confirmation" },
+  { id: "google", label: "Google", handle: "Naser LLC", url: "", note: "Business profile link pending confirmation" }
 ];
+// The profile at /u/naser. onDiscord, here and above, means the account showed a check under Connections
+// on Naser's own Discord profile on December 25, 2026. Set it only after looking there.
+export const PROFILE = {
+  name: "Naser",
+  username: "dev.naser",
+  tagline: "He/Him/Dev",
+  status: "Building Hospital Siege",
+  onDiscordSince: "Nov 19, 2023",
+  sites: [
+    { id: "site", label: "Website", handle: "naser.trade", url: "https://naser.trade/", onDiscord: true },
+    { id: "site", label: "Website", handle: "www.naser.trade", url: "https://www.naser.trade/", onDiscord: true }
+  ]
+};
 export const COMPANY = {
   name: "Naser LLC",
   state: "Virginia",
@@ -45,6 +64,7 @@ export const AREAS = [
   { path: "/hq/dashboard", name: "my-business", label: "My business dashboard" }
 ];
 export const HUB_LINKS = [
+  { href: "/u/naser", label: "Official profile" },
   { href: "/home", label: "Naser Hub" },
   { href: "/home#profile", label: "Build your page" },
   { href: "/guide", label: "Guide" },

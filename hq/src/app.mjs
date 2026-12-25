@@ -5,6 +5,7 @@ import { badge, layout, notice, stories, coin, ownerPanel, announcementCard, bus
 import { brandLogo } from "./icons.mjs";
 import { privacyPage, deleteAccountPage, postDeleteAccount } from "./account.mjs";
 import { directoryPage, listFormPage, listSubmit, promotePage, liveQuests, questCard, questsPage, verifyPage, sitemap } from "./directory.mjs";
+import { profilePage } from "./profile.mjs";
 
 const HOUR = 60 * 60 * 1e3;
 const DAY = 24 * HOUR;
@@ -488,7 +489,7 @@ export async function handleHq(request, env, fetcher = fetch) {
     if (path === "/hub" || path === "/opportunities") return redirect("/home");
     if (path === "/updates" || path === "/changelog") return redirect("/hq/announcements");
   }
-  const OWN = ["/", "/hq", "/directory", "/directory/list", "/directory/promote", "/directory/quests", "/verify"];
+  const OWN = ["/", "/hq", "/directory", "/directory/list", "/directory/promote", "/directory/quests", "/verify", "/u/naser"];
   if (!OWN.includes(path) && !path.startsWith("/hq/")) return null;
   if (path === "/hq") return redirect("/");
   if (path === "/hq/api/places" && isRead) {
@@ -527,6 +528,7 @@ export async function handleHq(request, env, fetcher = fetch) {
   if (path === "/directory/promote") return promotePage(request, env, member);
   if (path === "/directory/quests") return questsPage(request, env, member);
   if (path === "/verify") return verifyPage(request, env, member);
+  if (path === "/u/naser") return profilePage(request, env, member);
   if (path === "/hq/announcements") return announcementsPage(request, env, member);
   if (path === "/hq/map") return mapPage(request, env, member);
   if (path === "/hq/verified") return verifiedPage(request, env, member);

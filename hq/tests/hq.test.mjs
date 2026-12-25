@@ -4,6 +4,7 @@ import { test } from "node:test";
 import worker, { rewriteLocation, toUpstream } from "../src/entry.mjs";
 import { finishSignIn } from "../src/auth.mjs";
 import { allow } from "../src/lib.mjs";
+import { OFFICIAL_ACCOUNTS, PROFILE } from "../src/data.mjs";
 import { addListing, get, ORIGIN, post, testEnv } from "./helpers.mjs";
 
 const ctx = { waitUntil() {} };
@@ -213,7 +214,7 @@ test("a path can't send the fallback to another host", () => {
 test("pages need no inline styles or scripts, which the security policy blocks", async () => {
   const env = testEnv();
   const { owner, staff } = await shopWithOwner(env);
-  for (const [path, cookie] of [["/"], ["/directory"], ["/hq/signin"], ["/hq/privacy"], ["/hq/b/shop"], ["/hq/dashboard", owner.cookie], ["/hq/account/delete", owner.cookie], ["/hq/admin", staff.cookie]]) {
+  for (const [path, cookie] of [["/"], ["/directory"], ["/u/naser"], ["/hq/signin"], ["/hq/privacy"], ["/hq/b/shop"], ["/hq/dashboard", owner.cookie], ["/hq/account/delete", owner.cookie], ["/hq/admin", staff.cookie]]) {
     const res = await send(env, get(path, cookie));
     assert.equal(res.status, 200, path);
     assert.doesNotMatch(await res.text(), /\sstyle=|<style|<script(?![^>]*src=)|\son[a-z]+=/i, path);
@@ -229,4 +230,18 @@ test("no contact details are in the public source, and the phone number comes fr
   }
   assert.doesNotMatch(await (await send(testEnv(), get("/verify"))).text(), /tel:/);
   assert.match(await (await send(testEnv({ SUPPORT_PHONE: ["757", "555", "0100"].join("-") }), get("/verify"))).text(), /href="tel:\+1757/);
+});
+
+test("the profile lists every confirmed account and checks only the ones linked on Discord", async () => {
+  const env = testEnv({ CREATOR: { fetch: async () => new Response("creator page") } });
+  const page = await (await send(env, get("/u/naser"))).text();
+  const rows = page.match(/<li><a [\s\S]*?<\/li>/g);
+  const confirmed = [...PROFILE.sites, ...OFFICIAL_ACCOUNTS].filter((a) => a.url);
+  assert.equal(rows.length, confirmed.length);
+  confirmed.forEach((a, i) => {
+    assert.ok(rows[i].includes(a.handle) && rows[i].includes(a.url), a.handle);
+    assert.equal(rows[i].includes("Linked on Discord"), Boolean(a.onDiscord), a.handle);
+  });
+  assert.doesNotMatch(page, /pending confirmation/);
+  assert.equal(await (await send(env, get("/u/someone"))).text(), "creator page");
 });
