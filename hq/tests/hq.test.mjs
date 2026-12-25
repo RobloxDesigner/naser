@@ -236,12 +236,14 @@ test("the profile lists every confirmed account and checks only the ones linked 
   const env = testEnv({ CREATOR: { fetch: async () => new Response("creator page") } });
   const page = await (await send(env, get("/u/naser"))).text();
   const rows = page.match(/<li><a [\s\S]*?<\/li>/g);
-  const confirmed = [...PROFILE.sites, ...OFFICIAL_ACCOUNTS].filter((a) => a.url);
+  const confirmed = [...PROFILE.sites, ...OFFICIAL_ACCOUNTS, ...PROFILE.personal].filter((a) => a.url);
   assert.equal(rows.length, confirmed.length);
   confirmed.forEach((a, i) => {
     assert.ok(rows[i].includes(a.handle) && rows[i].includes(a.url), a.handle);
     assert.equal(rows[i].includes("Linked on Discord"), Boolean(a.onDiscord), a.handle);
   });
   assert.doesNotMatch(page, /pending confirmation/);
+  const verify = await (await send(env, get("/verify"))).text();
+  for (const a of PROFILE.personal) assert.ok(!verify.includes(a.url), a.handle);
   assert.equal(await (await send(env, get("/u/someone"))).text(), "creator page");
 });

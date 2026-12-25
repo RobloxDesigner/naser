@@ -97,6 +97,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:5px}
 .pf-list a{display:flex;align-items:center;gap:12px;min-height:60px;padding:9px 14px;color:var(--text);text-decoration:none;transition:background .12s}.pf-list a:hover{background:#ffffff12}.pf-list a:focus-visible{outline-offset:-3px}.pf-list a>.i{color:var(--muted)}
 .pf-logo{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--c,#5d676e);color:#fff}.pf-logo .logo,.pf-logo .i{width:21px;height:21px}
 .pf-who{flex:1;min-width:0;overflow-wrap:anywhere}.pf-who>.small{display:block}.pf-check{color:var(--acc);margin-left:5px}.pf-check .ck{vertical-align:-2px}
+.pf-list+h3{margin-top:20px}
 .pf-side{display:grid;gap:14px}.pf-card{border-radius:16px;padding:14px;background:#1d1a1be6}.pf-card .btn{width:100%}
 .pf-act{display:flex;align-items:center;gap:12px;margin-bottom:12px}.pf-act div>span{display:block}.pf-act .pf-logo,.pf-art{width:52px;height:52px;border-radius:12px}.pf-art{flex:none;display:grid;place-items:center;background:var(--port);font:800 20px Saira,system-ui,sans-serif}.pf-since{margin:0}
 @media (max-width:1000px){.pf-cols{grid-template-columns:minmax(0,1fr)}}

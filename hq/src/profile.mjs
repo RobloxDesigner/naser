@@ -14,7 +14,7 @@ function connection(a) {
 }
 
 export function profilePage(request, env, member) {
-  const linked = [...PROFILE.sites, ...OFFICIAL_ACCOUNTS].filter((a) => a.url);
+  const official = [...PROFILE.sites, ...OFFICIAL_ACCOUNTS].filter((a) => a.url);
   const discord = OFFICIAL_ACCOUNTS.find((a) => a.id === "discord");
   const main = `<div class="pf">
   <canvas class="pf-fx" data-embers aria-hidden="true"></canvas>
@@ -24,11 +24,13 @@ export function profilePage(request, env, member) {
     <h2 class="pf-name">${esc(PROFILE.name)}</h2>
     <p class="pf-sub">${esc(PROFILE.username)} \xB7 ${esc(PROFILE.tagline)}</p>
     <p class="pf-bio">Founder of Naser Hub and ${esc(COMPANY.name)}.</p>
-    <p class="pf-safe"><strong>Only the sites and accounts on this page are official.</strong> Staff will never DM you. <a href="/verify">Check a link or message</a></p>
+    <p class="pf-safe"><strong>An account or site that isn't on this page isn't run by Naser LLC.</strong> Staff will never DM you. <a href="/verify">Check a link or message</a></p>
   </section>
   <div class="pf-cols">
-    <section class="pf-links" aria-labelledby="pf-links"><h3 id="pf-links">Connections</h3>
-      <ul class="pf-list">${linked.map(connection).join("")}</ul>
+    <section class="pf-links" aria-labelledby="pf-links"><h3 id="pf-links">Official Naser LLC sites and accounts</h3>
+      <ul class="pf-list">${official.map(connection).join("")}</ul>
+      <h3>Naser's own accounts</h3>
+      <ul class="pf-list">${PROFILE.personal.map(connection).join("")}</ul>
       <p class="small muted">A check means the site or account is linked on Naser's own Discord profile. It isn't a verification badge from that platform.</p>
     </section>
     <div class="pf-side">
@@ -42,5 +44,5 @@ export function profilePage(request, env, member) {
     </div>
   </div>
 </div>`;
-  return html(layout({ title: PROFILE.name, active: "/u/naser", member, main, path: "/u/naser", scripts: ["/hq/static/profile.js"], description: "Naser's official profile: every real Naser LLC site and account in one place." }));
+  return html(layout({ title: PROFILE.name, active: "/u/naser", member, main, path: "/u/naser", scripts: ["/hq/static/profile.js"], description: "Naser's official profile: the official Naser LLC sites and accounts, and Naser's own." }));
 }

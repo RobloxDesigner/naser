@@ -3,11 +3,7 @@ export const OFFICIAL_ACCOUNTS = [
   { id: "tiktok", label: "TikTok", handle: "@naserllc", url: "https://www.tiktok.com/@naserllc", note: "Official company account" },
   { id: "instagram", label: "Instagram", handle: "@officalnaserllc", url: "https://www.instagram.com/officalnaserllc/", note: "Official company account" },
   { id: "discord", label: "Discord", handle: "NASER HQ", url: "https://discord.gg/CYS5uqkunY", note: "Community server" },
-  { id: "youtube", label: "YouTube", handle: "Naser.TradeOffical", url: "https://www.youtube.com/channel/UCVawmLsFkTyLfxbjST-pdzg", note: "Official channel", onDiscord: true },
-  { id: "x", label: "X", handle: "@devnaserhim", url: "https://x.com/devnaserhim", note: "Naser's account", onDiscord: true },
-  { id: "github", label: "GitHub", handle: "RobloxDesigner", url: "https://github.com/RobloxDesigner", note: "Code", onDiscord: true },
-  { id: "roblox", label: "Roblox", handle: "DeveloperNaser", url: "https://www.roblox.com/users/9781784676/profile", note: "Developer account", onDiscord: true },
-  { id: "roblox", label: "Roblox", handle: "developernaseroff", url: "https://www.roblox.com/users/12112963968/profile", note: "Second account", onDiscord: true },
+  { id: "youtube", label: "YouTube", handle: "NASER", url: "https://www.youtube.com/channel/UCVawmLsFkTyLfxbjST-pdzg", note: "Connected channel", onDiscord: true },
   { id: "twitch", label: "Twitch", handle: "devnaser", url: "https://www.twitch.tv/devnaser", note: "Existing NASER channel" },
   { id: "whatsapp", label: "WhatsApp", handle: "Naser LLC group", url: "https://chat.whatsapp.com/CUUWFrCEREcHy4JGbEMTDf", note: "Community group" },
   { id: "facebook", label: "Facebook", handle: "Naser LLC", url: "", note: "Company page link pending confirmation" },
@@ -25,6 +21,13 @@ export const PROFILE = {
   sites: [
     { id: "site", label: "Website", handle: "naser.trade", url: "https://naser.trade/", onDiscord: true },
     { id: "site", label: "Website", handle: "www.naser.trade", url: "https://www.naser.trade/", onDiscord: true }
+  ],
+  // Naser's own accounts. They are not Naser LLC company accounts, so /verify does not list them.
+  personal: [
+    { id: "x", label: "X", handle: "@devnaserhim", url: "https://x.com/devnaserhim", note: "Personal account", onDiscord: true },
+    { id: "github", label: "GitHub", handle: "RobloxDesigner", url: "https://github.com/RobloxDesigner", note: "Code", onDiscord: true },
+    { id: "roblox", label: "Roblox", handle: "DeveloperNaser", url: "https://www.roblox.com/users/9781784676/profile", note: "Developer account", onDiscord: true },
+    { id: "roblox", label: "Roblox", handle: "developernaseroff", url: "https://www.roblox.com/users/12112963968/profile", note: "Second account", onDiscord: true }
   ]
 };
 export const COMPANY = {

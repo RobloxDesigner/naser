@@ -23,7 +23,7 @@ The sign-in callback addresses to register are `https://naser.trade/hq/auth/disc
 
 ## The profile page
 
-`/u/naser` lists the sites in `PROFILE` and every account in `OFFICIAL_ACCOUNTS` that has a link (`src/data.mjs`). An account gets a check only with `onDiscord: true`, which means it is linked on Naser's own Discord profile. Look there before setting it. Other `/u/...` pages still come from `naser-trade`.
+`/u/naser` lists the sites in `PROFILE` and every account in `OFFICIAL_ACCOUNTS` that has a link, then Naser's own accounts from `PROFILE.personal` (all in `src/data.mjs`). Only `OFFICIAL_ACCOUNTS` shows on `/verify`. An account gets a check only with `onDiscord: true`, which means it is linked on Naser's own Discord profile. Look there before setting it. Other `/u/...` pages still come from `naser-trade`.
 
 ## Tests
 
