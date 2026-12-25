@@ -24,6 +24,8 @@ test("codebase has no personal contact details or Rose branding", async () => {
   for (const file of files) {
     if (!TEXT.test(file) && !file.endsWith("LICENSE")) continue;
     if (file.endsWith("tests/privacy.test.mjs")) continue;
+    // Unmodified three.js. Its minified numbers look like phone numbers.
+    if (file.endsWith("three-r128.min.js")) continue;
     // Public Roblox profile links carry a 10-digit user number that looks like a phone number.
     const text = (await readFile(file, "utf8")).replace(/https:\/\/www\.roblox\.com\/users\/\d+\/profile/g, "");
     if (/\bRose\b/.test(text)) hits.push(`${file}: Rose`);
