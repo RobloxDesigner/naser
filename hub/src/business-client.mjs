@@ -92,13 +92,13 @@ function editForm(kind, record) {
     fields.details.value = record.details || "";
     form.append(field("Promo details", fields.details));
     const price = el("select", {});
-    for (const value of [10, 20]) {
-      const option = el("option", { value: String(value), text: "$" + value + " weekly" });
+    for (const value of [100, 200]) {
+      const option = el("option", { value: String(value), text: value === 200 ? "$200 a month, until canceled" : "$100 a week, until canceled" });
       option.selected = Number(record.weeklyPrice) === value;
       price.append(option);
     }
     fields.weeklyPrice = price;
-    form.append(field("Weekly promo", price));
+    form.append(field("Plan", price));
   }
   if (kind === "featured") {
     fields.note = el("textarea", { maxlength: "280" });

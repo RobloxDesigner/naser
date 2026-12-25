@@ -1,3 +1,6 @@
+import { withTrafficStats } from "./traffic-stats.mjs";
+import { creatorRoute, isCreatorPath } from "./creator-routes.mjs";
+import { mobileGuidePage } from "./mobile-guide.mjs";
 import { handleStaffTasks } from "./staff-tasks.mjs";
 import { staffPage, staffAsset } from "./staff-page.mjs";
 import worker_social_verified_default, { ownerSignedIn } from "./worker.social-verified.js";
@@ -9,6 +12,9 @@ import { CONSENT_JS } from "./consent.mjs";
 import { fillContacts } from "./contacts.mjs";
 import { deleteAccountPage } from "./delete-account.mjs";
 var HOME_ANCHOR = '  <footer class="shell site-footer">';
+var DIRECTORY_STORY = '  <section class="browse-panel" id="directory-story" aria-labelledby="directory-story-title"><div class="section-heading"><div><p class="kicker">Our backstory</p><h2 id="directory-story-title">How the 757 Directory started</h2><p class="lead">I started using computers at 10. I went from learning how they worked to building Roblox games, websites, and tools of my own. NASER HQ is where I share those projects with people anywhere. The 757 Directory is the local side of that work: a free way to find Newport News businesses and go straight to their websites.</p></div></div></section>\n';
+var QUICK_START_ANNOUNCEMENT = { "id": "naser-hq-quick-start-2026-12-24", "title": "NASER HQ 2026: Start here", "body": "The NASER HQ quick-start guide is here: https://naser.trade/mobile-guide. Start at https://naser.trade/ to find local businesses, list yours for free, or explore the creator page builder.\n\nFind or list a business: https://naser.trade/directory\nBuild a creator page: https://naser.trade/build\nRequest a website quote: https://naser.trade/website\n\nOn iPhone, open the site in Safari and choose Share > Add to Home Screen. On Android, open it in Chrome and look for a home-screen shortcut in the three-dot menu. This opens the website, not a native app. No public App Store or Google Play launch is confirmed.\n\nHospital Siege remains in private testing. Follow its progress at https://hospital.naser.trade/ or get help at https://naser.trade/support", "author": "NASER HQ", "createdAt": "2026-12-24T23:20:43.433Z" };
+var DIRECTORY_ANNOUNCEMENT = { "id": "naser-hq-directory-story-2026-12-24", "title": "How NASER HQ got started", "body": "I started using computers at 10. That grew into building games, websites, and tools through NASER HQ. The 757 Directory helps people discover Newport News businesses, and Hospital Siege is still in private testing. I am sharing what I am building and what is next at naser.trade.", "author": "NASER HQ", "createdAt": "2026-12-24T22:48:00.000Z" };
 var LOGIN_FAIL_LIMIT = 5;
 var LOGIN_WINDOW_MS = 15 * 60 * 1e3;
 var QUOTE_LIMIT = 8;
@@ -75,6 +81,11 @@ function withPageHeaders(response) {
   }
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
+async function finishResponse(request, env, response) {
+  // Creator pages come from another Worker, so their content is passed through as it is.
+  const creatorPage = env.CREATOR && isCreatorPath(new URL(request.url));
+  return withTransportSecurity(request, creatorPage ? response : await fillContacts(response, env));
+}
 // Tells browsers to use HTTPS for this host only. Subdomains are left out because they are run separately.
 function withTransportSecurity(request, response) {
   if (new URL(request.url).protocol !== "https:") return response;
@@ -129,6 +140,7 @@ async function route(request, env, ctx) {
   }
   if (path === "/api/discord/interactions") return handleInteractions(request, env);
   if (path.startsWith("/media/") && (request.method === "GET" || request.method === "HEAD")) return serveMedia(request, env);
+  if (env.CREATOR && isCreatorPath(url)) return creatorRoute(request, env);
   if (path === "/api/admin/login" && request.method === "POST") return guardedAdminLogin(request, env, ctx);
   if (path === "/api/quote-requests" && request.method === "POST") return guardedQuoteSubmit(request, env, ctx);
   if (path === "/api/announcements" && request.method === "POST") return handleBotAnnouncement(request, env);
@@ -143,7 +155,7 @@ async function route(request, env, ctx) {
       headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" }
     });
   }
-  if (path === "/delete-account" && (request.method === "GET" || request.method === "HEAD")) {
+  if (path === "/delete-business-account" && (request.method === "GET" || request.method === "HEAD")) {
     return new Response(request.method === "HEAD" ? null : deleteAccountPage(), {
       headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "no-store" }
     });
@@ -154,13 +166,27 @@ async function route(request, env, ctx) {
       headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "public, max-age=300" }
     });
   }
+  if (path === "/mobile-guide" && (request.method === "GET" || request.method === "HEAD")) {
+    return new Response(request.method === "HEAD" ? null : mobileGuidePage(), {
+      headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "public, max-age=120", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" }
+    });
+  }
   if (path === "/announcements" && (request.method === "GET" || request.method === "HEAD")) {
     const items = await listAnnouncements(env);
-    return new Response(request.method === "HEAD" ? null : addLogLink(announcementsPage(items)), {
+    return new Response(request.method === "HEAD" ? null : addLogLink(announcementsPage([QUICK_START_ANNOUNCEMENT, DIRECTORY_ANNOUNCEMENT, ...items])), {
       headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "no-store" }
     });
   }
   const response = await worker_social_verified_default.fetch(request, env, ctx);
+  if (request.method === "GET" && path === "/directory" && response.status === 200 && (response.headers.get("content-type") || "").includes("text/html")) {
+    const html = await response.text();
+    const anchor = "  </main>";
+    if (html.split(anchor).length !== 2 || !html.includes('id="browse"')) return new Response(html, response);
+    const headers = new Headers(response.headers);
+    headers.delete("content-length");
+    headers.delete("etag");
+    return new Response(html.replace(anchor, DIRECTORY_STORY + anchor), { status: 200, headers });
+  }
   if (request.method === "GET" && path === "/" && response.status === 200 && (response.headers.get("content-type") || "").includes("text/html")) {
     const html = await response.text();
     if (html.split(HOME_ANCHOR).length === 2 && !html.includes('id="announcements"')) {
@@ -174,9 +200,13 @@ async function route(request, env, ctx) {
   }
   return response;
 }
+var statsWorker = withTrafficStats({ fetch: (request, env, ctx) => route(request, env, ctx) });
 var hub_entry_default = {
+  async scheduled(controller, env, ctx) {
+    return statsWorker.scheduled(controller, env, ctx);
+  },
   async fetch(request, env, ctx) {
-    return withTransportSecurity(request, await fillContacts(withPageHeaders(await route(request, env, ctx)), env));
+    return finishResponse(request, env, withPageHeaders(await statsWorker.fetch(request, env, ctx)));
   }
 };
 export { hub_entry_default as default, withPageHeaders };

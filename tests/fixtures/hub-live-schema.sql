@@ -35,6 +35,7 @@ CREATE TABLE directory_promos (
   updated_at TEXT NOT NULL,
   reviewed_at TEXT
 );
+CREATE INDEX directory_promos_public ON directory_promos (status, ends_at);
 CREATE TABLE directory_featured_requests (
   id TEXT PRIMARY KEY,
   listing_id TEXT,

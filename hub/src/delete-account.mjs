@@ -4,6 +4,7 @@ export function deleteAccountPage() {
 <h3>If you signed in with Google, Apple or Facebook</h3><ol><li>Open <a href="/business">Business sign-in</a> and sign in the same way you did before.</li><li>Choose <strong>Delete my account</strong> at the bottom of the page, then confirm.</li></ol><p>This deletes your name, email address and account ID right away, along with every listing, promo request and featured spot request linked to the account.</p>
 <h3>If you can't sign in, or sent something without signing in</h3><p>Email <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a> and say what you want deleted. We may ask you to show that the request is yours. Never send a password or a sign-in code.</p>
 <h3>What we may keep</h3><p>Square keeps its own payment records, and we keep the records tax law requires.</p>
+<h3>Creator pages</h3><p>A NASER HQ creator page uses a separate account. <a href="/delete-account">Delete a creator account</a>.</p>
 <h3>Remove access at the provider</h3><p>You can also remove naser.trade from the connected apps in your Google, Apple or Facebook account settings.</p>
 </div><p class="legal-links"><a href="/terms">Terms</a> &middot; <a href="/privacy">Privacy</a> &middot; <a href="/support">Support</a></p></main><footer class="shell site-footer"><span>&copy; 2026 Naser LLC</span><span>BUILT IN PUBLIC</span></footer></body></html>`;
 }

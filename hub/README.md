@@ -1,6 +1,6 @@
 # naser-hub
 
-This is the source of the Worker that serves naser.trade. It was copied from the deployed Worker, then changed. The rest of this repository is the older post-card site, which deploys to a different Worker.
+This is the source of the Worker that serves naser.trade. It was copied from the deployed Worker, last on December 25, 2026, then changed. Edits made straight to the live Worker after that are not here, so compare before you deploy. The rest of this repository is the older post-card site, which deploys to a different Worker.
 
 ## Before you merge or deploy
 
@@ -16,8 +16,17 @@ Cloudflare builds `naser-hub` from this repository. While that build uses the re
 
 2. **Set the contact details** as variables on the `naser-hub` Worker in Cloudflare: `SUPPORT_EMAIL`, `LEGAL_EMAIL` and `SUPPORT_PHONE`. They are left out of the code because the repository is public. A page links to Support where one is missing, and the Support page itself needs `SUPPORT_EMAIL`.
 3. **Update the database first**, from the `hub` folder: `npx wrangler d1 migrations apply naser-trade-directory --remote`. If the Worker is deployed first, owner and business sign-in stop working until this is done.
-4. **Check the date** of the newest entry in `src/updates-page.mjs`.
-5. Deploy from the `hub` folder with `npx wrangler deploy`. Compare the domains and variables it reports with the dashboard before you confirm.
+4. **Keep the creator pages.** The live Worker sends pages such as `/dashboard`, `/staff` and `/u/...` to another Worker through a service binding named `CREATOR`. The code can't show which Worker that is, so look it up under the live Worker's bindings and add it to `wrangler.toml`. Without it, those pages stop working.
+
+   ```toml
+   [[services]]
+   binding = "CREATOR"
+   service = "name-of-the-creator-worker"
+   ```
+
+5. **Set the Slack channel for site stats**, if you use that post, as the variable `SLACK_STATS_CHANNEL`. The live code has the channel built in. It is left out here because the repository is public.
+6. **Check the date** of the newest entry in `src/updates-page.mjs`.
+7. Deploy from the `hub` folder with `npx wrangler deploy`. Compare the domains and variables it reports with the dashboard before you confirm.
 
 Everyone who is signed in stays signed in until their cookie runs out.
 
@@ -27,7 +36,7 @@ The button stays hidden until the Worker has the secrets `FACEBOOK_APP_ID` and `
 
 - OAuth redirect address: `https://naser.trade/auth/facebook/callback`
 - Privacy policy: `https://naser.trade/privacy`
-- Data deletion instructions: `https://naser.trade/delete-account`
+- Data deletion instructions: `https://naser.trade/delete-business-account`
 
 ## Tests
 

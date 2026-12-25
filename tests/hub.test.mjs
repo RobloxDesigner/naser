@@ -113,7 +113,7 @@ const listing = (sqlite, id) => sqlite.prepare("SELECT status, featured FROM dir
 
 test("hub: main pages load, use HTTPS only, and fill in contact details", async () => {
   const { call } = setup({ SUPPORT_EMAIL: ["help", "shop.example"].join("@"), SUPPORT_PHONE: "+1 000" });
-  for (const path of ["/", "/privacy", "/terms", "/support", "/refunds", "/disclaimer", "/business", "/website", "/updates", "/announcements", "/delete-account"]) {
+  for (const path of ["/", "/privacy", "/terms", "/support", "/refunds", "/disclaimer", "/business", "/website", "/updates", "/announcements", "/delete-business-account", "/mobile-guide", "/stats"]) {
     const response = await call(path);
     assert.equal(response.status, 200, path);
     assert.equal(response.headers.get("strict-transport-security"), "max-age=31536000", path);
@@ -124,7 +124,7 @@ test("hub: main pages load, use HTTPS only, and fill in contact details", async 
 
 test("hub: contact details fall back to the support page when unset or unsafe", async () => {
   for (const extra of [{}, { SUPPORT_EMAIL: '"><script>x</script>', SUPPORT_PHONE: "<b>" }]) {
-    const html = await (await setup(extra).call("/delete-account")).text();
+    const html = await (await setup(extra).call("/delete-business-account")).text();
     assert.doesNotMatch(html, /\{\{|mailto:|<script>x/);
     assert.match(html, /Email <a href="\/support">Support<\/a>/);
   }
@@ -394,4 +394,41 @@ test("hub: the home page points visitors to current Naser services", async () =>
   assert.match(home, /v0\.35 is in private beta on Roblox for approved playtesters/);
   assert.match(home, /href="\/build">Naser Trade/);
   assert.doesNotMatch(home, /trade\.naser|private beta opens December 23|id="editor"/);
+});
+
+const PROMO = { businessName: "Shop", websiteUrl: "https://shop.example/", headline: "Sale", details: "", contact: "owner at the shop" };
+
+test("hub: sponsored listing requests save at the prices the site sells", async () => {
+  const { sqlite, call } = setup();
+  for (const weeklyPrice of [100, 200]) {
+    const response = await call("/api/directory/promos", { method: "POST", body: { ...PROMO, weeklyPrice } });
+    assert.ok(response.ok, `${weeklyPrice}: ${response.status} ${await response.text()}`);
+  }
+  assert.deepEqual(sqlite.prepare("SELECT weekly_price AS price FROM directory_promos ORDER BY price").all().map((row) => row.price), [100, 200]);
+  assert.equal((await call("/api/directory/promos", { method: "POST", body: { ...PROMO, weeklyPrice: 10 } })).status, 400);
+});
+
+test("hub: the price migration keeps old sponsored listings", () => {
+  const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec(liveSchema);
+  const add = "INSERT INTO directory_promos (id, business_name, website_url, headline, weekly_price, created_at, updated_at) VALUES (?, 'Shop', 'https://shop.example/', 'Sale', ?, ?, ?)";
+  sqlite.prepare(add).run("old", 20, NOW, NOW);
+  assert.throws(() => sqlite.prepare(add).run("new", 100, NOW, NOW), /CHECK/);
+  for (const sql of migrations) sqlite.exec(sql);
+  sqlite.prepare(add).run("new", 100, NOW, NOW);
+  assert.equal(sqlite.prepare("SELECT weekly_price AS price FROM directory_promos WHERE id = 'old'").get().price, 20);
+});
+
+test("hub: creator pages go to the creator Worker unchanged, over HTTPS only", async () => {
+  const seen = [];
+  const CREATOR = { fetch: async (request) => { seen.push(new URL(request.url).pathname); return new Response("creator {{SUPPORT_EMAIL}}", { headers: { "content-type": "text/html" } }); } };
+  const { call } = setup({ CREATOR });
+  for (const path of ["/delete-account", "/dashboard", "/u/someone"]) {
+    const response = await call(path);
+    assert.equal(await response.text(), "creator {{SUPPORT_EMAIL}}");
+    assert.ok(response.headers.get("strict-transport-security"));
+  }
+  assert.deepEqual(seen, ["/delete-account", "/dashboard", "/u/someone"]);
+  assert.match(await (await call("/delete-business-account")).text(), /Delete my account/);
+  assert.equal(seen.length, 3);
 });

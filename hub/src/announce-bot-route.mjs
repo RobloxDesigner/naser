@@ -36,7 +36,8 @@ async function handleBotAnnouncement(request, env) {
   if (!SNOWFLAKE.test(id) || !SNOWFLAKE.test(authorId) || !SNOWFLAKE.test(guildId)) return json2({ ok: false, error: "id, authorId and guildId must be Discord IDs" }, 400);
   const users = csv2(env.ANNOUNCE_USER_IDS || env.OWNER_DISCORD_IDS);
   const guilds = csv2(env.ANNOUNCE_GUILD_IDS);
-  const roleOk = a.viaRole === true && csv2(env.ANNOUNCE_ROLE_IDS).length > 0 && guilds.length > 0;
+  const staffGuild = String(env.ANNOUNCE_BOT_STAFF_GUILD || "").trim();
+  const roleOk = a.viaRole === true && (csv2(env.ANNOUNCE_ROLE_IDS).length > 0 && guilds.length > 0 || SNOWFLAKE.test(staffGuild) && guildId === staffGuild);
   if (guilds.length && !guilds.includes(guildId)) return json2({ ok: false, error: "/announce isn't turned on for this server." }, 403);
   if (!users.includes(authorId) && !roleOk) return json2({ ok: false, error: "Only the owner and approved staff can use /announce." }, 403);
   const body = cleanText(a.body);
