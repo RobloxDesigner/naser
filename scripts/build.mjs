@@ -1,6 +1,9 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { stopIfBlocked } from "./deploy-guard.mjs";
+
+stopIfBlocked("root");
 
 const root = join(fileURLToPath(new URL("..", import.meta.url)));
 const dist = join(root, "dist");
