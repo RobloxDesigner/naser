@@ -6,6 +6,10 @@ compatibility_date = "2026-11-01"
 # Keeps the variables already set in the Cloudflare dashboard.
 keep_vars = true
 
+# Stops Cloudflare builds that were not set up for this folder.
+[build]
+command = "node ../scripts/deploy-guard.mjs hub"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "naser-trade-directory"

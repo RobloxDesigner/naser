@@ -1,10 +1,13 @@
-# naser-hub
+# naser-hub (earlier version)
 
-This is the source of the Worker that serves naser.trade. It was copied from the deployed Worker, last on December 25, 2026, then changed. Edits made straight to the live Worker after that are not here, so compare before you deploy. The rest of this repository is the older post-card site, which deploys to a different Worker.
+> [!WARNING]
+> **Don't deploy this folder.** naser.trade now runs NASER HQ, whose source is in `hq/`. Deploying `hub/` would replace it with the earlier site. It is kept for its security fixes, staff hub and account deletion, which can be reused.
 
-## Before you merge or deploy
+This is the source of the Worker that served naser.trade before NASER HQ. It was copied from the deployed Worker, last on December 25, 2026, then changed. Edits made straight to the live Worker after that are not here, so compare before you deploy. The rest of this repository is the older post-card site, which deploys to a different Worker.
 
-Cloudflare builds `naser-hub` from this repository. While that build uses the repository's root folder, it builds the older post-card site. In Cloudflare, open `naser-hub`, then Settings, then Build, and set the root directory to `hub` before merging to `main`.
+## Before you deploy
+
+`scripts/deploy-guard.mjs` stops Cloudflare builds of this folder unless the build variable `DEPLOY_SITE` is `hub`. The steps below only matter if you ever go back to this version.
 
 1. **Keep the trailer video.** The live site serves `/media/hospital-siege-teaser-v2.mp4` from a static asset that is not in this repository. Put the file at `hub/public/media/hospital-siege-teaser-v2.mp4` and add this to `wrangler.toml`. Without it, the trailer on the home page stops working.
 
