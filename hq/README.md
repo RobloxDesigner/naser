@@ -12,7 +12,7 @@ This is the source of the `naser-hub` Worker, which serves naser.trade. It was r
 
 | Name | Kind | What it does |
 | --- | --- | --- |
-| `HQ_SESSION_SECRET` | Secret | Signs session cookies. At least 16 characters; use a long random one. `SESSION_SECRET` is used if this is missing. |
+| `HQ_SESSION_SECRET` | Secret | Signs session cookies. At least 16 characters; use a long random one. Changing it signs everyone out, and someone suspended after deleting their account could then return. `SESSION_SECRET` is used if this is missing. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Secret | Shows the Discord button |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Secret | Shows the Google button |
 | `HQ_ADMIN_IDS` | Variable | Member IDs, separated by commas, that can open `/hq/admin`. Your ID is on your dashboard after you sign in. |

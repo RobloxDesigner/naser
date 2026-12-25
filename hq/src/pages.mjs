@@ -26,6 +26,7 @@ const MESSAGES = {
     notowner: "This business hasn't been claimed by its owner yet, so it can't take messages.",
     forbidden: "That isn't available to your account.",
     duplicate: "You already did that.",
+    signout: "You're signed out in this browser, but we couldn't end the session on our side. If someone else may have used your account, contact Support.",
     suspended: "This account is suspended. If you think that's a mistake, contact Support."
   }
 };

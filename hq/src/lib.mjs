@@ -123,18 +123,24 @@ async function tokenHash(token) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(String(token))));
   return [...digest].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+// The same sign-in always gets the same member ID, so deleting an account and coming back doesn't clear a suspension or an open report.
+export async function memberIdFor(env, provider, sub) {
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", await hmacKey(env), enc.encode(`member:${provider}:${sub}`)));
+  return "m_" + [...sig.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 // Signed out, suspended and deleted members all stop here. If the check can't run, nobody is signed in.
 export async function currentMember(request, env) {
   if (!env.DB) return null;
   const token = readCookie(request, SESSION_COOKIE);
-  const id = await verifyValue(env, token);
-  if (!id) return null;
+  // created_at ties the session to this account, so sessions from before a deletion stay dead if the person comes back.
+  const [id, createdAt] = (await verifyValue(env, token)).split("|");
+  if (!id || !createdAt) return null;
   try {
     return await env.DB.prepare(
-      `SELECT id, provider, display_name FROM hq_members WHERE id = ?1
+      `SELECT id, provider, display_name FROM hq_members WHERE id = ?1 AND created_at = ?3
          AND NOT EXISTS (SELECT 1 FROM hq_suspensions WHERE member_id = ?1)
          AND NOT EXISTS (SELECT 1 FROM hq_revoked_sessions WHERE token_hash = ?2)`
-    ).bind(id, await tokenHash(token)).first() || null;
+    ).bind(id, await tokenHash(token), createdAt).first() || null;
   } catch (err) {
     console.error("session check failed", err);
     return null;
@@ -149,6 +155,7 @@ export async function revokeSession(request, env) {
   await env.DB.prepare("INSERT OR IGNORE INTO hq_revoked_sessions (token_hash, expires_at) VALUES (?, ?)").bind(await tokenHash(token), now + SESSION_MS).run();
 }
 export async function isSuspended(env, memberId) {
+  if (!memberId) return false;
   return Boolean(await env.DB.prepare("SELECT 1 AS x FROM hq_suspensions WHERE member_id = ?").bind(memberId).first());
 }
 export function isAdmin(env, member) {

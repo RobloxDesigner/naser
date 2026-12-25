@@ -29,17 +29,18 @@ async function announcements(env, limit = 20) {
 }
 async function profileFor(env, listingId) {
   const row = await env.DB.prepare("SELECT listing_id, owner_member_id, services, square_link FROM hq_business_profiles WHERE listing_id = ?").bind(listingId).first();
+  const suspended = await isSuspended(env, row?.owner_member_id);
   let services = [];
   try {
     services = row ? JSON.parse(row.services || "[]") : [];
   } catch {
     services = [];
   }
-  return { owner: row?.owner_member_id || "", services: Array.isArray(services) ? services.slice(0, 20) : [], square: row?.square_link || "" };
+  return { owner: row?.owner_member_id || "", services: Array.isArray(services) ? services.slice(0, 20) : [], square: suspended ? "" : row?.square_link || "", suspended };
 }
 async function verifiedMember(env, memberId) {
   if (!memberId) return null;
-  return env.DB.prepare("SELECT entity_name, entity_state, recommended FROM hq_verifications WHERE member_id = ? AND status = 'approved' ORDER BY reviewed_at DESC LIMIT 1").bind(memberId).first();
+  return env.DB.prepare("SELECT entity_name, entity_state, recommended FROM hq_verifications WHERE member_id = ? AND status = 'approved' AND member_id NOT IN (SELECT member_id FROM hq_suspensions) ORDER BY reviewed_at DESC LIMIT 1").bind(memberId).first();
 }
 function page(opts) {
   return html(layout(opts), { scriptSrc: opts.scriptSrc || "" });
@@ -121,6 +122,7 @@ async function businessPage(request, env, member, id) {
   const reviewForm = member ? `<form method="post" action="/hq/b/${esc(b.id)}/review" class="stack"><label>Rating <select name="rating" required><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select></label><label>Your review <textarea name="body" maxlength="600" rows="3" placeholder="What was it like?"></textarea></label><button class="btn" type="submit">Post review</button></form>` : `<p><a class="btn ghost" href="/hq/signin?next=${encodeURIComponent("/hq/b/" + b.id)}">Sign in to write a review</a></p>`;
   let messageBox;
   if (!profile.owner) messageBox = `<p class="small muted">This business hasn't been claimed by its owner yet.${member ? ` Are you the owner? <a href="/hq/dashboard?claim=${encodeURIComponent(b.id)}">Claim it</a>.` : ""}</p>`;
+  else if (profile.suspended) messageBox = `<p class="small muted">This business can't take messages right now.</p>`;
   else if (!member) messageBox = `<p><a class="btn ghost" href="/hq/signin?next=${encodeURIComponent("/hq/b/" + b.id)}">Sign in to message the owner</a></p>`;
   else if (member.id === profile.owner) messageBox = `<p class="small">You own this listing. <a href="/hq/dashboard">Edit it in your dashboard</a>.</p>`;
   else messageBox = `<form method="post" action="/hq/b/${esc(b.id)}/message" class="stack"><label>Message the owner <textarea name="body" maxlength="1000" rows="3" required></textarea></label><button class="btn" type="submit">Send message</button></form>`;
@@ -144,7 +146,7 @@ async function businessPage(request, env, member, id) {
   return page({ title: b.business_name, active: "/directory", member, main, notice: notice(url), right: ownerPanel(), path: "/hq/b/" + b.id, description: (b.description || b.business_name) + " \xB7 NASER HQ local directory" });
 }
 async function verifiedPage(request, env, member) {
-  const rows = (await env.DB.prepare("SELECT v.entity_name, v.entity_state, v.recommended, m.display_name FROM hq_verifications v JOIN hq_members m ON m.id = v.member_id WHERE v.status = 'approved' ORDER BY v.reviewed_at DESC LIMIT 100").all()).results || [];
+  const rows = (await env.DB.prepare("SELECT v.entity_name, v.entity_state, v.recommended, m.display_name FROM hq_verifications v JOIN hq_members m ON m.id = v.member_id WHERE v.status = 'approved' AND v.member_id NOT IN (SELECT member_id FROM hq_suspensions) ORDER BY v.reviewed_at DESC LIMIT 100").all()).results || [];
   const main = `<section class="card">
   <h2>Verified members</h2>
   <p>Members with a verified badge showed Naser LLC staff a public state business registration, and staff checked it by hand. Members with a Google Play developer page also get a Recommended tag.</p>
@@ -267,7 +269,7 @@ async function adminPage(request, env, member) {
     env.DB.prepare("SELECT c.id, c.note, c.created_at, d.business_name, m.display_name FROM hq_claims c LEFT JOIN directory_listings d ON d.id = c.listing_id LEFT JOIN hq_members m ON m.id = c.member_id WHERE c.status = 'pending' ORDER BY c.created_at LIMIT 50").all(),
     env.DB.prepare("SELECT v.*, m.display_name FROM hq_verifications v LEFT JOIN hq_members m ON m.id = v.member_id WHERE v.status = 'pending' ORDER BY v.created_at LIMIT 50").all(),
     env.DB.prepare(
-      `SELECT r.id, r.kind, r.reason, m.id AS about_id, m.display_name AS about_name, COALESCE(rv.body, ms.body, '') AS content
+      `SELECT r.id, r.kind, r.reason, CASE r.kind WHEN 'member' THEN r.target_id ELSE m.id END AS about_id, m.display_name AS about_name, COALESCE(rv.body, ms.body, '') AS content
          FROM hq_reports r
          LEFT JOIN hq_reviews rv ON r.kind = 'review' AND rv.id = r.target_id
          LEFT JOIN hq_messages ms ON r.kind = 'message' AND ms.id = r.target_id
@@ -317,7 +319,7 @@ async function postStartMessage(request, env, member, id) {
   const body = clean(form?.body, 1e3);
   if (!body) return back(back0, "error", "invalid");
   const profile = await profileFor(env, b.id);
-  if (!profile.owner || await isSuspended(env, profile.owner)) return back(back0, "error", "notowner");
+  if (!profile.owner || profile.suspended) return back(back0, "error", "notowner");
   if (profile.owner === member.id) return back(back0, "error", "forbidden");
   if (await isBlocked(env, member.id, profile.owner)) return back(back0, "error", "blocked");
   if (!await allow(env, "msg:" + member.id, 30, HOUR) || !await allow(env, "newthread:" + member.id, 10, DAY)) return back(back0, "error", "limit");
@@ -413,7 +415,8 @@ async function postApply(request, env, member) {
   return redirect("/hq/apply?ok=applied");
 }
 async function reportedMember(env, report) {
-  if (report.kind === "member") return (await env.DB.prepare("SELECT id FROM hq_members WHERE id = ?").bind(report.target_id).first())?.id || "";
+  // Checked when the report was sent. The account may be deleted by now, and can still be suspended.
+  if (report.kind === "member") return report.target_id;
   if (report.kind === "review") return (await env.DB.prepare("SELECT member_id FROM hq_reviews WHERE id = ?").bind(report.target_id).first())?.member_id || "";
   return (await env.DB.prepare("SELECT sender_id FROM hq_messages WHERE id = ?").bind(report.target_id).first())?.sender_id || "";
 }
@@ -446,6 +449,8 @@ async function postDecide(request, env, member) {
     if ((approve || suspend) && r.kind === "review") await env.DB.prepare("UPDATE hq_reviews SET status = 'hidden' WHERE id = ?").bind(r.target_id).run();
     if ((approve || suspend) && r.kind === "message") await env.DB.prepare("UPDATE hq_messages SET body = '[Removed by Naser LLC staff]' WHERE id = ?").bind(r.target_id).run();
     await env.DB.prepare("UPDATE hq_reports SET status = 'closed' WHERE id = ?").bind(id).run();
+    // Reports kept after an account was deleted go once staff have decided.
+    await env.DB.prepare("DELETE FROM hq_reports WHERE id = ? AND kind = 'member' AND target_id NOT IN (SELECT id FROM hq_members)").bind(id).run();
   } else if (kind === "suspension" && form?.decision === "lift") {
     await env.DB.prepare("DELETE FROM hq_suspensions WHERE member_id = ?").bind(id).run();
   } else {

@@ -1,4 +1,4 @@
-import { SESSION_COOKIE, STATE_COOKIE, SESSION_MS, clean, nowIso, newId, redirect, readCookie, setCookie, sessionsReady, signValue, verifyValue, revokeSession, isSuspended } from "./lib.mjs";
+import { SESSION_COOKIE, STATE_COOKIE, SESSION_MS, clean, nowIso, newId, memberIdFor, redirect, readCookie, setCookie, sessionsReady, signValue, verifyValue, revokeSession, isSuspended } from "./lib.mjs";
 
 export const PROVIDERS = {
   google: {
@@ -184,22 +184,30 @@ export async function finishSignIn(request, env, provider, fetcher = fetch) {
     who = null;
   }
   if (!who) return redirect("/hq/signin?error=failed", { "set-cookie": clearState });
-  let row = await env.DB.prepare("SELECT id FROM hq_members WHERE provider = ? AND provider_sub = ?").bind(provider, who.sub).first();
+  let row = await env.DB.prepare("SELECT id, created_at FROM hq_members WHERE provider = ? AND provider_sub = ?").bind(provider, who.sub).first();
   if (!row) {
-    const id = newId("m");
-    await env.DB.prepare("INSERT INTO hq_members (id, provider, provider_sub, display_name, created_at) VALUES (?, ?, ?, ?, ?)").bind(id, provider, who.sub, who.name, nowIso()).run();
-    row = { id };
+    const id = await memberIdFor(env, provider, who.sub);
+    if (await isSuspended(env, id)) return redirect("/hq/signin?error=suspended", { "set-cookie": clearState });
+    const createdAt = nowIso();
+    await env.DB.prepare("INSERT INTO hq_members (id, provider, provider_sub, display_name, created_at) VALUES (?, ?, ?, ?, ?)").bind(id, provider, who.sub, who.name, createdAt).run();
+    row = { id, created_at: createdAt };
   } else {
     await env.DB.prepare("UPDATE hq_members SET display_name = ? WHERE id = ?").bind(who.name, row.id).run();
   }
   if (await isSuspended(env, row.id)) return redirect("/hq/signin?error=suspended", { "set-cookie": clearState });
-  const session = await signValue(env, row.id, Date.now() + SESSION_MS);
+  const session = await signValue(env, `${row.id}|${row.created_at}`, Date.now() + SESSION_MS);
   const headers = new Headers({ location: safeNext(next), "cache-control": "no-store" });
   headers.append("set-cookie", clearState);
   headers.append("set-cookie", setCookie(SESSION_COOKIE, session, Math.floor(SESSION_MS / 1e3)));
   return new Response(null, { status: 303, headers });
 }
 export async function signOut(request, env) {
-  await revokeSession(request, env);
-  return redirect("/", { "set-cookie": setCookie(SESSION_COOKIE, "", 0) });
+  const clear = { "set-cookie": setCookie(SESSION_COOKIE, "", 0) };
+  try {
+    await revokeSession(request, env);
+  } catch (err) {
+    console.error("sign-out failed", err);
+    return redirect("/hq/signin?error=signout", clear);
+  }
+  return redirect("/", clear);
 }

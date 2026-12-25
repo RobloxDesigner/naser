@@ -125,9 +125,57 @@ test("deleting an account removes its data and leaves other members alone", asyn
   for (const table of ["hq_messages", "hq_threads", "hq_claims"]) assert.equal(count(env, table), 0, table);
   assert.deepEqual(env.DB.sqlite.prepare("SELECT member_id FROM hq_reviews").all().map((r) => r.member_id), [ana.id]);
   assert.deepEqual({ ...env.DB.sqlite.prepare("SELECT owner_member_id, services, square_link FROM hq_business_profiles").get() }, { owner_member_id: null, services: "[]", square_link: "" });
-  assert.equal(env.DB.sqlite.prepare("SELECT COUNT(*) AS n FROM hq_rate_limits WHERE bucket LIKE ?").get("%" + owner.id).n, 0);
   assert.equal((await send(env, get("/hq/dashboard", owner.cookie))).status, 303);
   assert.equal((await send(env, get("/hq/dashboard", ana.cookie))).status, 200);
+});
+
+test("deleting an account doesn't escape an open report or revive old sessions", async () => {
+  const env = testEnv();
+  const { owner, staff } = await shopWithOwner(env);
+  const ana = await signIn(env, "ana");
+  await send(env, post("/hq/b/shop/message", { body: "send money here" }, ana.cookie));
+  const message = env.DB.sqlite.prepare("SELECT id FROM hq_messages").get().id;
+  await send(env, post("/hq/report", { kind: "message", target: message, reason: "scam" }, owner.cookie));
+  await send(env, post("/hq/account/delete", { confirm: "DELETE" }, ana.cookie));
+  assert.equal(count(env, "hq_messages"), 0);
+
+  const back = await signIn(env, "ana");
+  assert.equal(back.id, ana.id);
+  assert.equal((await send(env, get("/hq/dashboard", ana.cookie))).status, 303, "the old cookie stays dead");
+  await send(env, post("/hq/account/delete", { confirm: "DELETE" }, back.cookie));
+
+  assert.match(await (await send(env, get("/hq/admin", staff.cookie))).text(), /scam Reported message: send money here/);
+  const report = env.DB.sqlite.prepare("SELECT id FROM hq_reports").get().id;
+  await send(env, post("/hq/admin/decide", { kind: "report", id: report, decision: "suspend" }, staff.cookie));
+  assert.equal(count(env, "hq_reports"), 0, "the kept text goes once staff decide");
+  const start = await send(env, get("/hq/auth/discord"));
+  const state = new URL(start.headers.get("location")).searchParams.get("state");
+  const refused = await finishSignIn(get(`/hq/auth/discord/callback?code=c&state=${state}`, cookieFrom(start, "hq_oauth_state")), env, "discord", async (url) => Response.json(String(url).includes("/token") ? { access_token: "t" } : { id: "ana", global_name: "ana" }));
+  assert.equal(refused.headers.get("location"), "/hq/signin?error=suspended");
+  assert.equal(count(env, "hq_members"), 2, "no new account is made");
+});
+
+test("a suspended owner loses the badge, the verified entry and the payment button", async () => {
+  const env = testEnv();
+  const { owner, staff } = await shopWithOwner(env);
+  await send(env, post("/hq/dashboard/profile", { listing_id: "shop", services: "Cakes", square_link: "https://square.link/u/x" }, owner.cookie));
+  env.DB.sqlite.prepare("INSERT INTO hq_verifications (id, member_id, entity_name, entity_state, registry_url, status, created_at, reviewed_at) VALUES ('v1', ?, 'Shop Holdings', 'Virginia', 'https://x.example', 'approved', 'a', 'a')").run(owner.id);
+  const pages = async () => (await (await send(env, get("/hq/b/shop"))).text()) + (await (await send(env, get("/hq/verified"))).text());
+  const shown = /Owner verified by|Shop Holdings|Pay with Square/g;
+  assert.equal(new Set((await pages()).match(shown)).size, 3);
+  env.DB.sqlite.prepare("INSERT INTO hq_suspensions VALUES (?, ?, 'a')").run(owner.id, staff.id);
+  const after = await pages();
+  assert.equal(after.match(shown), null);
+  assert.match(after, /can't take messages right now/);
+});
+
+test("sign-out clears the cookie even when the session can't be ended on the server", async () => {
+  const env = testEnv();
+  const { cookie } = await signIn(env, "ana");
+  env.DB.sqlite.exec("DROP TABLE hq_revoked_sessions");
+  const res = await send(env, post("/hq/signout", {}, cookie));
+  assert.equal(res.headers.get("location"), "/hq/signin?error=signout");
+  assert.match(res.headers.get("set-cookie"), /^hq_session=;.*Max-Age=0/);
 });
 
 test("requests sent together can't pass a limit", async () => {
