@@ -62,10 +62,10 @@
       }
     ],
     "featured": {
-      "priceDecided": false,
-      "priceLabel": "",
-      "checkoutUrl": "",
-      "note": "Featured-spot price is not yet decided. Do not publish an invented price as final."
+      "priceDecided": true,
+      "priceLabel": "$20",
+      "checkoutUrl": "https://square.link/u/hsOKReMq",
+      "note": "Dedicated $20 featured-spot link. Do not reuse the promo links or the $12 Pro link. A featured spot appears only after Naser LLC reviews and approves it."
     }
   }
 }

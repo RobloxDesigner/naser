@@ -156,6 +156,62 @@ test("public sponsored list stays empty until a paid promo is approved", async (
   assert.deepEqual(live.promos, []);
 });
 
+test("rejecting a paid promo or featured request keeps it hidden from visitors", async () => {
+  const env = envWithStore();
+  const promo = await send("/api/directory/promos", {
+    method: "POST",
+    env,
+    body: {
+      businessName: "Harbor Corner Shop",
+      websiteUrl: "https://example.com/harbor-corner",
+      headline: "Friday bread",
+      details: "Fresh loaves",
+      weeklyPrice: 10,
+      contact: "shop page",
+    },
+  });
+  const featured = await send("/api/directory/featured", {
+    method: "POST",
+    env,
+    body: {
+      businessName: "Harbor Corner Shop",
+      websiteUrl: "https://example.com/harbor-corner",
+      contact: "shop page",
+      note: "Please feature the shop",
+    },
+  });
+  const promoId = (await promo.json()).id;
+  const featuredId = (await featured.json()).id;
+  const login = await send("/api/admin/login", {
+    method: "POST",
+    env,
+    body: { password: TEST_ADMIN_PASSWORD },
+  });
+  const cookie = sessionCookie(login);
+  const queue = await send("/api/directory/admin", { env, cookie });
+  assert.equal(queue.status, 200);
+  const payload = await queue.json();
+  assert.equal(payload.promos.some((item) => item.id === promoId && item.contact === "shop page"), true);
+  assert.equal(payload.featured.some((item) => item.id === featuredId && item.websiteUrl === "https://example.com/harbor-corner"), true);
+
+  await send(`/api/directory/admin/promos/${promoId}`, {
+    method: "PATCH",
+    env,
+    cookie,
+    body: { status: "rejected" },
+  });
+  await send(`/api/directory/admin/featured/${featuredId}`, {
+    method: "PATCH",
+    env,
+    cookie,
+    body: { status: "rejected" },
+  });
+  const publicPromos = await (await send("/api/directory/promos", { env })).json();
+  const publicListings = await (await send("/api/directory/listings", { env })).json();
+  assert.equal(publicPromos.promos.some((item) => item.headline === "Friday bread"), false);
+  assert.equal(publicListings.featured.length, 0);
+});
+
 test("directory admin APIs reject unauthenticated access and let the owner approve", async () => {
   const env = envWithStore();
   const created = await send("/api/directory/listings", { method: "POST", env, body: sampleListing });
@@ -189,8 +245,10 @@ test("directory admin APIs reject unauthenticated access and let the owner appro
   assert.equal(visible.listings[0].websiteUrl, "https://example.com/harbor-corner");
 });
 
-test("featured requests stay pending and the public price stays undecided", async () => {
+test("featured requests stay hidden until Naser LLC approves them", async () => {
   const env = envWithStore();
+  const listing = await send("/api/directory/listings", { method: "POST", env, body: sampleListing });
+  const { id: listingId } = await listing.json();
   const created = await send("/api/directory/featured", {
     method: "POST",
     env,
@@ -202,9 +260,51 @@ test("featured requests stay pending and the public price stays undecided", asyn
     },
   });
   assert.equal(created.status, 201);
+  const { id } = await created.json();
+  const before = await (await send("/api/directory/listings?q=Harbor%20Corner", { env })).json();
+  assert.equal(before.listings.some((item) => item.featured), false);
+  assert.equal(before.featured.length, 0);
+
   const html = await (await send("/directory/featured", { env })).text();
-  assert.match(html, /not yet decided/);
-  assert.doesNotMatch(html, /\$19/);
+  assert.match(html, /Featured spot price: \$20/);
+  assert.match(html, /https:\/\/square\.link\/u\/hsOKReMq/);
+  assert.doesNotMatch(html, /not yet decided|undecided|\$19|dwC6BUDt|4cZonNXb|hWmeOSsZ/);
+
+  const login = await send("/api/admin/login", {
+    method: "POST",
+    env,
+    body: { password: TEST_ADMIN_PASSWORD },
+  });
+  const cookie = sessionCookie(login);
+  await send(`/api/directory/admin/listings/${listingId}`, {
+    method: "PATCH",
+    env,
+    cookie,
+    body: { status: "approved" },
+  });
+  const approvedListing = await (await send("/api/directory/listings?q=Harbor%20Corner", { env })).json();
+  assert.equal(approvedListing.listings.length, 1);
+  assert.equal(approvedListing.listings[0].featured, false);
+
+  const approved = await send(`/api/directory/admin/featured/${id}`, {
+    method: "PATCH",
+    env,
+    cookie,
+    body: { status: "approved" },
+  });
+  assert.equal(approved.status, 200);
+  const live = await (await send("/api/directory/listings?q=Harbor%20Corner", { env })).json();
+  assert.equal(live.listings[0].featured, true);
+
+  const hidden = await send(`/api/directory/admin/featured/${id}`, {
+    method: "PATCH",
+    env,
+    cookie,
+    body: { status: "hidden" },
+  });
+  assert.equal(hidden.status, 200);
+  const afterHide = await (await send("/api/directory/listings?q=Harbor%20Corner", { env })).json();
+  assert.equal(afterHide.listings[0].featured, false);
 });
 
 function placesEnv() {
