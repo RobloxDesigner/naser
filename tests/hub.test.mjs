@@ -423,3 +423,155 @@ test("staff deployment: real hub session checks and isolated task persistence", 
   staffDb.close();
   sqlite.close();
 });
+
+const launchDone = "2026-12-24T21:08:52.911Z";
+const newRequest = "2026-12-24T21:10:00.000Z";
+const firstTick = Date.parse("2026-12-24T21:30:00.000Z");
+
+async function scheduledStaff(t) {
+  const { default: isolated } = await import("../hub/src/staff-route.mjs");
+  const { env: hub, sqlite: directory, call } = setup();
+  const staff = new DatabaseSync(":memory:");
+  t.after(() => { staff.close(); directory.close(); });
+  const loadSql = file => readFile(join(root, "hub", file), "utf8");
+  staff.exec(await loadSql("migrations/0002_staff_tasks.sql"));
+  staff.exec(await loadSql("staff-migrations/0001_verify_release.sql"));
+  staff.prepare("UPDATE staff_tasks SET status = 'done', updated_at = ?").run(launchDone);
+  staff.exec(await loadSql("staff-migrations/0002_request_sync.sql"));
+  const quotes = new Map();
+  const env = {
+    HUB: { fetch: req => worker.fetch(req, hub, {}) },
+    DB: d1(staff), DIRECTORY: d1(directory),
+    QUOTE_REQUESTS: {
+      async list({ prefix, cursor = 0 }) {
+        assert.equal(prefix, "quote:");
+        const keys = [...quotes.keys()].slice(cursor, cursor + 2).map(name => ({ name }));
+        return { keys, cursor: cursor + 2, list_complete: cursor + 2 >= quotes.size };
+      },
+      async get(keys, type) {
+        assert.equal(type, "text");
+        assert.ok(keys.length <= 100);
+        return new Map(keys.map(k => [k, typeof quotes.get(k) === "string" ? quotes.get(k) : JSON.stringify(quotes.get(k))]));
+      }
+    }
+  };
+  const cookie = await ownerCookie(call);
+  const dashboard = async () => {
+    const req = new Request(ORIGIN + "/admin/staff/tasks", { headers: { Cookie: cookie } });
+    const response = await isolated.fetch(req, env);
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const quote = (id, createdAt = newRequest, status = "new") =>
+    quotes.set("quote:" + id, { id, createdAt, status, preferredContact: "PRIVATE_CONTACT", needs: "PRIVATE_NOTES" });
+  const tick = (scheduledTime = firstTick) => isolated.scheduled({ scheduledTime }, env);
+  const send = (inquiries, origin = ORIGIN, session = cookie) =>
+    isolated.fetch(new Request(ORIGIN + "/admin/staff/tasks/inquiries", {
+      method: "POST", headers: { Origin: origin, Cookie: session, "Content-Type": "application/json" },
+      body: JSON.stringify({ inquiries })
+    }), env);
+  return { env, staff, directory, dashboard, quote, tick, quotes, send };
+}
+
+test("staff schedule: a half-hour check creates only new review tasks, with no customer data", async t => {
+  const { staff, directory, dashboard, quote, quotes, tick } = await scheduledStaff(t);
+  quotes.set("quote:corrupt", "{");
+  const before = await dashboard();
+  assert.equal(before.lastCheckedAt, null);
+  assert.equal(before.tasks.length, 15);
+  assert.equal(new Set(before.suggestions.map(s => s.project)).size, 6);
+  quote("new-quote");
+  quote("at-cutoff", launchDone);
+  quote("old-quote", "2026-12-24T19:00:00.000Z");
+  quote("contacted", newRequest, "contacted");
+  quote("finished", newRequest, "done");
+  directory.exec(`
+    CREATE TABLE hq_claims (id TEXT PRIMARY KEY, status TEXT, created_at TEXT);
+    CREATE TABLE hq_verifications (id TEXT PRIMARY KEY, status TEXT, created_at TEXT);
+    INSERT INTO hq_claims VALUES ('claim', 'pending', '${newRequest}');
+    INSERT INTO hq_verifications VALUES ('verification', 'pending', '${newRequest}');
+    INSERT INTO directory_listings (id, business_name, category, website_url, description, sample, created_at, updated_at) VALUES
+      ('new-quote', 'PRIVATE_NAME', 'food', '', '', 0, '${newRequest}', '${newRequest}'),
+      ('sample', 'PRIVATE_NAME', 'food', '', '', 1, '${newRequest}', '${newRequest}'),
+      ('old', 'PRIVATE_NAME', 'food', '', '', 0, '${launchDone}', '${newRequest}');
+    INSERT INTO directory_promos (id, business_name, website_url, headline, weekly_price, status, created_at, updated_at) VALUES
+      ('promo', 'PRIVATE_NAME', '', '', 10, 'pending', '${newRequest}', '${newRequest}'),
+      ('seen', 'PRIVATE_NAME', '', '', 10, 'approved', '${newRequest}', '${newRequest}');
+    INSERT INTO directory_featured_requests (id, business_name, website_url, created_at, updated_at)
+      VALUES ('featured', 'PRIVATE_NAME', '', '${newRequest}', '${newRequest}');`);
+  await tick();
+  const result = await dashboard();
+  assert.equal(result.lastCheckedAt, new Date(firstTick).toISOString());
+  assert.equal(result.checkFailed, false);
+  assert.equal(result.tasks.filter(r => r.status === "done").length, 15);
+  const added = result.tasks.filter(r => r.status === "todo");
+  assert.deepEqual(added.map(r => r.project).sort(), ["directory", "directory", "directory", "hq", "hq", "web"]);
+  assert.ok(added.every(r => r.priority === "high"));
+  assert.doesNotMatch(JSON.stringify(added), /PRIVATE_|at-cutoff|sample|contacted|finished|seen|old-quote/);
+  assert.equal(directory.prepare("SELECT status FROM directory_promos WHERE id='promo'").get().status, "pending");
+
+  // A completed or deleted review stays that way even if the submission is still pending.
+  staff.prepare("UPDATE staff_tasks SET status='done',title='Handled' WHERE id=?").run(added[0].id);
+  staff.prepare("DELETE FROM staff_tasks WHERE id=?").run(added[1].id);
+  await tick();
+  quote("late-visibility", "2026-12-24T21:15:00.000Z");
+  await tick(firstTick + 1800000);
+  const after = await dashboard();
+  assert.equal(after.tasks.length, 21);
+  assert.equal(after.tasks.filter(r => r.status === "done").length, 16);
+  assert.match(after.tasks[0].notes, /late-visibility/);
+  assert.ok(after.tasks.some(r => r.title === "Handled"));
+});
+
+test("staff schedule: an outage keeps the last success, retries missing requests and never logs private data", async t => {
+  const { env, dashboard, quote, tick, directory } = await scheduledStaff(t);
+  await tick();
+  const realGet = env.QUOTE_REQUESTS.get;
+  env.QUOTE_REQUESTS.get = async () => { throw new Error("PRIVATE_DATA"); };
+  quote("retry");
+  directory.exec(`INSERT INTO directory_featured_requests (id, business_name, website_url, created_at, updated_at)
+      VALUES ('featured', 'PRIVATE_NAME', '', '${newRequest}', '${newRequest}')`);
+  await assert.rejects(tick(firstTick + 1800000), { message: "Staff request check failed for quotes" });
+  const partial = await dashboard();
+  assert.equal(partial.checkFailed, true);
+  assert.equal(partial.lastCheckedAt, new Date(firstTick).toISOString());
+  assert.equal(partial.tasks.length, 16);
+  env.QUOTE_REQUESTS.get = realGet;
+  await tick(firstTick + 3600000);
+  const restored = await dashboard();
+  assert.equal(restored.checkFailed, false);
+  assert.equal(restored.tasks.length, 17);
+  assert.equal(restored.lastCheckedAt, new Date(firstTick + 3600000).toISOString());
+});
+
+test("staff schedule: rolled back writes leave no receipts and repeated ticks do not duplicate tasks", async t => {
+  const { staff, dashboard, quote, tick } = await scheduledStaff(t);
+  quote("persistent");
+  staff.exec("CREATE TRIGGER stop_insert BEFORE INSERT ON staff_request_receipts BEGIN SELECT RAISE(ABORT, 'test'); END");
+  await assert.rejects(tick(), /check failed for quotes/);
+  assert.equal((await dashboard()).tasks.length, 15);
+  staff.exec("DROP TRIGGER stop_insert");
+  await Promise.all([tick(), tick()]);
+  assert.equal((await dashboard()).tasks.length, 16);
+  assert.equal(staff.prepare("SELECT COUNT(*) AS n FROM staff_request_receipts").get().n, 1);
+});
+
+test("staff inbox: owner-only references exclude customer details and cannot re-open a task", async t => {
+  const { dashboard, send, staff } = await scheduledStaff(t);
+  const ref = { id: "q-2345", createdAt: newRequest };
+  assert.equal((await send([ref], ORIGIN, "")).status, 401);
+  assert.equal((await send([ref], "https://other.example")).status, 403);
+  for (const bad of [[], {}, [{ ...ref, senderName: "PRIVATE_NAME" }], [{ ...ref, id: "invalid / id" }],
+    [{ ...ref, createdAt: "later" }], Array(51).fill(ref)]) {
+    assert.equal((await send(bad)).status, 400);
+  }
+  assert.equal((await send([ref, ref, { id: "previous", createdAt: launchDone }])).status, 200);
+  const items = await dashboard();
+  assert.equal(items.tasks.length, 16);
+  assert.match(items.tasks[0].title, /creator inquiry/);
+  staff.prepare("UPDATE staff_tasks SET status='done' WHERE id=?").run(items.tasks[0].id);
+  await send([ref]);
+  const after = await dashboard();
+  assert.equal(after.tasks.length, 16);
+  assert.ok(after.tasks.every(r => r.status === "done"));
+});

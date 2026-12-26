@@ -2,8 +2,8 @@
 export const STAFF_JS = String.raw`"use strict";
 const $ = (id) => document.getElementById(id);
 const all = (selector) => [...document.querySelectorAll(selector)];
-const route = document.currentScript?.getAttribute("src") === "/admin/staff/staff-hub.js"
-  ? "/admin/staff/tasks" : "/api/admin/tasks";
+const scoped = document.currentScript?.getAttribute("src") === "/admin/staff/staff-hub.js";
+const route = scoped ? "/admin/staff/tasks" : "/api/admin/tasks";
 
 async function api(path, method = "GET", data) {
   let response, result;
@@ -29,7 +29,7 @@ if ($("login")) {
     const button = event.target.querySelector("button");
     button.disabled = true;
     try {
-      await api("/api/admin/login", "POST", Object.fromEntries(new FormData(event.target)));
+      await api(scoped ? "/admin/staff/login" : "/api/admin/login", "POST", Object.fromEntries(new FormData(event.target)));
       location.reload();
     } catch (error) {
       $("login-error").textContent = error.message;
@@ -60,6 +60,8 @@ function options(select, labels) {
 }
 function start() {
   let tasks = [], page, mode = "list", editing, timer, busy = false, loaded = false;
+  let suggestions = null, nextRefresh = 0, refreshTimer;
+  const refreshDelay = 30 * 60 * 1000;
   const projectLinks = Object.fromEntries(all("nav [data-url]").map(a => [a.hash.slice(1), a]));
   const projects = Object.fromEntries(Object.entries(projectLinks).map(([key, a]) => [key, a.textContent]));
   const priorities = { high: "High", medium: "Medium", low: "Low" };
@@ -105,10 +107,16 @@ function start() {
     }
   });
   $("logout").onclick = async () => {
+    if (busy) return;
+    setBusy(true);
     try {
-      await api("/api/admin/logout", "POST");
+      await api(scoped ? "/admin/staff/logout" : "/api/admin/logout", "POST");
       location.replace("/admin/staff");
-    } catch (error) { notify(error.message); }
+    } catch (error) {
+      notify(error.message);
+      setBusy(false);
+      scheduleRefresh();
+    }
   };
   for (const button of all(".copy")) {
     button.onclick = async () => {
@@ -128,6 +136,7 @@ function start() {
   }
   function resetFilters() {
     for (const key of ["status", "priority", "project", "due", "search"]) $(key).value = "";
+    if (page === "dashboard") $("status").value = "open";
     $("sort").value = "new";
   }
   function showFilters(visible) {
@@ -182,11 +191,12 @@ function start() {
       const key = button.dataset.metric;
       const active = metricSelected(key);
       resetFilters();
+      if (active && key === "open") $("status").value = "";
       if (!active) {
         $("status").value = key === "high" ? "open" : key;
         if (key === "high") $("priority").value = "high";
       }
-      showFilters(!active);
+      showFilters(!active && key !== "open");
       render();
     };
   }
@@ -289,12 +299,46 @@ function start() {
     row.append(name, project, priority, progress, button);
     return row;
   }
+  function easternTime(value) {
+    const date = new Date(value);
+    const sameDay = date.toLocaleDateString("sv-SE", local) === today();
+    const format = sameDay ? {} : { month: "short", day: "numeric" };
+    return date.toLocaleString("en-US", { ...local, ...format, hour: "numeric", minute: "2-digit" }) + " ET";
+  }
+  function renderSuggestions() {
+    const show = page === "dashboard" && suggestions !== null;
+    $("suggestions").hidden = !show;
+    $("sync").hidden = show || page === "links";
+    if (!show) return;
+    const ideas = $("ideas");
+    ideas.replaceChildren();
+    const key = t => t.project + "/" + t.title.trim().toLowerCase();
+    const existing = new Set(tasks.map(key));
+    const shown = new Set();
+    for (const idea of suggestions) {
+      if (!Object.hasOwn(projects, idea.project) || shown.has(idea.project) || existing.has(key(idea))) continue;
+      shown.add(idea.project);
+      const item = node("article", "idea");
+      const text = node("div");
+      const project = node("small", "project", projects[idea.project]);
+      project.prepend(node("i", "dot " + idea.project));
+      text.append(project, node("h3", "", idea.title));
+      const add = node("button", "add-idea", "Add");
+      add.prepend(icon("plus"));
+      add.setAttribute("aria-label", "Add task for " + projects[idea.project] + " – " + idea.title);
+      add.onclick = () => edit(undefined, idea);
+      item.append(text, add);
+      ideas.append(item);
+    }
+    if (!shown.size) ideas.append(node("p", "", "No new suggestions right now."));
+  }
   function render() {
     const now = new Date();
     const hour = Number(now.toLocaleString("en-US", { ...local, hour: "2-digit", hourCycle: "h23" }));
     $("greeting").textContent = "Good " + (hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening") + ", Naser";
     $("date").textContent = now.toLocaleDateString("en-US", { ...local, dateStyle: "full" });
     if (!loaded) return;
+    renderSuggestions();
     $("total").textContent = tasks.length;
     const open = tasks.filter(t => t.status !== "done");
     const count = new Set(open.map(t => t.project)).size;
@@ -314,6 +358,18 @@ function start() {
     results.className = mode;
     results.replaceChildren();
     if (!visible.length) {
+      if (page === "dashboard" && metricSelected("open")) {
+        const empty = node("div", "empty caught-up");
+        empty.append(icon("done"), "No open tasks");
+        if (tasks.length) {
+          const link = node("a", "", "View all tasks");
+          link.href = "#tasks";
+          link.append(icon("right"));
+          empty.append(link);
+        }
+        results.append(empty);
+        return;
+      }
       const empty = node("div", "empty", tasks.length ? "No tasks match this view." : "No tasks yet.");
       const action = node("button", "", "New task");
       action.onclick = () => edit();
@@ -329,6 +385,8 @@ function start() {
       results.append(headings, ...visible.map(taskRow));
     } else {
       for (const [key, text] of Object.entries(statuses)) {
+        const status = $("status").value;
+        if (status && (status === "open" ? key === "done" : key !== status)) continue;
         const column = node("section", "lane " + key);
         const items = visible.filter(t => t.status === key);
         const heading = node("h3", "", text);
@@ -339,18 +397,20 @@ function start() {
       }
     }
   }
-  function edit(task) {
+  function edit(task, idea) {
     editing = task;
     $("form-error").textContent = "";
     $("heading").textContent = task ? "Edit task" : "New task";
     $("save").textContent = task ? "Save changes" : "Create task";
     $("delete").hidden = !task;
     $("form").reset();
-    const initial = task || {
+    const initial = task || (idea ? {
+      title: idea.title, notes: idea.notes, project: idea.project, priority: "medium", status: "todo"
+    } : {
       project: Object.hasOwn(projects, page) ? page : $("project").value || "web",
       priority: $("priority").value || "medium",
       status: Object.hasOwn(statuses, $("status").value) ? $("status").value : "todo"
-    };
+    });
     for (const [name, value] of Object.entries(initial)) {
       const field = fields.namedItem(name);
       if (field) field.value = value;
@@ -374,8 +434,9 @@ function start() {
   };
   function setBusy(state) {
     busy = state;
-    for (const el of all("#refresh, #add, #form button, #form input, #form textarea, #form select")) el.disabled = state;
+    for (const el of all("#refresh, #add, #logout, #form button, #form input, #form textarea, #form select")) el.disabled = state;
     $("results").inert = state;
+    $("ideas").inert = state;
   }
   async function change(id, method, data) {
     if (busy) return;
@@ -392,19 +453,71 @@ function start() {
         if (page !== "dashboard") location.hash = "tasks";
       }
       notify(method === "DELETE" ? "Task deleted" : method === "POST" ? "Task created" : "Task updated");
-      if (!loaded) await load();
+      if (!loaded) nextRefresh = Date.now();
     } catch (error) {
       if ($("editor").open) $("form-error").textContent = error.message;
       else $("error").textContent = error.message;
     } finally {
       setBusy(false);
       render();
+      scheduleRefresh();
     }
   }
+  // A hidden tab, an open draft or a pending write defers one check. Resume
+  // from the original deadline so a long absence never queues multiple reads.
+  function scheduleRefresh() {
+    clearTimeout(refreshTimer);
+    if (!nextRefresh || document.hidden || busy || $("editor").open) return;
+    const delay = nextRefresh - Date.now();
+    if (delay <= 0) load();
+    else refreshTimer = setTimeout(scheduleRefresh, delay);
+  }
+  document.addEventListener("visibilitychange", scheduleRefresh);
+  $("editor").addEventListener("close", scheduleRefresh);
+  // The creator inbox belongs to the signed-in profile. Read it in the browser
+  // so the Worker never has to store or relay the user's Discord credentials.
+  async function checkCreatorInbox() {
+    const label = $("inbox-status");
+    label.hidden = false;
+    const status = label.querySelector("span");
+    const read = async path => {
+      const response = await fetch(path, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000) });
+      if (!response.ok) throw new Error();
+      return response.json();
+    };
+    try {
+      const me = await read("/api/me");
+      if (!me.user || me.access !== "owner" || (await read("/api/profile")).profile?.handle !== "naser") {
+        status.textContent = "Creator inbox needs a separate @naser owner session.";
+        return false;
+      }
+      const { inquiries } = await read("/api/profile/inquiries");
+      const fresh = inquiries.filter(item => item.status === "new").map(item => ({
+        id: String(item.id ?? ""), createdAt: new Date(item.createdAt).toISOString()
+      }));
+      for (let i = 0; i < fresh.length; i += 50) {
+        await api(route + "/inquiries", "POST", { inquiries: fresh.slice(i, i + 50) });
+      }
+      status.textContent = "Creator inbox checked " + easternTime(Date.now()) + ".";
+      return fresh.length > 0;
+    } catch {
+      status.textContent = "Creator inbox unavailable. Will retry on refresh.";
+      return false;
+    }
+  }
+
   async function load() {
+    if (busy || $("editor").open) return false;
     setBusy(true);
     try {
-      tasks = (await api(route)).tasks;
+      let result = await api(route);
+      if (scoped && result.requestsEnabled && await checkCreatorInbox()) result = await api(route);
+      tasks = result.tasks;
+      suggestions = result.suggestions ?? null;
+      $("refreshed").textContent = "Refreshed " + easternTime(Date.now());
+      $("checked").textContent = !result.requestsEnabled ? "Suggestions refresh" :
+        result.checkFailed ? "Request check failed. Retrying" :
+        result.lastCheckedAt ? "Quotes and directory checked " + easternTime(result.lastCheckedAt) : "First request check pending";
       loaded = true;
       $("error").textContent = "";
       render();
@@ -413,7 +526,11 @@ function start() {
       $("error").textContent = error.message + " Use Refresh to retry.";
       if (!loaded) $("summary").textContent = "Tasks couldn't be loaded.";
       return false;
-    } finally { setBusy(false); }
+    } finally {
+      nextRefresh = Date.now() + refreshDelay;
+      setBusy(false);
+      scheduleRefresh();
+    }
   }
   $("refresh").onclick = async () => { if (await load()) notify("Tasks refreshed"); };
   navigate();

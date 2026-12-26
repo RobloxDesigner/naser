@@ -15,3 +15,16 @@ binding = "DB"
 database_name = "naser-staff-tasks"
 database_id = "6c50e4f3-e33c-4071-a3cd-216ff0003c82"
 migrations_dir = "staff-migrations"
+
+[triggers]
+crons = ["*/30 * * * *"]
+
+# Read only from the existing request queues. All writes use DB above.
+[[d1_databases]]
+binding = "DIRECTORY"
+database_name = "naser-trade-directory"
+database_id = "48a3ee54-e0fe-4f25-9424-a2d23395679c"
+
+[[kv_namespaces]]
+binding = "QUOTE_REQUESTS"
+id = "f1341860dace41b69de738de183a7c47"

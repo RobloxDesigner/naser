@@ -144,6 +144,15 @@ const list = `<section class="card" id="work">
   <div id="results"></div>
 </section>`;
 
+const suggestions = `<section class="card" id="suggestions" aria-labelledby="suggestion-heading" hidden>
+  <header><h2 id="suggestion-heading">Suggested next steps</h2>
+    <p class="timing">${icon("clock")}<span id="checked"></span> · Every 30 minutes</p>
+  </header>
+  <div id="ideas"></div>
+  <p class="timing" id="inbox-status" hidden><span></span> <a href="/dashboard#dashboard-inbox">Open creator inbox</a></p>
+</section>
+<p class="timing" id="sync" hidden>${icon("refresh")}<span id="refreshed"></span> · Every 30 minutes</p>`;
+
 const editor = `<dialog id="editor" aria-labelledby="heading">
   <form id="form" method="dialog">
     <header><h2 id="heading">New task</h2><button class="plain" type="button" id="close" aria-label="Close">${icon("close")}</button></header>
@@ -175,16 +184,30 @@ const staff = `<a class="skip" href="#main">Skip to tasks</a>${sidebar}
     <div id="resources" hidden>${accountLinks}</div>
     <p id="error" role="alert"></p>
     ${list}
+    ${suggestions}
   </div>
 </main>${editor}<div id="toast" role="status"></div>`;
 
+// The standalone route lives alongside the current creator site. Keep the
+// original integrated build's management links intact on older deployments.
+const standaloneStaff = staff
+  .replaceAll('"/admin/requests"', '"/dashboard#dashboard-inbox"')
+  .replaceAll('"/admin/directory"', '"/directory"')
+  .replaceAll('"/website"', '"/u/naser#services-section"')
+  .replaceAll('"/build"', '"/home#profile"')
+  .replaceAll('"/announcements"', '"/home#updates"')
+  .replaceAll('https://discord.gg/CYS5uqkunY', 'https://discord.gg/QGa6YaYdp')
+  .replace('Manage directory', 'Open directory');
+const standaloneLogin = login.replace('"/api/admin/login"', '"/admin/staff/login"');
+
 export function staffPage(request, authorized, scoped = false) {
+  const content = scoped ? (authorized ? standaloneStaff : standaloneLogin) : (authorized ? staff : login);
   const page = `<!doctype html><html lang="en"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${authorized ? "Dashboard" : "Owner sign-in"} · Naser LLC Staff Hub</title>
     <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="${scoped ? "/admin/staff" : ""}/staff-hub.css">
     <script defer src="${scoped ? "/admin/staff" : "/js"}/staff-hub.js"></script>
-  </head><body>${symbols}${authorized ? staff : login}<noscript>Enable JavaScript to use the staff hub.</noscript></body></html>`;
+  </head><body>${symbols}${content}<noscript>Enable JavaScript to use the staff hub.</noscript></body></html>`;
   return new Response(request.method === "HEAD" ? null : page, { headers: {
     "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow",
     "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",

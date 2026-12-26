@@ -1,3 +1,6 @@
+import { importInquiries } from "./staff-sync.mjs";
+import { suggestionsFor } from "./staff-suggestions.mjs";
+
 const COLUMNS = "id, title, notes, project, status, priority, assignee, due_date AS dueDate, updated_at AS updatedAt";
 const MAX_BYTES = 16_384;
 const validations = {
@@ -22,7 +25,7 @@ function reply(data, status = 200, headers = {}) {
   } });
 }
 
-async function readTask(request) {
+async function readBody(request) {
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return reply({ error: "Send task details as JSON." }, 415);
   }
@@ -50,6 +53,12 @@ async function readTask(request) {
   if (!fields || typeof fields !== "object" || Array.isArray(fields) || !Object.keys(fields).length) {
     return reply({ error: "Enter task details." }, 400);
   }
+  return fields;
+}
+
+async function readTask(request) {
+  const fields = await readBody(request);
+  if (fields instanceof Response) return fields;
   for (const [key, value] of Object.entries(fields)) {
     if (!Object.hasOwn(validations, key)) return reply({ error: "Unknown task field." }, 400);
     if (typeof value !== "string" || value.includes("\0") || !validations[key](value.trim())) {
@@ -66,10 +75,11 @@ async function readTask(request) {
 // The hub router verifies the owner session before calling this handler.
 export async function handleStaffTasks(request, env, path) {
   const collection = path === "/api/admin/tasks";
+  const inquiries = !!env.DIRECTORY && path === "/api/admin/tasks/inquiries";
   const id = path.match(/^\/api\/admin\/tasks\/([a-f0-9]{32})$/)?.[1];
   const { method } = request;
-  if (!collection && !id) return reply({ error: "Task not found." }, 404);
-  const allowed = collection ? ["GET", "POST"] : ["PATCH", "DELETE"];
+  if (!collection && !id && !inquiries) return reply({ error: "Task not found." }, 404);
+  const allowed = inquiries ? ["POST"] : collection ? ["GET", "POST"] : ["PATCH", "DELETE"];
   if (!allowed.includes(method)) {
     return reply({ error: "Method not allowed." }, 405, { Allow: allowed.join(", ") });
   }
@@ -79,9 +89,24 @@ export async function handleStaffTasks(request, env, path) {
 
   try {
     const db = env.DB;
+    if (inquiries) {
+      const body = await readBody(request);
+      if (body instanceof Response) return body;
+      if (Object.keys(body).length !== 1 || !await importInquiries(db, body.inquiries)) {
+        return reply({ error: "Check the inquiry references." }, 400);
+      }
+      return reply({ ok: true });
+    }
     if (method === "GET") {
       const { results } = await db.prepare(`SELECT ${COLUMNS} FROM staff_tasks ORDER BY sequence DESC`).all();
-      return reply({ tasks: results });
+      const sync = env.DIRECTORY ? await db.prepare(
+        "SELECT last_checked_at, last_failed_at FROM staff_sync_state WHERE id = 1"
+      ).first() : null;
+      return reply({
+        tasks: results, suggestions: suggestionsFor(results, Date.now()),
+        lastCheckedAt: sync?.last_checked_at ?? null, requestsEnabled: !!sync,
+        checkFailed: !!sync?.last_failed_at && (!sync.last_checked_at || sync.last_failed_at > sync.last_checked_at)
+      });
     }
     if (method === "DELETE") {
       const removed = await db.prepare("DELETE FROM staff_tasks WHERE id = ? RETURNING id").bind(id).first();
