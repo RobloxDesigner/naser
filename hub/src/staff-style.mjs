@@ -243,7 +243,7 @@ footer{justify-content:flex-end;padding-top:17px;border-top:1px solid var(--line
   .welcome p:first-child{font-size:12px}
   .welcome h1{font-size:25px;letter-spacing:-.9px}
   .harbor{right:-90px;mask-image:linear-gradient(90deg,transparent 28%,#000 68%)}
-  .welcome:before{content:"";inset:0;position:absolute;z-index:-1;background:linear-gradient(90deg,#282e37 12%,#eeedffb0 53%,transparent 83%)}
+  .welcome:before{content:"";inset:0;position:absolute;z-index:-1;background:linear-gradient(90deg,#172536 12%,#172536b0 53%,transparent 83%)}
   .location{display:none}
   .metrics{grid-template-columns:repeat(2,1fr);margin:14px 0 18px;gap:10px}
   .metric{height:77px;border-radius:12px}
@@ -268,7 +268,7 @@ footer{justify-content:flex-end;padding-top:17px;border-top:1px solid var(--line
   .welcome{height:clamp(174px,44vw,211px);padding:19px;align-items:start}
   .welcome h1{font-size:23px;margin:6px 0 4px}
   .harbor{right:0;width:100%;height:auto;mask-image:linear-gradient(transparent 4%,#000 50%)}
-  .welcome:before{background:linear-gradient(#282e37 35%,#eeedffdb 48%,transparent 70%);z-index:0}
+  .welcome:before{background:linear-gradient(#172536 35%,#172536db 48%,transparent 70%);z-index:0}
   .welcome>div{z-index:1}
   .tools{gap:6px}
   .tools button,.sort{padding-inline:8px;gap:5px}
