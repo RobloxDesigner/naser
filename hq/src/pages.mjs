@@ -2,7 +2,7 @@ import { esc, html } from "./lib.mjs";
 import { OFFICIAL_ACCOUNTS, COMPANY, NOT_AFFILIATED, OWNER_BADGES, AREAS, HUB_LINKS } from "./data.mjs";
 import { icon, brandLogo } from "./icons.mjs";
 
-const CHECK = '<svg class="ck" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2 7.3-7.3" fill="none" stroke="#06131c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+export const CHECK = '<svg class="ck" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2 7.3-7.3" fill="none" stroke="#06131c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const MESSAGES = {
   ok: {
     review: "Thanks. Your review is posted.",
@@ -56,7 +56,7 @@ ${canonical ? `<link rel="canonical" href="${esc(canonical)}"><meta property="og
 <meta property="og:type" content="website"><meta property="og:site_name" content="NASER HQ \xB7 Naser LLC"><meta property="og:title" content="${esc(title)} \xB7 NASER HQ"><meta property="og:description" content="${esc(desc)}">
 <link rel="icon" href="/hq/static/icon.svg?v=2" type="image/svg+xml">
 <meta name="theme-color" content="#0c0d0e">
-<link rel="stylesheet" href="/hq/static/hq.css?v=5">
+<link rel="stylesheet" href="/hq/static/hq.css?v=6">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -119,7 +119,7 @@ export function ownerPanel() {
   <div class="cover"></div>
   <div class="prof-body">
     <span class="av xl">N</span>
-    <h2>Naser</h2>
+    <h2><a href="/u/naser">Naser</a></h2>
     <p class="muted">Founder of ${esc(COMPANY.name)} \xB7 Public figure</p>
     <div class="badges">${OWNER_BADGES.map((b) => badge(b.label, b.detail)).join("")}</div>
     <p class="small">${esc(COMPANY.name)} is registered with the ${esc(COMPANY.registrar)}, effective ${esc(COMPANY.registeredOn)}. Anyone can look it up in the <a href="${esc(COMPANY.registryUrl)}" rel="noopener noreferrer" target="_blank">state's public business search</a>.</p>

@@ -4,11 +4,11 @@ This is the source of the `naser-hub` Worker, which serves naser.trade. It was r
 
 ## Before you deploy
 
-1. **Compare with the live Worker.** This copy matches the live version from 10:47 UTC on December 25, 2026, plus the changes in the pull request that added it. Anything published after that is missing here. **The live Worker was changed again at 15:37 UTC that day**, and deploying this copy would undo it: the `/company` and `/resume` pages, the public records PDF, the new official accounts, the removed phone number, and redirects such as `/account`. Bring those in first. The live version also dropped the `/stats` page, which this copy still has, so decide which you want.
+1. **Compare with the live Worker.** This copy matches the live version from 10:47 UTC on December 25, 2026, plus the changes in the pull request that added it. Anything published after that is missing here. **The live Worker was changed again at 15:37 UTC that day**, and deploying this copy would undo it: the `/company` and `/resume` pages, the public records PDF, the removed phone number, and redirects such as `/account`. The live version also redirects `/u/naser` to `/company`; this copy serves its own profile page there, so leave that redirect out. Bring those in first. The live version also dropped the `/stats` page, which this copy still has, so decide which you want.
 2. **Run the migrations first:** `npx wrangler d1 migrations apply naser-trade-directory --remote`, from this folder. Without `hq_revoked_sessions` and `hq_suspensions`, nobody can stay signed in. Both files are safe to run again.
 3. **Set the values below** in Cloudflare, under the `naser-hub` Worker's settings. This repository is public, so never put them in a file here.
 4. **Set the build's root directory to `hq` and the build variable `DEPLOY_SITE` to `hq`** if Cloudflare builds this repository for `naser-hub`. Until both are set, `scripts/deploy-guard.mjs` makes those builds fail on purpose, so a merge can't replace the live site.
-5. Check `/home`, `/guide`, `/privacy` and `/u/naser` after deploying. They come from the `naser-trade` Worker through the `CREATOR` service binding.
+5. Check `/home`, `/guide` and `/privacy` after deploying. They come from the `naser-trade` Worker through the `CREATOR` service binding.
 
 | Name | Kind | What it does |
 | --- | --- | --- |
@@ -20,6 +20,10 @@ This is the source of the `naser-hub` Worker, which serves naser.trade. It was r
 | `SLACK_STATS_CHANNEL` | Variable | Slack channel ID for traffic stats. The channel already in use is remembered in the database. |
 
 The sign-in callback addresses to register are `https://naser.trade/hq/auth/discord/callback` and `https://naser.trade/hq/auth/google/callback`. A button appears only when both of its values are set.
+
+## The profile page
+
+`/u/naser` lists the sites in `PROFILE` and every account in `OFFICIAL_ACCOUNTS` that has a link, then Naser's own accounts from `PROFILE.personal` (all in `src/data.mjs`). Only `OFFICIAL_ACCOUNTS` shows on `/verify`. An account gets a check only with `onDiscord: true`, which means it is linked on Naser's own Discord profile. Look there before setting it. Other `/u/...` pages still come from `naser-trade`.
 
 ## Tests
 
