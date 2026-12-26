@@ -1,3 +1,5 @@
+import { networkPage, networkApi, invitePage } from "./network.mjs";
+import { squareStatusRoute, isSquareOwner } from "./square.mjs";
 import { esc, clean, nowIso, newId, html, json, redirect, sameOrigin, sessionsReady, currentMember, isSuspended, isAdmin, clientIp, allow, safeUrl, SQUARE_HOSTS, PLAY_HOSTS, readForm } from "./lib.mjs";
 import { PROVIDERS, readyProviders, startSignIn, finishSignIn, signOut } from "./auth.mjs";
 import { COMPANY, OWNER_BADGES, coordsFor } from "./data.mjs";
@@ -84,7 +86,7 @@ ${stories()}
   <a class="card biz" href="/home#profile"><span class="biz-cat">Naser Hub</span><strong>Build your page</strong><span class="small">Make your own creator page on Naser Hub.</span></a>
   <a class="card biz" href="/guide"><span class="biz-cat">Help</span><strong>Guide</strong><span class="small">How NASER HQ and Naser Hub work.</span></a>
 </div>`;
-  return page({ title: "Home", active: "/", member, main, right: ownerPanel(), notice: notice(new URL(request.url)), path: "/", scripts: ["/hq/static/hero.js?v=1"] });
+  return page({ title: "Home", active: "/", member, main, right: ownerPanel(), notice: notice(new URL(request.url)), path: "/hq/feed", scripts: ["/hq/static/hero.js?v=1"] });
 }
 async function announcementsPage(request, env, member) {
   const items = await announcements(env, 50);
@@ -281,7 +283,7 @@ async function adminPage(request, env, member) {
   ]);
   const decide = (kind, id, extra = "") => `<form method="post" action="/hq/admin/decide" class="row"><input type="hidden" name="kind" value="${kind}"><input type="hidden" name="id" value="${esc(id)}">${extra}<button class="btn" name="decision" value="approve" type="submit">Approve</button><button class="btn ghost" name="decision" value="reject" type="submit">Reject</button></form>`;
   const link = (u) => safeUrl(u) ? `<a href="${esc(safeUrl(u))}" rel="noopener noreferrer nofollow" target="_blank">${esc(u)}</a>` : "none";
-  const main = `<h2 class="sec">Business claims</h2>
+  const main = `${isSquareOwner(env,member)?'<section class="card"><h2>Square connection</h2><p>Read-only merchant, location and checkout-link verification.</p><a class="btn" href="/hq/admin/square-status">Check Square API</a></section>':""}<h2 class="sec">Business claims</h2>
 ${(claims.results || []).map((c) => `<section class="card"><strong>${esc(c.display_name)}</strong> claims <strong>${esc(c.business_name)}</strong><p class="pre small">${esc(c.note)}</p>${decide("claim", c.id)}</section>`).join("") || "<p class='muted'>None waiting.</p>"}
 <h2 class="sec">Verification applications</h2>
 ${(vers.results || []).map((v) => `<section class="card"><strong>${esc(v.display_name)}</strong>: ${esc(v.entity_name)} (${esc(v.entity_state)})<ul class="small"><li>Registry: ${link(v.registry_url)}</li><li>Website: ${link(v.website_url)}</li><li>Public listing: ${link(v.profile_url)}</li><li>Google Play: ${link(v.play_url)}</li></ul><p class="small">Check that the registry page is on the state's own website and shows an active entity with this name.</p>${decide("verification", v.id, v.play_url ? `<label class="small"><input type="checkbox" name="recommended" value="1"> Recommended (Google Play page checked)</label>` : "")}</section>`).join("") || "<p class='muted'>None waiting.</p>"}
@@ -486,9 +488,14 @@ export async function handleHq(request, env, fetcher = fetch) {
     if (path === "/sitemap.xml") return sitemap();
     if (path === "/support" || path === "/help" || path === "/contact") return redirect("/report");
     if (path === "/build" || path === "/build-your-page" || path === "/my-page") return redirect("/home#profile");
-    if (path === "/hub" || path === "/opportunities") return redirect("/home");
+    if (path === "/hub" || path === "/opportunities") return redirect("/");
     if (path === "/updates" || path === "/changelog") return redirect("/hq/announcements");
   }
+  if (isRead && path === "/") return networkPage();
+  if (isRead && path === "/hq/api/network") return networkApi(env);
+  if (isRead && path === "/hq/admin/square-status") return squareStatusRoute(request, env, fetcher);
+  const invite = /^\/hq\/invite\/([a-z-]+)$/.exec(path);
+  if (isRead && invite) return invitePage(invite[1]);
   const OWN = ["/", "/hq", "/directory", "/directory/list", "/directory/promote", "/directory/quests", "/verify", "/u/naser"];
   if (!OWN.includes(path) && !path.startsWith("/hq/")) return null;
   if (path === "/hq") return redirect("/");
@@ -522,7 +529,7 @@ export async function handleHq(request, env, fetcher = fetch) {
     return null;
   }
   if (!isRead) return null;
-  if (path === "/") return homePage(request, env, member);
+  if (path === "/hq/feed") return homePage(request, env, member);
   if (path === "/directory") return directoryPage(request, env, member);
   if (path === "/directory/list") return listFormPage(request, env, member);
   if (path === "/directory/promote") return promotePage(request, env, member);
@@ -530,7 +537,7 @@ export async function handleHq(request, env, fetcher = fetch) {
   if (path === "/verify") return verifyPage(request, env, member);
   if (path === "/u/naser") return profilePage(request, env, member);
   if (path === "/hq/announcements") return announcementsPage(request, env, member);
-  if (path === "/hq/map") return mapPage(request, env, member);
+  if (path === "/hq/map") return redirect("/#network");
   if (path === "/hq/verified") return verifiedPage(request, env, member);
   if (path === "/hq/apply") return applyPage(request, env, member);
   if (path === "/hq/signin") return signinPage(request, env, member);
@@ -543,3 +550,4 @@ export async function handleHq(request, env, fetcher = fetch) {
   if (biz) return await businessPage(request, env, member, biz[1]) || html(layout({ title: "Not found", member, main: "<p>That business isn't listed. <a href='/directory'>See local businesses</a>.</p>" }), { status: 404 });
   return html(layout({ title: "Not found", member, main: "<p>That page doesn't exist. <a href='/'>Go home</a>.</p>" }), { status: 404 });
 }
+

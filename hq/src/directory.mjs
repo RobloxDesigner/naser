@@ -1,3 +1,4 @@
+import { squarePublicPlans } from "./square.mjs";
 import { esc, clean, nowIso, newId, html, redirect, clientIp, allow, safeUrl, SQUARE_HOSTS, readForm } from "./lib.mjs";
 import { OFFICIAL_ACCOUNTS, COMPANY, NOT_AFFILIATED, OWNER_BADGES, SQUARE_PLANS, QUEST_AD, ACTIVE_QUESTS } from "./data.mjs";
 import { badge, layout, notice, ownerPanel, businessCard } from "./pages.mjs";
@@ -5,9 +6,14 @@ import { badge, layout, notice, ownerPanel, businessCard } from "./pages.mjs";
 const CATEGORIES = ["Food & Drink", "Shops & Retail", "Home Services", "Health & Beauty", "Auto", "Other"];
 const HOUR = 60 * 60 * 1e3;
 const SCAM_NOTE = `<p class="note warn small"><strong>Stay safe:</strong> Naser LLC only takes payment through the Square checkout links on this site. We never ask for passwords, seed phrases, private keys, gift cards or crypto transfers. <a href="/verify">How to spot official links</a>.</p>`;
-async function searchListings(env, q, category) {
+async function searchListings(env, q, category, city = "") {
   const where = ["status = 'approved'", "sample = 0"];
   const binds = [];
+  if (city) {
+    where.push("(LOWER(TRIM(city)) = ? OR LOWER(TRIM(city)) = ? OR LOWER(TRIM(city)) = ?)");
+    const key = city.toLowerCase();
+    binds.push(key, key + ", va", key + ", virginia");
+  }
   if (category) {
     where.push("category = ?");
     binds.push(category);
@@ -24,17 +30,15 @@ export async function directoryPage(request, env, member) {
   const url = new URL(request.url);
   const q = clean(url.searchParams.get("q"), 80);
   const c = CATEGORIES.includes(url.searchParams.get("c")) ? url.searchParams.get("c") : "";
-  const biz = await searchListings(env, q, c);
-  const link = (cat) => "/directory?" + new URLSearchParams({ ...q ? { q } : {}, ...cat ? { c: cat } : {} }).toString();
-  const chips = [`<a class="chip${c ? "" : " on"}" href="${esc(link(""))}">All</a>`, ...CATEGORIES.map((x) => `<a class="chip${x === c ? " on" : ""}" href="${esc(link(x))}">${esc(x)}</a>`)].join("");
+  const city = clean(url.searchParams.get("city"), 60);
+  const biz = await searchListings(env, q, c, city);
+  const categoryOptions = ['<option value="">All categories</option>', ...CATEGORIES.map(x => `<option value="${esc(x)}"${x === c ? " selected" : ""}>${esc(x)}</option>`)].join("");
   const main = `<section class="card">
-  <p>Newport News businesses and their websites. Tap one for its services, reviews and a way to message the owner.</p>
-  <form class="row" method="get" action="/directory" role="search"><label class="grow"><span class="sr">Search businesses</span><input type="search" name="q" maxlength="80" value="${esc(q)}" placeholder="Search a shop, restaurant or neighborhood"></label>${c ? `<input type="hidden" name="c" value="${esc(c)}">` : ""}<button class="btn" type="submit">Search</button></form>
-  <div class="chips" role="list">${chips}</div>
+  <p>Local businesses and their websites. Tap one for its services, reviews and a way to message the owner.</p>
+  <form class="row" method="get" action="/directory" role="search"><label class="grow"><span class="sr">Search businesses</span><input type="search" name="q" maxlength="80" value="${esc(q)}" placeholder="Search a shop, restaurant or neighborhood"></label><label><span class="sr">Category</span><select name="c">${categoryOptions}</select></label>${city ? `<input type="hidden" name="city" value="${esc(city)}">` : ""}<button class="btn" type="submit">Search</button></form>
   <div class="row"><a class="btn ghost" href="/directory/list">List your business free</a><a class="btn ghost" href="/directory/promote">Sponsored listings</a><a class="btn ghost" href="/hq/map">World map</a></div>
 </section>
-<section class="card"><p class="small"><strong>From Naser on X:</strong> <a href="https://x.com/devnaserhim/status/2136388873798156612" rel="noopener noreferrer" target="_blank">Read Naser's post about the directory (@devnaserhim)</a></p></section>
-<p class="small muted" role="status">${biz.length} ${biz.length === 1 ? "business" : "businesses"}${q ? ` matching "${esc(q)}"` : ""}${c ? ` in ${esc(c)}` : ""}.</p>
+<p class="small muted" role="status">${biz.length} ${biz.length === 1 ? "business" : "businesses"}${q ? ` matching "${esc(q)}"` : ""}${c ? ` in ${esc(c)}` : ""}${city ? ` in ${esc(city)}` : ""}. ${city ? '<a href="/directory">Clear city filter</a>' : ""}</p>
 <div class="grid">${biz.map((b) => businessCard(b)).join("") || `<p>No businesses match. Try another search or <a href="/directory">see them all</a>.</p>`}</div>
 <p class="small muted">Listings are shown in alphabetical order. Naser LLC doesn't rank, endorse or guarantee any business. Some listings were added from public information and weren't submitted by the business; owners can claim theirs from the business page.</p>`;
   return html(layout({ title: "Local directory", active: "/directory", member, main, right: ownerPanel(), path: "/directory", description: "Find Newport News businesses and their websites, services and reviews on NASER HQ by Naser LLC." }));
@@ -82,10 +86,12 @@ export async function listSubmit(request, env, member) {
   return redirect("/directory/list?ok=listed");
 }
 export function promotePage(request, env, member) {
+  const plans = squarePublicPlans(env);
   const main = `<section class="card">
   <h2>Sponsored listings</h2>
   <p>A sponsored listing shows your business at the top of the directory with a clear <strong>Sponsored</strong> label. Naser LLC reviews every sponsored listing before it goes live.</p>
-  <div class="grid">${SQUARE_PLANS.map((p) => `<div class="card plan"><strong>${esc(p.label)}</strong><span class="small">${esc(p.detail)}</span><a class="btn" href="${esc(p.url)}" rel="noopener noreferrer" target="_blank">Pay ${esc(p.label)} with Square</a></div>`).join("")}</div>
+  <div class="grid">${plans.map((p) => `<div class="card plan"><strong>${esc(p.label)}</strong><span class="small">${esc(p.detail)}</span><a class="btn" href="${esc(p.url)}" rel="noopener noreferrer" target="_blank">Pay ${esc(p.label)} with Square</a></div>`).join("")}</div>
+  ${plans.length ? "" : '<p class="note">Online sponsored checkout is pending Square connection verification. Contact Support for details.</p>'}
   <h3>What you get, and what you don't</h3>
   <ul>
     <li>Your listing is labeled Sponsored wherever it shows.</li>
@@ -94,7 +100,7 @@ export function promotePage(request, env, member) {
     <li>You can cancel any time. See the <a href="/refunds">refund policy</a>.</li>
   </ul>
   <h3>How it works</h3>
-  <ol><li>Pay with one of the Square links above. Square handles the card details.</li><li>Make sure your business is in the directory (<a href="/directory/list">list it free</a>), then tell us which listing to sponsor through <a href="/report">Support</a>.</li><li>Naser LLC checks it and turns it on.</li></ol>
+  <ol><li>${plans.length ? "Pay with one of the Square links above. Square handles the card details." : "Online payments are paused pending verification."}</li><li>Make sure your business is in the directory (<a href="/directory/list">list it free</a>), then tell us which listing to sponsor through <a href="/report">Support</a>.</li><li>Naser LLC checks it and turns it on.</li></ol>
 </section>
 <section class="card"><h2>Try a sponsored quest</h2><p>A one-time ${esc(QUEST_AD.price)} ad shaped like a Discord Quest, running ${QUEST_AD.days} days. <a href="/directory/quests">See sponsored quests</a>.</p></section>
 <section class="card"><h2>Own a business? Take payments with Square</h2><p>Business owners can add their own Square payment link from their <a href="/hq/dashboard">dashboard</a>, and a "Pay with Square" button shows on their business page.</p></section>${SCAM_NOTE}`;
@@ -190,7 +196,7 @@ export function verifyPage(request, env, member) {
   <p>A Discord direct message is not proof that someone works for Naser LLC, even if their name or picture looks right. Staff announcements go in NASER HQ's public channels and on <a href="/hq/announcements">naser.trade</a>. If a DM asks you to pay, click a link or share a code, check it here first.</p></section>
 <section class="card"><h2>3. Payments only through Square checkout</h2>
   <p>Naser LLC takes payments only through these Square checkout links:</p>
-  <ul>${[...SQUARE_PLANS, ...QUEST_AD.checkoutUrl ? [{ label: "Sponsored quest, " + QUEST_AD.price + " one time", url: QUEST_AD.checkoutUrl }] : []].map((p) => `<li>${esc(p.label)}: <a href="${esc(p.url)}" rel="noopener noreferrer" target="_blank">${esc(p.url.replace("https://", ""))}</a></li>`).join("")}</ul>
+  <ul>${[...squarePublicPlans(env), ...QUEST_AD.checkoutUrl ? [{ label: "Sponsored quest, " + QUEST_AD.price + " one time", url: QUEST_AD.checkoutUrl }] : []].map((p) => `<li>${esc(p.label)}: <a href="${esc(p.url)}" rel="noopener noreferrer" target="_blank">${esc(p.url.replace("https://", ""))}</a></li>`).join("")}</ul>
   <p>A request to pay any other way, like a bank transfer, a payment app, a gift card or crypto, isn't from us.</p></section>
 <section class="card"><h2>4. What Naser LLC will never ask for</h2>
   <ul><li>Your passwords or sign-in codes</li><li>Seed phrases or private keys</li><li>Gift cards</li><li>Crypto transfers</li></ul></section>
@@ -210,3 +216,4 @@ export function sitemap() {
   const body = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((p) => `<url><loc>https://naser.trade${p}</loc></url>`).join("")}</urlset>`;
   return new Response(body, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
 }
+
