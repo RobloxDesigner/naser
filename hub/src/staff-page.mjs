@@ -191,6 +191,7 @@ const staff = `<a class="skip" href="#main">Skip to tasks</a>${sidebar}
 // The standalone route lives alongside the current creator site. Keep the
 // original integrated build's management links intact on older deployments.
 const standaloneStaff = staff
+  .replace('<h2>Workspace</h2>','<h2>Workspace</h2><a href="/admin/staff/team">Team Hub · Messages</a>')
   .replaceAll('"/admin/requests"', '"/dashboard#dashboard-inbox"')
   .replaceAll('"/admin/directory"', '"/directory"')
   .replaceAll('"/website"', '"/u/naser#services-section"')

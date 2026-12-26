@@ -73,3 +73,17 @@ The integrated full-site build uses its own `DB` binding. Apply pending full-sit
 - The hub uses Eastern time. It refreshes every 30 minutes and catches up after the tab returns or an open draft closes. Refresh manually to see edits sooner.
 
 For a release check, verify signed-out access to `/admin/staff/tasks` (standalone) or `/api/admin/tasks` (integrated) returns 401, sign in, create a test task, reload, change its status and delete it. Sign out and verify the old session no longer works. Check that the public staff application and other production routes remain on their intended services.
+
+### Team Hub
+
+The standalone Worker serves `/admin/staff/team`. Apply `0003_team.sql` through the staff migration command above. The @naser profile belongs to the existing signed owner session. From **People**, create a single-use code and give it privately to its intended recipient along with the Team Hub URL. Codes expire after 24 hours. A teammate joins in a separate browser and has a seven-day session. After logout or expiry, the owner can reissue the same handle only to its original holder. It restores access to their direct message history. Revocation disables the account and reserves its handle.
+
+The shared room is visible to all active teammates. Direct messages are visible to the two participants. Owners and staff can remove room posts. Only owners can manage invites or open private tasks. The inbox shows up to 100 recent messages per conversation. The dashboard uses UTC reporting days and only counts messages visible to the viewer.
+
+| Role | Messages per rolling minute | Mentions per rolling minute |
+| --- | ---: | ---: |
+| Owner | 30 | 6 |
+| Staff | 15 | 3 |
+| Member | 8 | 1 |
+
+A message can mention one active teammate. Group pings are disabled. Limits apply across rooms and include deleted messages. Notifications stay in the Hub. No Discord messages are sent.

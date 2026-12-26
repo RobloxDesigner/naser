@@ -4,6 +4,7 @@ import { staffPage, staffAsset } from "./staff-page.mjs";
 import { refreshStaffInbox } from "./staff-sync.mjs";
 import { handleStaffTasks } from "./staff-tasks.mjs";
 
+import {team} from "./team.mjs";
 const ORIGIN = "https://naser.trade";
 const BASE = "/admin/staff";
 const TASKS = BASE + "/tasks";
@@ -135,8 +136,9 @@ export default {
     if (path === BASE + "/login" || path === BASE + "/logout") {
       return sessionAction(request, env.HUB, path === BASE + "/login");
     }
-    if (!(page || asset || tasks)) return error(404, "Not found.");
-    if (!tasks && !["GET", "HEAD"].includes(request.method)) return error(405, "Method not allowed.");
+    const community = path === BASE + "/team" || path.startsWith(BASE + "/team/");
+    if (!(page || asset || tasks || community)) return error(404, "Not found.");
+    if (!tasks && !community && !["GET", "HEAD"].includes(request.method)) return error(405, "Method not allowed.");
     if (asset) return staffAsset(request, path);
 
     let authenticated;
@@ -145,6 +147,7 @@ export default {
     } catch {
       return error(503, "Owner verification is temporarily unavailable. Please try again.");
     }
+    if (community) return team(request,env.DB,authenticated);
     if (page) return staffPage(request, authenticated, true);
     if (!authenticated) return error(401, "Sign in required.");
     return handleStaffTasks(request, env, "/api/admin/tasks" + path.slice(TASKS.length));
