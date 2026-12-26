@@ -42,9 +42,8 @@ function srv(href, title, face, on = false) {
 export function layout({ title, active = "/", member = null, main, right = "", scripts = [], notice: notice2 = "", path = "", description = "" }) {
   const desc = description || "NASER HQ by Naser LLC: announcements, local businesses, a world business map, verified members and messages.";
   const canonical = path ? "https://naser.trade" + path : "";
-  const areas = AREAS.map((a) => `<a class="area${a.path === active ? " on" : ""}" href="${a.path}"${a.path === active ? ' aria-current="page"' : ""}><span class="hash">#</span>${esc(a.name)}</a>`).join("");
-  const hub = HUB_LINKS.map((l) => `<a href="${l.href}">${esc(l.label)}</a>`).join("");
-  const who = member ? `<a class="me" href="/hq/dashboard"><span class="av">${initials(member.display_name)}</span><span>${esc(member.display_name || "Member")}</span></a>` : `<a class="me" href="/hq/signin"><span class="av">+</span><span>Sign in</span></a>`;
+  const nav = [["/","Network"],["/directory","Directory"],["/hq/invite/creators","Creators"],["/hq/invite/projects","Projects"],["/hq/invite/community","Community"],["/hq/invite/company","Company"]];
+  const navigation = nav.map(([href,label]) => `<a href="${href}"${active===href ? ' aria-current="page"' : ""}>${label}</a>`).join("");
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -56,45 +55,21 @@ ${canonical ? `<link rel="canonical" href="${esc(canonical)}"><meta property="og
 <meta property="og:type" content="website"><meta property="og:site_name" content="NASER HQ \xB7 Naser LLC"><meta property="og:title" content="${esc(title)} \xB7 NASER HQ"><meta property="og:description" content="${esc(desc)}">
 <link rel="icon" href="/hq/static/icon.svg?v=2" type="image/svg+xml">
 <meta name="theme-color" content="#0c0d0e">
-<link rel="stylesheet" href="/hq/static/hq.css?v=6">
+<link rel="stylesheet" href="/hq/static/hq.css?v=7">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="app">
-  <nav class="rail" aria-label="Spaces">
-    ${srv("/", "NASER HQ", "N", active === "/")}
-    ${srv("/hq/map", "World business map", icon("globe"), active === "/hq/map")}
-    ${srv("/directory", "Local businesses", "757", active.startsWith("/directory"))}
-    ${srv("/hq/messages", "Messages", icon("inbox"), active === "/hq/messages")}
-    ${srv("https://hospital.naser.trade/", "Hospital Siege", "HS")}
-    ${srv("/home", "Naser Hub", "Hub")}
-  </nav>
-  <aside class="side" id="side" aria-label="Areas">
-    <div class="side-head"><strong>NASER HQ</strong><span>by ${esc(COMPANY.name)}</span></div>
-    <p class="side-label">Areas</p>
-    ${areas}
-    <p class="side-label">Naser Hub</p>
-    <div class="hub-links">${hub}</div>
-    <div class="side-foot">${who}</div>
-  </aside>
-  <main id="main" class="main">
-    <header class="topbar"><button class="menu" type="button" aria-controls="side" aria-expanded="false" data-menu aria-label="Menu">\u2630</button><h1>${esc(title)}</h1></header>
+<div class="compact-shell">
+  <header class="compact-head"><div class="compact-brand"><span>N</span><strong>NASER HQ</strong></div><nav aria-label="Main navigation">${navigation}</nav></header>
+  <main id="main" class="compact-main main">
+    <header class="compact-title"><h1>${esc(title)}</h1></header>
     ${notice2}
     ${main}
-    <footer class="foot">
-      <div class="foot-links">${hub}<a href="/directory">Local directory</a><a href="/verify">Verify</a><a href="/report">Report a concern</a></div>
-      <p>${esc(COMPANY.name)} \xB7 ${esc(COMPANY.city)} \xB7 Registered in ${esc(COMPANY.state)}, effective ${esc(COMPANY.registeredOn)}.</p>
+    <footer class="foot"><div class="foot-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></div>
+      <p>${esc(COMPANY.name)} · Built by Meelad Naser Fazlee</p>
     </footer>
   </main>
-  ${right ? `<aside class="panel" aria-label="About">${right}</aside>` : ""}
 </div>
-<nav class="tabs" aria-label="Quick tabs">
-  ${[["/", "Home", "home"], ["/hq/map", "Map", "map"], ["/directory", "Local", "local"], ["/hq/messages", "Inbox", "inbox"], ["/hq/dashboard", "Me", "me"]].map(([href, label, name]) => {
-    const on = href === "/" ? active === "/" : active.startsWith(href);
-    return `<a href="${href}"${on ? ' class="on" aria-current="page"' : ""}>${icon(name)}${label}</a>`;
-  }).join("")}
-</nav>
-<script src="/hq/static/hq.js?v=3" defer><\/script>
 ${scripts.map((s) => `<script src="${esc(s)}" defer><\/script>`).join("")}
 </body>
 </html>`;
@@ -154,3 +129,4 @@ export function stars(n) {
   const v = Math.max(0, Math.min(5, Math.round(Number(n) || 0)));
   return `<span class="stars" aria-label="${v} out of 5 stars">${"\u2605".repeat(v)}${"\u2606".repeat(5 - v)}</span>`;
 }
+
