@@ -1,3 +1,5 @@
+import { hubName } from "./hub-brand.mjs";
+
 // Same-origin browser script. Never interpolate task contents into markup.
 export const STAFF_JS = String.raw`"use strict";
 const $ = (id) => document.getElementById(id);
@@ -14,7 +16,7 @@ async function api(path, method = "GET", data) {
     });
     result = await response.json();
   } catch {
-    throw new Error("Could not reach the staff hub. Check your connection and try again.");
+    throw new Error("Could not reach ${hubName}. Check your connection and try again.");
   }
   if (!response.ok) {
     if (response.status === 401 && !$("login")) location.reload();
@@ -151,7 +153,7 @@ function start() {
     showFilters(false);
     const project = Object.hasOwn(projects, page);
     $("current").textContent = labels[page];
-    document.title = labels[page] + " · Naser LLC Staff Hub";
+    document.title = "${hubName} · " + labels[page];
     for (const a of all('nav a[href^="#"]')) {
       if (a.hash === "#" + page) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");

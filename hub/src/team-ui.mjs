@@ -1,6 +1,28 @@
-export const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>NASER · Team Hub</title><link rel="stylesheet" href="/admin/staff/team/app.css"><script defer src="/admin/staff/team/app.js"></script></head><body><div id="shell"></div><div id="notice" role="status" hidden></div></body></html>`;
+import { hubName, hubMetadata, hubIcons } from "./hub-brand.mjs";
+
+export const html = `<!doctype html>
+<html lang="en"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>${hubName}</title>${hubMetadata}${hubIcons}
+    <link rel="stylesheet" href="/admin/staff/team/app.css">
+    <script defer src="/admin/staff/team/app.js"></script>
+</head><body>
+  <div id="shell">
+    <main class="opening">
+      <img src="/admin/staff/team/icon.png" width="58" height="58" alt="">
+      <h1>${hubName}</h1>
+      <p role="status">Opening your workspace…</p>
+      <noscript>Enable JavaScript to open ${hubName}.</noscript>
+      <a class="accent" href="">Reload</a>
+    </main>
+  </div>
+  <div id="notice" role="status" hidden></div>
+</body></html>`;
 export const css=`
 *{box-sizing:border-box}html{background:#090c10;color:#f6f8fb;color-scheme:dark;font:16px/1.45 -apple-system,BlinkMacSystemFont,Inter,Arial,sans-serif}body,h1,h2,p{margin:0}button,a,select,input,textarea{font:inherit;color:inherit}a,button{cursor:pointer;text-decoration:none;border:0;background:none;padding:0;text-align:left}button:hover,a:hover{color:#73bdff}button:disabled{opacity:.6}svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.opening{min-height:75dvh;display:grid;place-items:center;align-content:center;gap:12px;text-align:center}
+.opening img{border-radius:15px}.opening p{color:#b7c0cb}.opening a{padding:12px}
 #shell{max-width:970px;margin:auto;padding:0 28px 130px}header,.row,.tabs,.tools a,.tools button,nav,.avatar,.round,.line{display:flex;align-items:center;gap:12px}header,.row,.tabs,nav{justify-content:space-between}header{height:88px}header strong{font-size:19px;letter-spacing:-.4px}.avatar,.round{width:43px;height:43px;justify-content:center;border-radius:50%;background:#242930;flex:none}.avatar{font-size:23px;font-weight:900;font-style:italic;background:linear-gradient(135deg,#77d4ff,#236bf0 55%,#5240bf);color:white}.round{position:relative}.dot{position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#42aaff;border:2px solid #090c10}
 .tabs{border-bottom:1px solid #292d33;gap:0;margin-bottom:28px}.tabs a{color:#9da5b0;padding:14px 0;font-weight:600;text-align:center;flex:1;border-bottom:3px solid transparent}.tabs .on{border-color:white;color:white}
 h2,.row h1{font-size:21px;letter-spacing:-.5px}h1{font-size:30px;letter-spacing:-1px}.row{margin:24px 0 16px}small,.dim,time,select{color:#a9b1bd}small,time{font-size:13px}select{background:#14181e;border:0;border-radius:10px;padding:9px;max-width:52%}
@@ -13,6 +35,7 @@ form{display:grid;gap:12px;margin:18px 0}input,textarea{width:100%;min-width:0;b
 export const client=String.raw`"use strict";
 (() => {
   const root = document.querySelector("#shell"),
+    opening = root.innerHTML,
     notice = document.querySelector("#notice"),
     base = "/admin/staff/team";
   const icons = {
@@ -68,13 +91,13 @@ export const client=String.raw`"use strict";
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(data),
           }
-        : {},
+        : { signal: AbortSignal.timeout?.(15000) },
     );
     const j = await res.json();
     if (res.status === 401) {
       state = null;
       root.innerHTML =
-        '<header><strong>NASER · Team Hub</strong></header><h1>Welcome to the Hub</h1><form data-action="join"><label>Invitation code<input name="code" required autocomplete="off"></label><button class="primary">Join team</button></form><a class="accent" href="/admin/staff">Owner sign-in</a>';
+        '<header><strong>${hubName}</strong></header><h1>Join the team</h1><form data-action="join"><label>Invitation code<input name="code" required autocomplete="off"></label><button class="primary">Join team</button></form><a class="accent" href="/admin/staff">Owner sign-in</a>';
       return null;
     }
     if (!res.ok) throw Error(j.error);
@@ -95,6 +118,12 @@ export const client=String.raw`"use strict";
       state = data;
       render();
     } catch (e) {
+      if (n !== version) return;
+      const status = root.querySelector(".opening [role=status]");
+      if (status) {
+        status.textContent = "We couldn’t load the Hub. Check your connection and try again.";
+        return;
+      }
       toast(e.message);
     }
   }
@@ -421,9 +450,7 @@ export const client=String.raw`"use strict";
         : '<a href="#home" aria-label="Home" class="round">' +
           icon("back") +
           "</a>") +
-      "<strong>" +
-      (tab === "home" ? "Your dashboard" : "NASER Hub") +
-      '</strong><a class="round" aria-label="Notifications" href="#alerts">' +
+      '<strong>${hubName}</strong><a class="round" aria-label="Notifications" href="#alerts">' +
       icon("bell") +
       (unread ? '<i class="dot"></i>' : "") +
       "</a></header>" +
@@ -483,7 +510,7 @@ export const client=String.raw`"use strict";
   };
   window.onhashchange = () => {
     code = "";
-    root.replaceChildren();
+    root.innerHTML = opening;
     scrollTo(0, 0);
     load();
   };

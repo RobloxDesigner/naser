@@ -1,3 +1,4 @@
+import { iconPNG } from "./hub-brand.mjs";
 import { html, css, client } from "./team-ui.mjs";
 const base = "/admin/staff/team";
 const headers = {
@@ -26,6 +27,12 @@ const visible = "(recipient IS NULL OR recipient=? OR author=?)";
 export async function team(req, db, owner) {
   const url = new URL(req.url),
     path = url.pathname.slice(base.length);
+  if (path === "/icon.png" && (req.method === "GET" || req.method === "HEAD")) {
+    const png = Uint8Array.from(atob(iconPNG), c => c.charCodeAt(0));
+    return new Response(req.method === "HEAD" ? null : png, {
+      headers: { ...headers, "content-type": "image/png" },
+    });
+  }
   const file = {
     "": [html, "text/html"],
     "/app.js": [client, "text/javascript"],

@@ -1,3 +1,4 @@
+import { hubName, hubMetadata, hubIcons } from "./hub-brand.mjs";
 import { harbor } from "./harbor.mjs";
 import { STAFF_CSS } from "./staff-style.mjs";
 import { STAFF_JS } from "./staff-client.mjs";
@@ -38,7 +39,7 @@ const symbols = `<svg width="0" height="0" aria-hidden="true" class="symbols"><d
 const brand = `<a class="brand" href="/admin/staff">
   <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#6354e7"/>
     <path fill="#fff" d="M6 28 10 8h5l7 11 2-11h6l-4 20h-5l-7-11-2 11z"/></svg>
-  <span>Naser LLC<small>Staff Hub</small></span></a>`;
+  <span>${hubName}<small>Naser LLC</small></span></a>`;
 
 const projects = {
   web: ["Web Studio", "Custom websites and promo cards for Newport News and Hampton Roads businesses.", "/admin/requests", "Review requests"],
@@ -173,7 +174,7 @@ const staff = `<a class="skip" href="#main">Skip to tasks</a>${sidebar}
 <main id="main" tabindex="-1">
   <div class="topbar">
     <button class="plain" id="toggle" title="Toggle navigation" aria-label="Toggle navigation" aria-controls="nav">${icon("panel")}</button>
-    <div class="crumb">Staff Hub ${icon("right")}<b id="current">Dashboard</b></div>
+    <div class="crumb">${hubName} ${icon("right")}<b id="current">Dashboard</b></div>
     <label class="search">${icon("search")}<input id="search" aria-label="Search tasks" placeholder="Search tasks…" type="search"><kbd>/</kbd></label>
     <button class="plain" id="refresh" aria-label="Refresh tasks" title="Refresh tasks">${icon("refresh")}</button>
     <button class="primary" id="add">${icon("plus")}New task</button>
@@ -191,7 +192,7 @@ const staff = `<a class="skip" href="#main">Skip to tasks</a>${sidebar}
 // The standalone route lives alongside the current creator site. Keep the
 // original integrated build's management links intact on older deployments.
 const standaloneStaff = staff
-  .replace('<h2>Workspace</h2>','<h2>Workspace</h2><a href="/admin/staff/team">Team Hub · Messages</a>')
+  .replace('<h2>Workspace</h2>','<h2>Workspace</h2><a href="/admin/staff/team">Team messages</a>')
   .replaceAll('"/admin/requests"', '"/dashboard#dashboard-inbox"')
   .replaceAll('"/admin/directory"', '"/directory"')
   .replaceAll('"/website"', '"/u/naser#services-section"')
@@ -205,10 +206,11 @@ export function staffPage(request, authorized, scoped = false) {
   const content = scoped ? (authorized ? standaloneStaff : standaloneLogin) : (authorized ? staff : login);
   const page = `<!doctype html><html lang="en"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${authorized ? "Dashboard" : "Owner sign-in"} · Naser LLC Staff Hub</title>
-    <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="${scoped ? "/admin/staff" : ""}/staff-hub.css">
+    <title>${hubName} · ${authorized ? "Dashboard" : "Owner sign-in"}</title>${hubMetadata}
+    ${scoped ? hubIcons : '<link rel="icon" href="/favicon.svg">'}
+    <link rel="stylesheet" href="${scoped ? "/admin/staff" : ""}/staff-hub.css">
     <script defer src="${scoped ? "/admin/staff" : "/js"}/staff-hub.js"></script>
-  </head><body>${symbols}${content}<noscript>Enable JavaScript to use the staff hub.</noscript></body></html>`;
+  </head><body>${symbols}${content}<noscript>Enable JavaScript to use ${hubName}.</noscript></body></html>`;
   return new Response(request.method === "HEAD" ? null : page, { headers: {
     "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow",
     "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",

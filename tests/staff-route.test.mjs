@@ -258,3 +258,33 @@ test("staff route: real hub limits login, validates the cookie and revokes it on
     }
   }
 });
+
+test("Naser Hub uses the same name on team, owner and mobile launch screens", async () => {
+  const { call, queries } = setup();
+  const team = page + "/team";
+  for (const [path, headers, title] of [
+    [team, {}, "Naser Hub"],
+    [team, session, "Naser Hub"],
+    [page, {}, "Naser Hub · Owner sign-in"],
+    [page, session, "Naser Hub · Dashboard"]
+  ]) {
+    const html = await (await call(path, headers)).text();
+    assert.ok(html.includes(`<title>${title}</title>`));
+    assert.ok(html.includes('name="apple-mobile-web-app-title" content="Naser Hub"'));
+    assert.ok(html.includes('name="application-name" content="Naser Hub"'));
+    assert.ok(html.includes('property="og:title" content="Naser Hub"'));
+    assert.ok(html.includes('rel="apple-touch-icon"'));
+    if (path === team) {
+      assert.match(html, /<h1>Naser Hub<\/h1>/);
+      assert.match(html, /role="status"/);
+      assert.doesNotMatch(html, /@naser|Private task/);
+    }
+  }
+  const icon = await call(team + "/icon.png");
+  assert.equal(icon.headers.get("content-type"), "image/png");
+  const png = Buffer.from(await icon.arrayBuffer());
+  assert.equal(png.toString("ascii", 1, 4), "PNG");
+  assert.equal(png.readUInt32BE(16), 180);
+  assert.equal(png.readUInt32BE(20), 180);
+  assert.equal(queries.length, 0);
+});
