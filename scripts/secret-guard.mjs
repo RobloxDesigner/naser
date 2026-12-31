@@ -15,7 +15,9 @@ const providerPatterns = [
 const sensitiveAssignment = /\b([A-Z_][A-Z_0-9]*(?:SECRET(?:_KEY)?|TOKEN|API_TOKEN|ACCESS_TOKEN|PRIVATE_KEY|API_KEY|PASSWORD|WEBHOOK_KEY|SIGNING_KEY|BOT_TOKEN))["']?\s*[:=]\s*["'`]([^"'`\r\n]+)["'`]/g;
 export function inspectSecretFile(path, bytes, { publicAsset = false } = {}) {
  const reasons = [];
- const name = basename(path);
+ const normalized = path.replace(/\\/g,"/");
+ const name = basename(normalized);
+ if (/(?:^|\/)(?:\.naser-public-credit-review|launch-artifacts|\.chrome-preview[^/]*)(?:\/|$)/i.test(normalized) || /^(?:Cookies(?:-journal)?|Login Data(?:-journal)?|Account Web Data(?:-journal)?|Local State|Network Persistent State)$/i.test(name)) reasons.push("private browser or review artifact");
  if (pathPattern.test(name) && (publicAsset || !examples.has(name))) reasons.push("private credential filename");
  // High-confidence signatures only. Public verification/site keys and publishable identifiers are not private credentials.
  const content = bytes.toString("utf8");

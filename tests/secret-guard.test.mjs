@@ -5,6 +5,9 @@ const inspect=(path,body="",publicAsset=false)=>inspectSecretFile(path,Buffer.fr
 test("private files stay out of Git and all public asset trees",()=>{
  for(const name of [".dev.vars",".dev.vars.production",".env",".env.local","wrangler.local.toml","private.pem","private.p12","credentials.json","id_ed25519"])
   assert.notEqual(inspect(name).length,0);
+ for(const name of [".naser-public-credit-review/launch-artifacts/test.txt","reports/.chrome-preview-desktop/Default/Cache/data_0","Chrome/Default/Login Data","profile/Network/Cookies"])
+  assert.notEqual(inspect(name).length,0);
+ assert.deepEqual(inspect("public/preview.png"),[]);
  assert.deepEqual(inspect(".env.example"),[]);
  assert.notEqual(inspect(".env.example","",true).length,0);
 });

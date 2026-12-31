@@ -24,3 +24,16 @@ wrangler.*.local.toml
 *.kdbx
 credentials.json
 service-account.json
+
+# Private review trees and browser profile state. Never force-add.
+.naser-public-credit-review/
+launch-artifacts/
+.chrome-preview*/
+Cookies
+Cookies-journal
+Login Data
+Login Data-journal
+Account Web Data
+Account Web Data-journal
+Local State
+Network Persistent State

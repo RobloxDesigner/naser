@@ -1,4 +1,5 @@
-import base,{sessionOf} from "./active.mjs";
+import base,{sessionOf,nrProbeSquare} from "./active.mjs";
+import {healthRoute} from "./health.mjs";
 import {withReleaseGate} from "./auth/release-gate.mjs";
 import {javascript} from "./auth/public-ui.mjs";
 import {protect} from "./security/edge.mjs";
@@ -19,6 +20,8 @@ export default {...protectedSite,async fetch(req,env,ctx){
    try{code=await javascript('/dashboard.js',body);}catch{}
    return new Response(req.method==='HEAD'?null:code,{headers:{'Content-Type':'text/javascript; charset=utf-8','X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store'}});
  }
+ const health=await healthRoute(req,env,ctx,protectedSite.fetch.bind(protectedSite),nrProbeSquare);
+ if(health)return health;
  const response=await protectedSite.fetch(req,env,ctx);
  if(!['/','/home','/u/naser','/dashboard','/guide'].includes(p)||req.method!=='GET'||!response.ok||!(response.headers.get("content-type")||"").includes("text/html"))return response;
  let html=await response.text();
