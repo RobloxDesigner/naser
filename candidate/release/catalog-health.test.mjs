@@ -58,3 +58,45 @@ assert.equal(unlisted.checks.silver,'LOCATION');
 assert.equal(initialAmount(unlisted,'silver',299),null);
 assert.equal((await verify((o,p)=>{addTrial(o,p);o.present_at_all_locations=false;o.present_at_location_ids=[loc]})).checks.silver,'TRIAL_WEEK');
 console.log('PASS: exact introductory week, invalid offers rejected, location eligibility and initial price');
+
+import {catalogReader} from './catalog-health.mjs';
+import {healthRoute} from './health.mjs';
+const prod={SQUARE_ENVIRONMENT:'production',SQUARE_PRODUCTION_TOKEN:'demo-value',SQUARE_ACCESS_TOKEN:'demo-other'};
+const run=async(env,send)=>checkCatalog(catalogReader(env,send),loc,settings);
+for(const [value,expected] of [[null,'NO_TOKEN'],['','NO_TOKEN'],['Bearer example','BEARER_PREFIX'],
+ ['"example"','BAD_FORMAT'],['two words','BAD_FORMAT'],['cr\r\nlf','BAD_FORMAT'],
+ ['sq0idp-example','APP_ID'],['sandbox-example','WRONG_ENV']]){
+ let called=false;
+ const r=await run({...prod,SQUARE_PRODUCTION_TOKEN:value},()=>{called=true});
+ assert.equal(called,false);assert.equal(summary(r),'NASER_PLAN_STATUS_V1 '+expected+' NOT_CHECKED NOT_CHECKED NOT_CHECKED');
+}
+assert.equal((await run({...prod,SQUARE_ENVIRONMENT:'qa'},null)).checks.location,'BAD_ENV');
+for(const [mode,host,token] of [['production','connect.squareup.com','demo-value'],['sandbox','connect.squareupsandbox.com','demo-other']]){
+ const calls=[];
+ const result=await run({...prod,SQUARE_ENVIRONMENT:mode},async (url,opts)=>{
+   const u=new URL(url);assert.equal(u.origin,'https://'+host);
+   assert.equal(opts.headers.Authorization,'Bearer '+token);assert.equal(opts.redirect,'manual');
+   assert.equal(opts.method,'GET');assert.ok(!opts.body);calls.push(u.pathname);
+   if(u.pathname==='/v2/locations')return Response.json({locations:[{id:loc,status:'ACTIVE'}]});
+   return Response.json({object:plan(u.pathname.split('/').at(-1))});
+ });
+ assert.equal(summary(result),'NASER_PLAN_STATUS_V1 OK OK OK OK');assert.equal(calls.length,4);
+}
+let redirectCalls=0;
+const redirected=await run(prod,async()=>{redirectCalls++;return Response.redirect('https://example.org/',302)});
+assert.equal(redirectCalls,1);assert.equal(redirected.checks.location,'UPSTREAM');
+for(const path of ['payments','catalog/object/../../users','catalog/object/../','https://example.org/']){
+ await assert.rejects(catalogReader(prod,()=>{throw Error('unexpected')})(path),/Not a catalog read/);
+}
+for(const [code,reason] of [['ACCESS_TOKEN_EXPIRED','EXPIRED'],['ACCESS_TOKEN_REVOKED','REVOKED'],
+ ['UNAUTHORIZED','REJECTED'],['INSUFFICIENT_SCOPES','SCOPE'],['APPLICATION_DISABLED','APP_DISABLED'],
+ ['CLIENT_DISABLED','CLIENT_DISABLED'],['V1_APPLICATION','OLD_APP'],['V1_ACCESS_TOKEN','OLD_TOKEN'],['sensitive','AUTH']]){
+ const outcome=await run(prod,async()=>Response.json({errors:[{code,detail:'sensitive'}]},{status:401}));
+ assert.equal(summary(outcome),'NASER_PLAN_STATUS_V1 '+reason+' NOT_CHECKED NOT_CHECKED NOT_CHECKED');
+ assert.doesNotMatch(JSON.stringify(outcome),/demo-|sensitive/);
+ const res=await healthRoute(new Request('https://naser.trade/api/square/health'),{},null,
+  ()=>new Response('ok'),async()=>outcome);
+ assert.equal(res.status,503);
+ assert.deepEqual(await res.json(),{catalogReady:false,newMembershipCheckout:'closed',paymentCompletion:'unverified',webhookDelivery:'unverified'});
+}
+console.log('PASS: provider authorization, no cross-environment fallback, GET restrictions, private errors');
