@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const root = join(fileURLToPath(new URL("..", import.meta.url)));
 export const publicDir = join(root, "dist", "public");
@@ -68,5 +68,5 @@ export function assetEnv(overrides = {}) {
 }
 
 export async function loadWorker() {
-  return (await import(join(root, "dist", "server", "index.js") + `?t=${Date.now()}`)).default;
+  return (await import(pathToFileURL(join(root, "dist", "server", "index.js")).href + `?t=${Date.now()}`)).default;
 }
