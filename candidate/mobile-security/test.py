@@ -14,6 +14,13 @@ with sync_playwright() as p:
  a.on("console",lambda e:print(e.text[:180]))
  a.on('pageerror',lambda e:errors.append(str(e)))
  a.goto('http://127.0.0.1:%s/'%server.server_port)
+ for w in [320,375,390,430,768,1280]:
+  a.set_viewport_size({'width':w,'height':810})
+  assert a.evaluate("document.documentElement.scrollWidth <= innerWidth")
+  assert a.locator("#plan-list dt").all_text_contents()==[k+" · Planned" for k in ["Silver","Gold","Champion"]]
+  assert a.locator("#plan-list dd:first-of-type").all_text_contents()==["$2.99/month","$7.99/month","$11.99/month"]
+  assert not a.locator("#plan-list a, #plan-list button, #plan-list form").count()
+ print('PASS app planned prices at 6 widths')
  a.click('[href="community.html"]')
  a.fill('#task','Demo only');a.press('#task','Enter');a.check('#step-0')
  a.click('summary')
