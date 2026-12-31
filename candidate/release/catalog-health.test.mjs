@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import {checkCatalog,summary} from './catalog-health.mjs';
+const amounts={silver:299,gold:799,champion:1199};
+const settings=Object.fromEntries(Object.entries(amounts).map(([k,amount])=>[k,{id:k,amount}]));
+const loc='local-fixture';
+const plan=k=>({type:'SUBSCRIPTION_PLAN_VARIATION',id:k,subscription_plan_variation_data:{subscription_plan_id:'parent',phases:[{cadence:'MONTHLY',pricing:{type:'STATIC',price_money:{currency:'USD',amount:amounts[k]}}}]}});
+const response=(body)=>({status:200,ok:true,data:body});
+let calls=0;
+async function verify(update=()=>{},cfg=settings){
+ calls=0;
+ return checkCatalog(async path=>{
+  calls++;
+  if(path==='locations')return response({locations:[{id:loc,status:'ACTIVE'}]});
+  assert.ok(/^catalog\/object\/(silver|gold|champion)$/.test(path));
+  const k=path.split('/').at(-1);
+  const obj=plan(k);
+  if(k==='silver')update(obj,obj.subscription_plan_variation_data.phases[0]);
+  return response({object:obj})
+ },loc,cfg);
+}
+assert.equal(summary(await verify()),'NASER_PLAN_STATUS_V1 OK OK OK OK');assert.equal(calls,4);
+for(const [code,change] of [
+ ['PHASES',(o,p)=>o.subscription_plan_variation_data.phases.push(p)],
+ ['TYPE',o=>o.type='ITEM'],['LOCATION',o=>o.present_at_all_locations=false],
+ ['AMOUNT',(_,p)=>p.pricing.price_money.amount=999],['CADENCE',(_,p)=>p.cadence='WEEKLY'],
+ ['CURRENCY',(_,p)=>p.pricing.price_money.currency='CAD'],['PRICE_TYPE',(_,p)=>p.pricing.type='RELATIVE'],
+ ['END_DATE',(_,p)=>p.periods=2],['ARCHIVED',o=>o.is_deleted=true],['ID',o=>o.id='x'],['NO_PARENT',o=>delete o.subscription_plan_variation_data.subscription_plan_id]
+]){
+ const got=await verify(change);assert.equal(got.checks.silver,code);assert.deepEqual(got.tiers,{silver:false,gold:true,champion:true});
+}
+for(const [status,reason] of [[401,'AUTH'],[403,'PERMISSION'],[404,'NOT_FOUND'],[429,'RATE'],[500,'UPSTREAM']]){
+ const got=await checkCatalog(async()=>({status,ok:false,code:'private'}),loc,settings);
+ assert.equal(summary(got),'NASER_PLAN_STATUS_V1 '+reason+' NOT_CHECKED NOT_CHECKED NOT_CHECKED');
+}
+assert.equal((await verify(undefined,{...settings,silver:{id:'gold',amount:299}})).checks.gold,'DUPLICATE');
+assert.equal((await verify(undefined,{...settings,silver:{id:'some/path',amount:299}})).checks.silver,'CONFIG');
+assert.equal((await checkCatalog(async()=>{throw Error('private')},loc,settings)).checks.location,'NETWORK');
+assert.equal((await checkCatalog(async()=>response({locations:[]}),loc,settings)).checks.location,'INACTIVE');
+assert.equal(summary({checks:{location:'private'}}),'NASER_PLAN_STATUS_V1 NOT_CHECKED NOT_CHECKED NOT_CHECKED NOT_CHECKED');
+console.log('PASS: catalog pricing, identity, cadence, location, duplicates, transport errors, redacted status');
