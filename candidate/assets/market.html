@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#111114"><meta name="robots" content="noindex"><title>Member market · NASER Hub</title><link rel="stylesheet" href="/marketplace/market.css"></head>
+<body>
+<header class="mast"><a href="/" class="logo">NASER <span>HUB</span></a><a href="/support">Support ↗</a></header>
+<main>
+<div class="top"><h1>Member market</h1><button id="post" class="primary" hidden>＋ Post an item</button></div>
+<p id="notice" role="status" aria-live="polite">Checking your account…</p>
+<section id="entry" class="tile" hidden></section>
+<section id="market" hidden>
+<nav id="tabs" aria-label="Market views"><button data-page="browse" aria-pressed="true">Browse</button><button data-page="mine">My posts</button><button data-page="questions">Inbox</button><button data-page="review" id="review" hidden>Review</button></nav>
+<div id="tools" class="tools"><input type="search" id="find" aria-label="Search items" placeholder="Search items"><select id="kindFilter" aria-label="Listing type"><option value="">All listings</option><option value="sale">For sale</option><option value="auction">Auctions</option></select></div>
+<div id="feed" class="feed"></div><details id="guidelines"><summary>Market rules &amp; safety</summary></details>
+</section>
+</main>
+<footer><a href="/marketplace/removal">Request image removal</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/support">Safety &amp; removal</a><a href="/delete-account">Delete account</a><button id="erase" class="link" hidden>Delete market data</button></footer>
+<dialog id="composer" aria-labelledby="head">
+<form id="item">
+<div class="sheet"><div class="bar"><h2 id="head">Post an item</h2><button type="button" class="close" aria-label="Close" id="cancel">×</button></div>
+<div class="padded">
+<div class="rail" id="rail">
+<label class="pick"><input type="file" id="files" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"><svg aria-hidden="true" viewBox="0 0 32 28" width="29" fill="currentColor"><path fill-rule="evenodd" d="M3 6h4l2-4h9l2 4h2v4h6v13a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3m11 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14m0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10"/><path d="M26 0h2v4h4v2h-4v4h-2V6h-4V4h4z"/></svg>Add photos /<br>video</label>
+</div><small id="count">0 / 12 Photos · 0 / 1 Video</small>
+<div class="seg" aria-label="Sale type"><button type="button" data-kind="sale" aria-pressed="true">For sale</button><button type="button" data-kind="auction">Auction</button></div>
+<p class="hint" id="testNote" hidden>Auction preview only. Test bids have no cash value and do not create a sale.</p>
+<label for="title">Title</label><input id="title" name="title" required minlength="3" maxlength="80" autocomplete="off">
+<small>Include the brand, model, color and size.</small>
+<label for="description">Description <span>(Optional)</span></label><textarea id="description" name="description" rows="3" maxlength="1200"></textarea>
+<label for="price" id="priceLabel">Price</label><div class="money"><span>$</span><input id="price" name="price" type="text" inputmode="decimal" maxlength="8" autocomplete="off" required></div>
+<div id="duration" hidden><label for="days">Duration</label><select id="days" name="days"><option value="1">1 day</option><option value="3" selected>3 days</option><option value="7">7 days</option></select></div>
+<label for="category">Category</label><select id="category" name="category" required><option value="">Choose a category</option></select>
+<fieldset><legend>Condition</legend><div id="conditions" class="pills"></div></fieldset>
+<label for="city">Location</label><select id="city" name="city" required><option value="">Choose your city</option></select><small>City only. Keep addresses and contact details out of posts and photos.</small>
+<div id="autoWrap" class="auto"><label for="auto"><b><span>⚡</span> Auto-Reply</b><input type="checkbox" role="switch" id="auto" checked></label><small>Reply “Available” to availability questions while the listing is active.</small></div>
+<small>Images up to 5 MB each. One silent video up to 20 MB, 30 seconds. All posts go to review.</small>
+<p class="error" id="formError" role="alert"></p>
+</div></div>
+<div class="sticky"><button type="submit" id="send" class="primary">Submit for review</button></div>
+</form>
+</dialog>
+<dialog id="safety" aria-labelledby="safetyTitle"><form id="flag"><h2 id="safetyTitle">Report a problem</h2><label for="target">Report</label><select id="target"><option value="listing">This listing</option><option value="seller">This seller</option></select><label for="reason">Reason</label><select id="reason" required></select><p>For urgent removal, use <a href="/marketplace/removal">image removal</a>. Never resend private images.</p><div class="row"><button type="button" id="dismiss">Cancel</button><button class="primary">Report</button></div></form></dialog>
+<script type="module" src="/marketplace/market.js"></script>
+</body></html>

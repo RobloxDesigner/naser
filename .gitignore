@@ -14,3 +14,13 @@ node_modules/
 # Tool and editor folders
 .vscode/
 *.log
+
+# Environment-specific overrides and private credential stores.
+.dev.vars.*
+wrangler.*.local.toml
+*.p12
+*.pfx
+*.jks
+*.kdbx
+credentials.json
+service-account.json
