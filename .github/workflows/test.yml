@@ -19,3 +19,4 @@ jobs:
           python-version: "3.12"
       - run: node scripts/secret-guard.mjs
       - run: npm test
+      - run: node --test candidate/release/health.test.mjs candidate/release/catalog-health.test.mjs candidate/auth/release.test.mjs

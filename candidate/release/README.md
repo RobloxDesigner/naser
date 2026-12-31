@@ -9,3 +9,7 @@ The release entry point is site.mjs. The test and release build map it to index.
 - Shop shows planned prices and leads to the current quote route. The adapter blocks new paid memberships. This is separate from selling one-off products or managing existing subscriptions. The mobile workspace lists proposed prices only; no payment link or native purchase flow.
 - Test guest and signed-in flows, error recovery, rate limits, payment status and cancellation. Keep checkout gated until verified with an eligible merchant manager, including recurring plan IDs, billing terms, verified webhook delivery, account matching and role lifecycle. Do not use a customer account to test.
 - Stage and compare settings and asset bindings. Verify the exact active version before promoting a candidate. Restore the previous version if post-release checks fail, unless a newer release superseded it.
+
+## Priority maintenance health endpoints
+
+Use GET /api/health for the current aggregate service status and GET /api/square/health for the verified catalog readiness separated from the closed membership checkout. No provider credentials, merchant IDs, or diagnostic details are exposed. A catalog match does not verify settlement or signed webhook delivery. Health routes use the existing read limiter. The release entry point now requires the private base to export nrProbeSquare as well as sessionOf and packages health.mjs.

@@ -14,7 +14,11 @@ export function integrate(source){
  }]));
  const result=await checkCatalog(get,env.SQUARE_LOCATION_ID,config);
 `+source.slice(tail);
- return 'import {checkCatalog,summary as billingStatus} from "./catalog-health.mjs";\nlet lastHealthLog=0;\n'+out.replace(target,`const data=await res.json(),health=await nrProbeSquare(env);
+ const amountLine='const amount = Number(env[tierEnv(tier, "SQUARE_AMOUNT_CENTS")]);';
+ const matchAt=out.indexOf(amountLine);
+ if(matchAt<0||out.split(amountLine).length!==2||!out.slice(matchAt,matchAt+680).includes('subscription_plan_id: variation'))throw Error("Unexpected membership price mapping");
+ const reviewed=out.replace(amountLine,'const amount = initialAmount(await nrProbeSquare(env),tier,Number(env[tierEnv(tier, "SQUARE_AMOUNT_CENTS")]));');
+ return 'import {checkCatalog,initialAmount,summary as billingStatus} from "./catalog-health.mjs";\nlet lastHealthLog=0;\n'+reviewed.replace(target,`const data=await res.json(),health=await nrProbeSquare(env);
   if(!request.headers.has("cookie")&&!request.headers.has("authorization")&&Date.now()-lastHealthLog>30000){
    lastHealthLog=Date.now();console.info(billingStatus(health));
   }

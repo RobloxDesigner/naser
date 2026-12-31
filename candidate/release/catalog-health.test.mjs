@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {checkCatalog,summary} from './catalog-health.mjs';
+import {checkCatalog,summary,initialAmount} from './catalog-health.mjs';
 const amounts={silver:299,gold:799,champion:1199};
 const settings=Object.fromEntries(Object.entries(amounts).map(([k,amount])=>[k,{id:k,amount}]));
 const loc='local-fixture';
@@ -20,7 +20,7 @@ async function verify(update=()=>{},cfg=settings){
 }
 assert.equal(summary(await verify()),'NASER_PLAN_STATUS_V1 OK OK OK OK');assert.equal(calls,4);
 for(const [code,change] of [
- ['PHASES',(o,p)=>o.subscription_plan_variation_data.phases.push(p)],
+ ['PHASES',(o,p)=>o.subscription_plan_variation_data.phases.push(p,p)],
  ['TYPE',o=>o.type='ITEM'],['LOCATION',o=>o.present_at_all_locations=false],
  ['AMOUNT',(_,p)=>p.pricing.price_money.amount=999],['CADENCE',(_,p)=>p.cadence='WEEKLY'],
  ['CURRENCY',(_,p)=>p.pricing.price_money.currency='CAD'],['PRICE_TYPE',(_,p)=>p.pricing.type='RELATIVE'],
@@ -38,3 +38,23 @@ assert.equal((await checkCatalog(async()=>{throw Error('private')},loc,settings)
 assert.equal((await checkCatalog(async()=>response({locations:[]}),loc,settings)).checks.location,'INACTIVE');
 assert.equal(summary({checks:{location:'private'}}),'NASER_PLAN_STATUS_V1 NOT_CHECKED NOT_CHECKED NOT_CHECKED NOT_CHECKED');
 console.log('PASS: catalog pricing, identity, cadence, location, duplicates, transport errors, redacted status');
+function addTrial(o,p){
+ p.ordinal=1;
+ o.subscription_plan_variation_data.phases.unshift({ordinal:0,cadence:'WEEKLY',periods:1,pricing:{type:'STATIC',price_money:{currency:'USD',amount:0}}});
+}
+const week=await verify(addTrial);
+assert.equal(week.checks.silver,'TRIAL_WEEK');
+assert.equal(initialAmount(week,'silver',299),0);
+assert.equal(initialAmount(week,'gold',799),799);
+assert.equal(initialAmount(week,'silver',799),null);
+assert.equal(initialAmount(null,'silver',299),null);
+for(const change of [f=>f.periods=2,f=>f.pricing.price_money.amount=1,f=>f.pricing.type='RELATIVE',f=>f.cadence='MONTHLY',f=>f.ordinal=1]){
+ const invalid=await verify((o,p)=>{addTrial(o,p);change(o.subscription_plan_variation_data.phases[0])});
+ assert.equal(invalid.checks.silver,'TRIAL_INVALID');
+ assert.equal(initialAmount(invalid,'silver',299),null);
+}
+const unlisted=await verify((o,p)=>{addTrial(o,p);o.present_at_all_locations=false});
+assert.equal(unlisted.checks.silver,'LOCATION');
+assert.equal(initialAmount(unlisted,'silver',299),null);
+assert.equal((await verify((o,p)=>{addTrial(o,p);o.present_at_all_locations=false;o.present_at_location_ids=[loc]})).checks.silver,'TRIAL_WEEK');
+console.log('PASS: exact introductory week, invalid offers rejected, location eligibility and initial price');
