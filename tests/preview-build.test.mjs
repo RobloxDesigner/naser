@@ -30,8 +30,8 @@ test('packed release keeps private module external and contains both public modu
 });
 test('one top nav, real builder, Dashboard and Studio retained, no active payment buttons',()=>{
  const out=enhance('/',ui);
- assert.equal(out,enhance('/',out));assert.equal(out.split('id="nav-plans"').length,2);
- for(const key of ['/dashboard','/profile-studio','/home?view=builder#claim','/join','/website','/shop','/guide#updates','/support'])
+ assert.equal(out,enhance('/',out));assert.equal(out.split('aria-label="Main navigation"').length,2);
+ for(const key of ['/','/messages','/hub','/profile-studio','/home?view=builder#claim','/join','/updates','/support'])
   assert.ok(out.includes('href="'+key+'"'));
  assert.ok(!out.includes('data-tier='));
  assert.equal(enhance('/','untouched'),'untouched');
@@ -45,7 +45,7 @@ test('single rendering mode for the page builder; hidden React routes do not rep
 test('deduplicated community card and commands; dashboard has no obsolete launch date',()=>{
  const legacy=ui.replace('</main>','<section id="discord-communities"><a href="https://discord.gg/expired">Join</a></section><a href="/updates">News</a><section id="commands" class="card"><section id="commands" class="card"></section></main>');
  const page=enhance('/home',legacy);
- assert.doesNotMatch(page,/discord\.gg|href="\/updates"/);
+ assert.doesNotMatch(page,/discord\.gg/);assert.match(page,/href="\/updates"/);
  assert.equal(page.split('id="commands"').length,2);
  const dash=enhance('/dashboard',ui.replace('</main>','Christmas beta plan.<p>Candidate build work is planned for Dec 25</p></main>'));
  assert.doesNotMatch(dash,/Christmas|Dec 25/);
@@ -58,7 +58,7 @@ test('analytics opt-in precedes the legacy module, public tools compile and acce
  const page=enhance('/',ui.replace('<head>','<head><script type="module" src="/naser-analytics-v5.js"></script>'));
  assert.doesNotMatch(page,/src="\/naser-analytics-v5.js"/);
  assert.match(page,/data-nh-analytics/);
- for(const path of ['/naser-interface-v1-tools.js','/naser-interface-v1.js','/naser-interface-v1.css']){
+ for(const path of ['/naser-interface-v2-tools.js','/naser-interface-v2.js','/naser-interface-v2.css']){
   const request=method=>shellAsset(new Request('https://naser.trade'+path,{method}));
   const body=await request('GET').text();if(path.endsWith('.js'))new vm.Script(body);
   assert.equal(request('POST').status,405);assert.equal(await request('HEAD').text(),'');

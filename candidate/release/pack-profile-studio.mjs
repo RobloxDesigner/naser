@@ -7,11 +7,14 @@ const read = name => readFile(new URL(name, import.meta.url), "utf8");
 export async function packStudio() {
   let entry = await read("site.mjs");
   for (const [file, exports] of [
-    ["creator-shell.mjs", "enhance,shellAsset,fallbackLink"],
+    ["creator-shell.mjs", "enhance,shellAsset,fallbackLink,hubRoute"],
+    ["messages.mjs", "messagesRoute"],
+    ["alerts.mjs", "alertRoute,notifyInquiry"],
+    ["ops.mjs", "operationGate"],
     ["profile-studio.mjs", "profileStudioRoute"]
   ]) {
     const line = 'import {' + exports + '} from "./' + file + '";';
-    const module = (await read(file)).replace(/^export function /gm, "function ");
+    const module = (await read(file)).replace(/^export (?=(?:async )?function )/gm, "");
     if (entry.split(line).length !== 2 || /^(?:import|export)\s/m.test(module))
       throw Error("Adapter changed. Stop and compare the current modules.");
     entry = entry.replace(line, () => "const {" + exports + "}=(()=>{\n" +
