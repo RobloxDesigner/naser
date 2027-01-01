@@ -47,7 +47,8 @@ function messagesClient() {
       const email=String(i.senderContact||'').trim();
       if(/^[a-z0-9._+-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(email)&&email.length<=254){
         const draft=element('a','Reply by email ↗')
-        draft.href='mailto:'+encodeURIComponent(email).replace('%40','@')+'?subject=NASER%20project%20inquiry'
+        const [localPart,domain]=email.split('@')
+        draft.href='mailto:'+encodeURIComponent(localPart)+'@'+encodeURIComponent(domain)+'?subject=NASER%20project%20inquiry'
         row.append(draft)
       }
       if(i.status==='new' && i.id!=null) {
