@@ -1,10 +1,41 @@
-// Read-only verification. The Worker supplies its existing GET client.
+// Limit the probe to Square's read endpoints. Production must never fall
+// back to a sandbox credential, cross an HTTP redirect, or echo a token.
+const authCodes = new Map([
+ ['ACCESS_TOKEN_EXPIRED','EXPIRED'],['ACCESS_TOKEN_REVOKED','REVOKED'],
+ ['CLIENT_DISABLED','CLIENT_DISABLED'],['APPLICATION_DISABLED','APP_DISABLED'],
+ ['INSUFFICIENT_SCOPES','SCOPE'],['V1_APPLICATION','OLD_APP'],
+ ['V1_ACCESS_TOKEN','OLD_TOKEN'],['UNAUTHORIZED','REJECTED']
+]);
+const setupCodes=new Set(['BAD_ENV','NO_TOKEN','BAD_FORMAT','BEARER_PREFIX','APP_ID','WRONG_ENV']);
+export function catalogReader(env,send=fetch) {
+ const production=env.SQUARE_ENVIRONMENT==='production';
+ const token=production?env.SQUARE_PRODUCTION_TOKEN:env.SQUARE_ACCESS_TOKEN;
+ const base=production?'https://connect.squareup.com/v2/':'https://connect.squareupsandbox.com/v2/';
+ const blocked=setup=>async()=>({ok:false,status:0,setup});
+ if(!production&&env.SQUARE_ENVIRONMENT!=='sandbox')return blocked('BAD_ENV');
+ if(typeof token!=='string'||!token.trim())return blocked('NO_TOKEN');
+ if(/^\s*Bearer\s/i.test(token))return blocked('BEARER_PREFIX');
+ if(/^(?:sandbox-)?sq0idp-/i.test(token))return blocked('APP_ID');
+ if(production&&/^sandbox-/i.test(token))return blocked('WRONG_ENV');
+ if(/[^\x21-\x7e]|["'\x60]/.test(token))return blocked('BAD_FORMAT');
+ return async path=>{
+  if(path!=='locations' && !/^catalog\/object\/[a-zA-Z0-9_-]{1,192}$/.test(path))throw Error('Not a catalog read');
+  const r=await send(base+path,{method:'GET',redirect:'manual',headers:{
+    Authorization:'Bearer '+token,'Square-Version':env.SQUARE_API_VERSION||'2026-11-18'
+  },signal:AbortSignal.timeout(3500)});
+  if(r.status>=300&&r.status<400)return {ok:false,status:r.status};
+  const data=await r.json().catch(()=>null);
+  return r.ok?{ok:true,status:r.status,data}:{ok:false,status:r.status,code:data?.errors?.[0]?.code};
+ };
+}
 // Only enum results may reach operator logs. Never send them in the public response.
 const expected={silver:299,gold:799,champion:1199};
 const names=Object.keys(expected);
-const safe=new Set(['OK','CONFIG','NOT_CHECKED','MISSING','AUTH','PERMISSION','NOT_FOUND','RATE','NETWORK','UPSTREAM','BAD_REQUEST','INACTIVE','TYPE','ARCHIVED','LOCATION','PHASES','CADENCE','END_DATE','PRICE_TYPE','CURRENCY','AMOUNT','ID','NO_PARENT','DUPLICATE','API_VERSION','TRIAL_WEEK','TRIAL_INVALID']);
+const safe=new Set([...setupCodes,...authCodes.values(),'OK','CONFIG','NOT_CHECKED','MISSING','AUTH','PERMISSION','NOT_FOUND','RATE','NETWORK','UPSTREAM','BAD_REQUEST','INACTIVE','TYPE','ARCHIVED','LOCATION','PHASES','CADENCE','END_DATE','PRICE_TYPE','CURRENCY','AMOUNT','ID','NO_PARENT','DUPLICATE','API_VERSION','TRIAL_WEEK','TRIAL_INVALID']);
 function http(resp){
  if(resp?.ok)return 'OK';
+ if(resp?.status===0&&setupCodes.has(resp.setup))return resp.setup;
+ if(authCodes.has(resp?.code))return authCodes.get(resp.code);
  if(resp?.code==='VERSION_MISMATCH'||resp?.code==='INVALID_VERSION')return 'API_VERSION';
  return ({400:'BAD_REQUEST',401:'AUTH',403:'PERMISSION',404:'NOT_FOUND',429:'RATE'})[resp?.status]||'UPSTREAM';
 }

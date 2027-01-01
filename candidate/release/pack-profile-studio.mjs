@@ -1,10 +1,26 @@
-// Produce a single module for Cloudflare Quick Edit. This is not a standalone Worker.
-import {readFile,writeFile} from "node:fs/promises";
-const here=new URL(".",import.meta.url);
-const entry=await readFile(new URL("site.mjs",here),"utf8");
-const moduleSource=await readFile(new URL("profile-studio.mjs",here),"utf8");
-const importLine='import {profileStudioRoute,studioEntry} from "./profile-studio.mjs";';
-if(entry.split(importLine).length!==2)throw Error("Unexpected adapter; stop and compare live source.");
-const inline=entry.replace(importLine,()=>"const {profileStudioRoute,studioEntry}=(()=>{\n"+moduleSource.replaceAll("export function ","function ")+"\nreturn {profileStudioRoute,studioEntry};\n})();");
-const output=process.argv[2];if(!output)throw Error("Provide the output path explicitly after verifying the active adapter.");
-await writeFile(output,inline,{flag:"wx"});
+// Build an adapter for an existing matched Worker, never a standalone release.
+import { readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+const read = name => readFile(new URL(name, import.meta.url), "utf8");
+
+export async function packStudio() {
+  let entry = await read("site.mjs");
+  for (const [file, exports] of [
+    ["creator-shell.mjs", "enhance,shellAsset,fallbackLink"],
+    ["profile-studio.mjs", "profileStudioRoute"]
+  ]) {
+    const line = 'import {' + exports + '} from "./' + file + '";';
+    const module = (await read(file)).replace(/^export function /gm, "function ");
+    if (entry.split(line).length !== 2 || /^(?:import|export)\s/m.test(module))
+      throw Error("Adapter changed. Stop and compare the current modules.");
+    entry = entry.replace(line, () => "const {" + exports + "}=(()=>{\n" +
+      module + "\nreturn {" + exports + "};\n})();");
+  }
+  return entry;
+}
+if(process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const output = process.argv[2];
+  if (!output) throw Error("Pass a new index.mjs output path after matching the release.");
+  await writeFile(output,await packStudio(),{flag:"wx"});
+}

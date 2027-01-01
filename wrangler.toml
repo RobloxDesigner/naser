@@ -8,7 +8,7 @@ workers_dev = true
 previews = {}
 
 [build]
-command = "node scripts/build.mjs"
+command = "node scripts/deploy-guard.mjs root && node scripts/build.mjs"
 
 # Static studio files are written to dist/public by scripts/build.mjs.
 # HTML routes (/, /website, /terms, /privacy, /disclaimer) run in the Worker first.
