@@ -49,3 +49,8 @@ label{font-weight:680}
 @media(max-width:370px){.topbar .pill{font-size:.67rem}.formrow{align-items:stretch}.formrow button{margin-bottom:.25rem}.qr-group{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 details.panel{margin-top:1rem}summary{cursor:pointer;font-weight:bold}#controls{border:0;padding:0;min-width:0}#backup,#password{width:100%;min-width:0;box-sizing:border-box;font-size:16px}#replace{width:auto}
+
+.app-tabs{display:flex;justify-content:center;gap:4px;position:sticky;bottom:0;background:#122b28;border-top:1px solid #3e6259;padding:5px 6px max(8px,env(safe-area-inset-bottom));z-index:5}
+.app-tabs a{flex:1;max-width:150px;min-width:0;min-height:55px;display:grid;align-content:center;justify-items:center;gap:3px;text-decoration:none;font-size:.72rem;font-weight:760;color:#e0eee8;border-radius:10px;text-align:center}
+.app-tabs a[aria-current=page]{background:#2f6d57;color:#fff}.app-tabs span{font-size:1.25rem;line-height:1}
+@media(max-width:690px){.app-tabs{position:fixed;bottom:0;left:0;right:0}.site-foot{padding-bottom:calc(82px + env(safe-area-inset-bottom))}}
