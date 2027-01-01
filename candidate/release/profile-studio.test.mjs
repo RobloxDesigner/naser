@@ -13,7 +13,7 @@ test("page, script and styles are same-origin, restricted and uncached",async()=
  assert.match(html,/aria-label="NASER navigation"/);assert.match(html,/\/profile-studio.js/);assert.match(html,/does not make your public profile private/);
  assert.doesNotMatch(html,/<script[^>]*>\s*[^<\s]+/);
 });
-test("entry point inserted at most once",()=>{let handler, added=[];studioEntry({on(selector,h){assert.equal(selector,"header nav");handler=h;return this}});for(let i=0;i<2;i++)handler.element({append:html=>added.push(html)});assert.equal(added.length,1);assert.match(added[0],/\/profile-studio/);});
+test("entry point inserted at most once",()=>{let handler, added=[];studioEntry({on(selector,h){assert.equal(selector,'header nav a[href="/dashboard"]');handler=h;return this}});for(let i=0;i<2;i++)handler.element({setAttribute:(key,value)=>added.push([key,value]),setInnerContent:()=>{}});assert.equal(added.length,1);assert.equal(added[0][1],"/profile-studio");});
 function node(){return {children:[],dataset:{},value:"",textContent:"",hidden:false,disabled:false,checked:false,href:"",listeners:{},append(...nodes){this.children.push(...nodes)},replaceChildren(){this.children=[]},removeAttribute(){},addEventListener(name,fn){this.listeners[name]=fn}}}
 async function clientFixture(account){
  const ids=new Map();const get=id=>{if(!ids.has(id))ids.set(id,node());return ids.get(id)};
