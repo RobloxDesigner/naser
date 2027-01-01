@@ -1,5 +1,5 @@
 // Public UI only: keep the live profile, builder, listing and sign-in APIs.
-const socket = '/naser-interface-v1';
+const socket = '/naser-interface-v2';
 const pathFor = { '/updates':'/guide#updates', '/quote':'/website#website-inquiry', '/payments':'/shop#membership' };
 export function fallbackLink(path) { return Object.hasOwn(pathFor,path) ? pathFor[path] : null; }
 const line = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
@@ -9,14 +9,73 @@ const controller=line("M8.5 6h7c3 0 4 2.8 5 6.5s.8 6.5-1 6.5c-1.5 0-3-2-4.5-3H9c
 const badge=line("M7 4h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM7 9h9M7 13h5");
 const cursor=line("M4 3l16 8-7 2-2 7Zm10 11 6 6");
 const clouds=line("M5 20v-4a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v4M7 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0m11-1a4 4 0 0 1 0 6m1 2c2 1 2 3 2 5");
-function navbar(p) {
- const links=[['/home','Network'],['/directory','Directory'],['/website','Web design'],['/shop','Shop'],['/support','Support']];
- const list=links.map(([href,name])=>`<a href="${href}"${href==='/shop'?' id="nav-plans"':''}${href===p?' aria-current="page"':''}>${name}</a>`).join('');
- return `<header class="nh-top"><div class="nh-width nh-row"><a class="nh-brand" href="/" aria-label="NASER Hub home"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#83edfa"/><path d="M8 26V10H13L23 20V10H28V26H23L13 16V26Z" fill="#071724"/></svg>NASER<span>HUB</span></a>
- <nav class="nh-links" aria-label="Main navigation">${list}</nav>
- <a href="/dashboard" class="nh-account">Dashboard ${jump}</a>
- <details class="nh-menu"><summary aria-label="Menu">${line("M4 7h16M4 12h16M4 17h16")}</summary><nav aria-label="More pages">${list.replace(' id="nav-plans"','')}<a href="/profile-studio">Profile studio</a></nav></details>
- </div></header>`;
+
+// The three primary links are real URLs. Do not intercept them in JS.
+function navbar() {
+ return `<header class="nh-top"><div class="nh-width nh-row"><div class="nh-brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#83edfa"/><path d="M8 26V10H13L23 20V10H28V26H23L13 16V26Z" fill="#071724"/></svg>NASER<span>HUB</span></div><span class="nh-origin">NASER LLC <b>·</b> VA</span></div></header>`;
+}
+function dock(p){
+ const current=p==='/'?'/':p==='/messages'?'/messages':'/hub';
+ const tabs=[['/','Home',line('M3 10 12 3l9 7v10H15v-7H9v7H3Z')],['/messages','Messages',badge],['/hub','Hub',line('M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z')]];
+ return `<nav class="nh-tabs" aria-label="Main navigation">${tabs.map(([href,name,icon])=>`<a href="${href}"${current===href?' aria-current="page"':''}>${icon}<span>${name}</span></a>`).join('')}</nav>`;
+}
+const shortcuts=`<section class="nh-tools"><div class="nh-utility"><button type="button" id="nh-search">${line('M15 15l6 6M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0')} Search NASER</button><button type="button" id="nh-preferences">Settings</button></div></section>`;
+const resources=[
+ ['My workspace',cursor,[['Profile studio','/profile-studio'],['Dashboard','/dashboard'],['Create a free page','/home?view=builder#claim'],['Alerts & email','/messages#mi-settings']]],
+ ['Community',clouds,[['Creator directory','/directory'],['Join NASER HQ','/join'],['Guide & commands','/guide#commands'],['Naser’s profile','/u/naser']]],
+ ['Naser LLC',line('M4 20V9L12 4l8 5v11H4Zm4-8h1m6 0h1M9 20v-4h6v4'),[['Company information','/company'],['Website quotes','/website'],['Shop & plans','/shop'],['Site, LLC & game updates','/updates']]],
+ ['Help & policies',line('M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M9 9a3 3 0 1 1 4 3q-1 .6-1 2m0 3h.01'),[['Contact support','/support'],['FAQ','/guide#faq'],['Report a problem','/report'],['Policies & cookies','/legal'],['Delete account','/delete-account']]]
+];
+const hubView=`<p class="nh-label">CREATOR WORKSPACE</p><h1>Hub</h1><p class="nh-note">Find your page, community and account settings.</p>${shortcuts}<div class="nh-groups">${resources.map(([title,glyph,links],i)=>`<details name="nasergroup"${i===0?' open':''}><summary>${glyph}${title}</summary><div>${links.map(([text,to])=>`<a href="${to}">${text}${jump}</a>`).join('')}</div></details>`).join('')}</div>`;
+const updates=`<p class="nh-label">NASER BULLETIN</p><h1>Updates</h1><p class="nh-note">Last reviewed <time datetime="2027-01-01">January 1, 2027</time></p>
+<article id="game"><small>GAME • IN DEVELOPMENT</small><h2>Hospital Siege</h2><p>Public beta access is not confirmed. The next test pairs a SWAT player with a Patient to check spawning, team changes and the camera.</p><a href="https://www.roblox.com/games/107459393957558/Hospital-Siege" rel="noopener noreferrer">View the Roblox listing ↗</a></article>
+<article id="site"><small>SITE</small><h2>One place for your inbox</h2><p>Use Messages for project inquiries. Profile editing, the directory and help are in Hub. New membership sign-ups on the site remain closed.</p><a href="/guide#updates">More announcements →</a></article>
+<article id="llc"><small>BUSINESS</small><h2>Naser LLC</h2><p>Our Newport News studio offers a one-page website for $400. Optional maintenance is $25 a month. A quote request does not authorize a charge.</p><a href="/website#website-inquiry">Request a quote →</a></article>`;
+const legalView=`<p class="nh-label">NASER LLC</p><h1>Policies</h1><p class="nh-note">Last updated January 1, 2027. For a specific concern, <a href="/support">contact support</a>.</p>
+<article><h2>Privacy and choice</h2><p>Check what you share before publishing. Removing a directory entry does not make a profile private.</p><a href="/privacy">Privacy notice</a><a href="/cookies">Cookies and analytics</a><a href="/delete-account">Data deletion</a></article>
+<article><h2>Community and rights</h2><p>Publish only work you own or have permission to use. No fake reviews, misleading endorsements or impersonation. Identify paid placements and report unauthorized use.</p><a href="/terms">Terms</a><a href="/report">Report abuse or copyright concerns</a></article>
+<article><h2>Business and billing</h2><p>Creator profiles are for ages 13+. Paid and market features are for ages 18+ and are not open for new purchases here. Never pay through direct messages.</p><a href="/company">Company information</a><a href="/refunds">Refunds and cancellation</a><a href="/disclosures">Disclosures</a></article>`;
+const cookiesView=`<p class="nh-label">BROWSER PRIVACY</p><h1>Cookies &amp; choices</h1><p class="nh-note">Last updated January 1, 2027.</p>
+<article><h2>What the site needs</h2><p>Security and sign-in may use cookies. Embedded media can contact the provider when you press play. This device remembers your theme, consent and optional break timer. If enabled, the reminder counts active time locally and resets daily. Clear site data in your browser to remove these choices.</p></article>
+<article><h2>Optional measurement</h2><p>On participating public pages, allowing analytics lets Metricool and Cloudflare measure visits, referrals and campaign tags. Declining does not block free pages. Your device remembers your preference. If allowed, a first-party preference cookie lasts up to 180 days and lets profile links count clicks. Your browser may renew this cookie while your choice remains saved. Changing your choice stops future loading, not past measurements.</p><a href="/hub#cookies">Manage cookie choices</a></article>
+<article><h2>Operational logs and alerts</h2><p>Service diagnostics group failures by feature and status, not by message text. Optional notifications use your linked email or device subscription. You can turn them off in <a href="/messages#mi-settings">Messages</a>. Third-party links have their own privacy practices.</p></article>`;
+const unsubscribe=`<p class="nh-label">EMAIL PREFERENCES</p><h1>Stop inquiry emails</h1><p class="nh-note">You will still receive project messages in your inbox. This won’t affect any purchases or browser alerts.</p><button id="nh-revoke" type="button">Unsubscribe from email alerts</button><p id="nh-revoked" role="status"></p><a href="/messages#mi-settings">Manage notifications</a>`;
+const publicPages = new Map([['/unsubscribe',['Unsubscribe',unsubscribe]],['/hub',['Hub',hubView]],['/updates',['Updates',updates]],['/legal',['Policies',legalView]],['/cookies',['Cookie choices',cookiesView]]]);
+export function hubRoute(req){
+ const u=new URL(req.url),page=publicPages.get(u.pathname);
+ if(!page)return null;
+ if(!['GET','HEAD'].includes(req.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
+ const [title,view]=page;
+ const body=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070e19"><title>${title} | NASER Hub</title><link rel="canonical" href="https://naser.trade${u.pathname}"></head><body class="naser-repaired nh-surface"><a href="#main" class="nh-skip">Skip to content</a><main id="main" class="nh-center" tabindex="-1">${view}</main></body></html>`;
+ return new Response(req.method==='HEAD'?null:body,{headers:{
+ 'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer',
+ 'Content-Security-Policy':"default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+ 'X-Content-Type-Options':'nosniff','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=()'
+ }});
+}
+function policyEdits(path,html){
+ const stamp='<p class="muted">Last updated January 1, 2027.</p>';
+ const updated=s=>s.replace('<p class="muted">Last updated December 2, 2026.</p>',stamp);
+ if(path==='/privacy'){
+   return updated(html).replace(/<p><strong>Cookies and analytics\.<\/strong>[\s\S]*?<\/p>/,
+    '<p><strong>Cookies and analytics.</strong> Sign-in and security may use cookies. On public pages with optional analytics, Metricool and Cloudflare traffic measurement, including campaign labels, starts only after opt-in. Your theme and optional break reminders stay on your device. See <a href="/cookies">cookie choices</a>.</p><p><strong>Inquiries and alerts.</strong> Your inquiry goes to the intended profile owner. Include only what they need to reply. Email and push alerts are separate choices, off until enabled. A verified delivery service may process your email address or device subscription for alerts. Manage or unsubscribe in <a href="/messages#mi-settings">Messages</a>. Turning off alerts does not cancel a purchase.</p>')
+    .replace(/<p><strong>The NASER app\.<\/strong>[\s\S]*?<\/p>/,'<p><strong>App data.</strong> Checklists stay on this device. Keep exported backups private. Online tools use the site’s account and privacy controls.</p>');
+ }
+ if(path==='/terms'){
+   return updated(html).replace(/<p><strong>3\. Memberships\.<\/strong>[\s\S]*?<\/p>/,'<p><strong>3. Memberships.</strong> Silver, Gold and Champion are previews. This site does not accept new paid membership sign-ups. Existing subscriptions remain subject to the renewal terms agreed at checkout. See <a href="/refunds">cancellation and refunds</a>.</p>')
+    .replace('<strong>5. Your page and content.</strong>','<strong>5. Your page and content.</strong> Free creator pages require age 13 or older. Only post media you own or are authorized to use. Do not buy or fabricate reviews or make false claims. <a href="/report">Report a violation</a>.');
+ }
+ if(path==='/refunds')return updated(html).replace(/<li><strong>Free trials\.<\/strong>[^<]*<\/li>/,'<li><strong>Trials.</strong> This site is not taking new membership sign-ups. If you previously enrolled through Square, check your confirmation for the trial end and auto-renewal terms. Cancel before the renewal date to stop future billing.</li>');
+ return html;
+}
+function consentFields(html){
+ return html.replace(/<form\b[^>]*\bid="(nr-inquiry|inquiry-form|profile-form|edit)"[^>]*>[\s\S]*?<\/form>/gi,(form,id)=>{
+  if(form.includes('data-nh-consent'))return form;
+  const publish=id==='profile-form'||id==='edit';
+  const statement=publish?'I’m 13 or older, have rights to this content and agree to publish it under the <a href="/terms" target="_blank" rel="noopener">terms</a>.':'I’m 13 or older and agree to share my contact details and inquiry with this recipient for a reply. <a href="/privacy" target="_blank" rel="noopener">Privacy</a>';
+  const label=`<label class="nh-agree"><input type="checkbox" required data-nh-consent="${publish?'publish':'inquiry'}"><span>${statement}</span></label>`;
+  return form.replace(/<button\b[^>]*type="submit"[^>]*>/i,button=>label+button);
+ });
 }
 // A lightweight network illustration. No third-party map, WebGL, motion or fake live metrics.
 const globe=`<svg class="nh-sphere" viewBox="0 0 500 404" fill="none" aria-hidden="true">
@@ -37,14 +96,10 @@ const globe=`<svg class="nh-sphere" viewBox="0 0 500 404" fill="none" aria-hidde
 const hero=`<section id="nh-start" class="nh-start nh-width" aria-labelledby="nh-title">
  <div class="nh-feature"><div class="nh-text"><p class="nh-label">NASER LLC <span>/</span> CREATOR NETWORK</p>
  <h1 id="nh-title">Your games.<br>Your people.<br><span>One link.</span></h1>
- <p class="nh-intro">Give your projects, socials and game IDs a home at <strong>naser.trade/u/yourname</strong>.</p>
- <div class="nh-actions"><a class="nh-go" href="/home?view=builder#claim">Create a free page ${arrow}</a><a href="/u/naser">See an example</a></div>
- <p class="nh-help">Publishing requires Discord and the <a href="/join">NASER HQ Member role</a>.</p></div>
+ <p class="nh-intro">Your projects, socials and game IDs on one free creator page. <a href="/home?view=builder#claim">Claim your link</a>.</p>
+ <p class="nh-help">Ages 13+ · NASER HQ Member role required.</p></div>
  <div class="nh-visual" aria-hidden="true">${globe}<span class="nh-pin nh-game">${controller} Games</span><span class="nh-pin nh-connect">${badge} Community</span></div></div>
- <nav aria-label="Explore NASER" class="nh-shortcuts">
- <a href="/profile-studio">${cursor}<span><strong>Profile studio</strong><small>Edit and share your page</small></span>${jump}</a>
- <a href="/directory">${clouds}<span><strong>Directory</strong><small>Browse or list a page</small></span>${jump}</a>
- <a href="/website">${line("M3 4H21V20H3ZM3 9H21M7 6.5H7.2M10 6.5H10.2")}<span><strong>Web design</strong><small>One-page websites from $400</small></span>${jump}</a></nav></section>`;
+ <div class="nh-homeNews"><div><h2>Hospital Siege</h2><p>In development · Public beta not confirmed</p></div><a href="/updates#game">Updates ${arrow}</a></div></section>`;
 const css=String.raw`
 html:has(.nh-page){scroll-padding-top:80px;background:#070e19}
 body.naser-repaired.nh-page{--nr-bg:#070e19;--nr-card:#101c2b;--nr-card2:#172a40;--nr-line:#293d54;--nr-muted:#b1c2d8;--nr-text:#f2f7ff;--nr-accent:#81edff;--nr-dark:#081421;--naser-bg:#070e19!important;--naser-lime:#81edff!important;--naser-panel:#101c2b!important;--naser-text:#f2f7ff!important;--naser-muted:#b1c2d8!important;--naser-line:#293d54!important;background:#070e19!important;color:#f2f7ff!important}
@@ -199,26 +254,43 @@ export function enhance(path,html,view="") {
    .replace('<body class="','<body class="nh-page ')
    .replace(/<meta name="theme-color" content="[^"]*">/,'<meta name="theme-color" content="#070e19">')
    .replaceAll('href="https://discord.gg/QGa6YaYdp"','href="/join"')
-   .replaceAll('href="/updates"','href="/guide#updates"')
+
    .replaceAll('aria-label="Hospital Siege open beta launch plan"','aria-label="Hospital Siege development status"');
- if(['/','/u/naser','/directory','/home','/website'].includes(path)){
-   s=s.replace(/<header class="topbar">[\s\S]*?<\/header>/,()=>navbar(path));
- }
+ // Leave route content intact, replacing the redundant site-wide header.
+ s=s.replace(/<header class="(?:topbar|gl-top)">[\s\S]*?<\/header>/,'')
+   .replace(/<nav class="dz-nav"[^>]*>[\s\S]*?<\/nav>/,'<div hidden><a id="nav-page" href="/profile-studio">My profile</a><a id="nav-profits" hidden href="/profits">Reports</a></div>')
+   .replace(/<nav class="nav" aria-label="NASER navigation">[\s\S]*?<\/nav>/,'')
+   .replace(/<nav class="official-links"[^>]*>([\s\S]*?)<\/nav>/,'<div class="official-links">$1</div>')
+   .replaceAll('href="/dashboard#dashboard-inbox"', 'href="/messages"')
+   .replaceAll('href="/dashboard#private-messages"', 'href="/messages"')
+   .replaceAll('href="/guide#updates"', 'href="/updates"');
+ if(path==='/updates')s=s.replace('href="/updates">More announcements','href="/guide#updates">More announcements');
+ s=policyEdits(path,s);
  if(path==='/'){
    s=s.replace(/<section class="nr-hero">[\s\S]*?<\/section>/,()=>hero)
+      .replace(/<section id="hub-launch-plan"[^>]*>[\s\S]*?<\/section>/,'')
       .replace('href="#main">Skip to content','href="#nh-start">Skip to content')
       .replace('<meta property="og:type" content="profile">','<meta property="og:type" content="website">')
       .replace(/<meta (property="og:title"|name="twitter:title") content="[^"]*">/g,'<meta $1 content="NASER Hub | Free creator pages">');
  }
  if(path==='/'||path==='/u/naser')s=s.replace(/<meta name="twitter:description" content="[^"]*">/,'<meta name="twitter:description" content="Explore NASER Hub by Naser LLC. Share games, projects and socials on a free creator page.">');
  if(path==='/home'){
-   s=s.replace(/<section id="discord-communities"[^>]*>[\s\S]*?<\/section>/,`<section id="discord-communities" class="section" aria-labelledby="discord-communities-heading"><h2 id="discord-communities-heading">Join NASER HQ</h2><p>Meet other creators, follow development and get help in our Discord.</p><div class="actions"><a class="button primary" href="/join">Join the server</a><a class="button" href="/guide#commands">Bot commands</a></div></section>`)
+   if(s.includes('id="staff"')&&!s.includes('id="nav-staff"'))s=s.replace('<main id="main"', '<span hidden><span hidden id="nav-staff"></span></span><main id="main"');
+   // Earlier templates shipped a dormant personal finance card without the
+   // trust label its initializer requires, aborting the subsequent claim setup.
+   if(s.includes('id="pf-form"')&&(view==='builder'||!s.includes('id="pfc-trust"'))){
+     if(view==='builder')s=s.replace(/<section id="build"[\s\S]*?(?=<section id="panels")/,'');
+     else s=s.replace('<p class="pf-period"','<span id="pfc-trust">Self-reported</span><p class="pf-period"');
+   }
+   s=s.replace(/<nav class="(bio-socials|platform-nav)"[^>]*>([\s\S]*?)<\/nav>/g,'<div class="$1">$2</div>')
+    .replace(/<section id="discord-communities"[^>]*>[\s\S]*?<\/section>/,`<section id="discord-communities" class="section" aria-labelledby="discord-communities-heading"><h2 id="discord-communities-heading">Join NASER HQ</h2><p>Meet other creators, follow development and get help in our Discord.</p><div class="actions"><a class="button primary" href="/join">Join the server</a><a class="button" href="/guide#commands">Bot commands</a></div></section>`)
      .replace(/(<section id="commands" [^>]+>)\s*\1/,'$1')
      .replace(/(<a href="\/company" rel="noopener">Company information<\/a>)\s*\1/,'$1')
      .replace('href="/shop#membership">Use the launch guide','href="/guide#start">Use the launch guide')
      .replace('Verified beta status','Project information');
  }
  if(path==='/guide'){
+   s=s.replace(/<p><strong>For businesses:<\/strong>[^<]*<\/p>/,'<p><strong>For businesses:</strong> <a href="/website">Get a quote for your website</a>. No membership is required.</p>');
    if(s.includes('id="directory-grid"')&&!s.includes('src="/directory.js"'))s=s.replace('</head>','<script defer src="'+socket+'.js"></script></head>');
    s=s.replaceAll('class="gl-claim" action="/home#profile" method="get">','class="gl-claim" action="/home#claim" method="get"><input type="hidden" name="view" value="builder">');
  }
@@ -234,7 +306,7 @@ export function enhance(path,html,view="") {
       .replace('Christmas beta plan.','Before the public beta')
       .replace(/<p>Candidate build work is planned for [^<]+<\/p>/,'<p>Public access depends on testing and publishing the Roblox build. Check announcements for confirmed dates.</p>')
       .replace('href="/home?view=builder#profile">+ Create','href="/profile-studio">Profile studio')
-      .replace('<nav class="dz-nav"','<a class="nh-back" href="/">← NASER Hub</a><nav class="dz-nav"');
+     ;
  }
  if(path==='/home'&&!s.includes('naser-repaired nr-legacy')&&['builder','legacy'].includes(view)){
    s=s.replace('class="nh-page ', 'class="nh-page nr-legacy '+(view==='builder'?'nr-builder ':''))
@@ -243,22 +315,34 @@ export function enhance(path,html,view="") {
  if(path==='/profile-studio'){
   s=s.replace('<body>', '<body class="nh-page nh-studio"><a class="nh-skip" href="#main">Skip to content</a>').replace('class="nh-page nh-page ','class="nh-page ');
  }
- if(path==='/website'&&!s.includes('class="skip"'))s=s.replace('<header class="nh-top">','<a class="nh-skip" href="#main">Skip to content</a><header class="nh-top">');
+ if(!s.includes('Skip to content')&&s.includes('id="main"'))s=s.replace(/<body[^>]*>/,tag=>tag+'<a class="nh-skip" href="#main">Skip to content</a>');
+ if(path==='/'&&view!=='account'&&s.includes('id="nh-start"')&&s.includes('<main id="main" class="wrap profile-page">')){
+   // Public home: profile, payment management and inquiry UI live at their own URLs.
+   s=s.replace(/<aside class="official-banner wrap"[\s\S]*?<\/aside>/,'')
+      .replace(/<main id="main" class="wrap profile-page">[\s\S]*?<\/main>/,'')
+      .replace(/<script [^>]*src="\/naser-profile-v5\.js[^"]*"[^>]*><\/script>/,'')
+       .replace('<section id="nh-start"','<main tabindex="-1" id="nh-start"').replace('Updates '+arrow+'</a></div></section>','Updates '+arrow+'</a></div></main>');
+ }
+ if(path==='/profile-studio')s=s.replace(/<header class="studio-head">[\s\S]*?<\/header>/,'');
+ if(path==='/home')s=s.replace(/<a class="button primary" href="\/home\?view=builder#profile">Make your own page<\/a>/,'');
+
+ if(['/','/u/naser','/home'].includes(path)&&s.includes('id="membership"')&&!s.includes('id="nav-plans"'))
+   s=s.replace('</body>','<span hidden><span hidden id="nav-plans"></span></span></body>');
+ s=consentFields(s);
  const script='<script type="module" src="/naser-analytics-v5.js"></script>';
  if(s.includes(script))s=s.replace(script,'').replace('<body ','<body data-nh-analytics ');
  if(path==='/')s=s.replace('<footer class="wrap footer">',()=>faq+'<footer class="wrap footer">');
+ if(path==='/home'&&['legacy','builder'].includes(view))s=s.replace(/<script type="module" src="\/naser-app\/naser-app-nr5.js"><\/script>/,'');
+ s=s.replace(/<footer class="(?:wrap footer|gl-foot)">[\s\S]*?<\/footer>/,'');
+ if(['/website','/company'].includes(path))s=s.replace(/<footer>[\s\S]*?<\/footer>/,'');
+ s=s.replace(/<body[^>]*>/,x=>x+navbar()).replace('<a class="nh-skip" href="#main">Skip to content</a><a class="nh-skip" href="#main">Skip to content</a>','<a class="nh-skip" href="#main">Skip to content</a>');
+ const footer=`<footer class="nh-credits"><span>© 2027 Naser LLC</span><a href="/legal">Policies</a><a href="/support">Contact</a><a href="#top" id="nh-up">Back to top</a></footer>`;
 
- return s.replace('</body>',()=>toolsMarkup+'<script defer src="'+socket+'-tools.js"></script></body>');
+ return s.replace('</body>',()=>footer+dock(path)+toolsMarkup+'<script defer src="'+socket+'-tools.js"></script></body>');
 }
 
 // Shared, first-party controls. No analytics script runs before consent.
 const toolsMarkup=`
-<aside class="nh-dock" aria-label="Quick tools">
- <button type="button" id="nh-search" aria-label="Search NASER">${line('M15 15l6 6M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0')}<span>Search</span></button>
- <a href="/support" aria-label="Contact support">${badge}<span>Contact</span></a>
- <button type="button" id="nh-preferences" aria-label="Display and break settings">${line('M3 7h7m5 0h6M3 17h2m5 0h11M10 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M5 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0')}<span>Settings</span></button>
- <button type="button" id="nh-up" aria-label="Back to top">${line('M12 20V4M5 11l7-7 7 7')}<span>Top</span></button>
-</aside>
 <dialog class="nh-dialog" id="nh-panel" aria-labelledby="nh-caption">
  <div class="nh-flex"><h2 id="nh-caption">Search NASER</h2><button type="button" id="nh-close" aria-label="Close">×</button></div>
  <div id="nh-find"><label for="nh-term">Pages, tools and help</label><input id="nh-term" type="search" autocomplete="off" maxlength="70" placeholder="Try “game IDs” or “quotes”"><p id="nh-result" role="status"></p><div id="nh-hits"></div></div>
@@ -288,8 +372,20 @@ const toolsJS=String.raw`
  const $=id=>document.getElementById('nh-'+id);
  const read=(k)=>{try{return localStorage.getItem(k)}catch{return null}};
  const write=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}};
- const panel=$('panel'), menu=document.querySelector('.nh-menu');
+ const panel=$('panel');
  if(!panel)return;
+ if($('revoke')){
+   const token=location.hash.slice(1);history.replaceState(null,'','/unsubscribe');
+   const change=$('revoke'),result=$('revoked');
+   if(!/^[a-zA-Z0-9_.~-]{16,1500}$/.test(token)){change.disabled=true;result.textContent='Open the link in your email, or change your settings in Messages.'}
+   change.onclick=async()=>{
+    change.disabled=true;result.textContent='Updating…';
+    try{const response=await fetch('/api/alerts/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token}),cache:'no-store',redirect:'error',credentials:'omit'});
+     if(!response.ok||!(await response.json()).revoked)throw Error();
+     result.textContent='Inquiry emails are off.';change.hidden=true;
+    }catch{change.disabled=false;result.textContent='Unable to confirm. Check your email link or use Messages.'}
+   };
+ }
  for(const id of ['profile-loading','dz-state','updates-status']){
   const el=document.getElementById(id);if(!el)continue;
   const sync=()=>el.setAttribute('aria-busy',String(!el.hidden&&/^Loading/i.test(el.textContent.trim())));
@@ -305,14 +401,14 @@ const toolsJS=String.raw`
    if(submit)new MutationObserver(()=>{if(!submit.disabled){form.dataset.submitting='no';form.setAttribute('aria-busy','false')}}).observe(submit,{attributes:true,attributeFilter:['disabled']});
  }
  const data=[
- ['Home','/','creator network'],['Create your free page','/home?view=builder#claim','sign up username profile games ids'],
+ ['Home','/','creator network'],['Hub','/hub','account studio tools settings'],['Create your free page','/home?view=builder#claim','sign up username profile games ids'],
  ['Profile studio','/profile-studio','edit links share socials game ids'],['Dashboard','/dashboard','discord login sign in account'],
- ['Messages','/dashboard#dashboard-inbox','inbox inquiries'],['Join NASER HQ','/join','discord community member role'],
+ ['Messages','/messages','inbox inquiries'],['Join NASER HQ','/join','discord community member role'],
  ['Directory','/directory','find creators businesses local 757'],['List a page','/directory/list','city directory business'],
  ['Website quote','/website#website-inquiry','design custom price maintenance'],['Support','/support','contact tickets help'],
- ['Hospital Siege','/home?view=legacy#beta-launch-plan','roblox games development'],['Announcements','/guide#updates','news updates'],
+ ['Hospital Siege','/updates#game','roblox games development'],['Announcements','/updates','news updates'],
  ['Shop','/shop','planned plans memberships prices gold silver champion'],['Bot commands','/guide#commands','discord help'],
- ['Getting started','/guide#start','guide tutorial'],['FAQ','/guide#faq','questions help'],['Privacy','/privacy','cookies data']
+ ['Policies','/legal','terms refunds rights LLC'],['Cookie choices','/hub#cookies','tracking'],['Inbox alerts','/messages#mi-settings','push email messages unsubscribe'],['Getting started','/guide#start','guide tutorial'],['FAQ','/guide#faq','questions help'],['Privacy','/privacy','cookies data']
  ];
  function results(){
   const words=$('term').value.trim().toLowerCase().split(/\s+/);
@@ -321,7 +417,7 @@ const toolsJS=String.raw`
   $('hits').replaceChildren(...list.map(([text,url])=>{const a=document.createElement('a');a.href=url;a.textContent=text;return a}));
  }
  function show(search){
-  if(menu)menu.open=false;
+
   $('caption').textContent=search?'Search NASER':'Your preferences';$('find').hidden=!search;$('prefs').hidden=search;$('note').textContent='';
   if(search){$('term').value='';results()}else report();
   if(!panel.open)panel.showModal();(search?$('term'):$('dark')).focus();
@@ -329,13 +425,13 @@ const toolsJS=String.raw`
  $('term').addEventListener('input',results);
  $('term').addEventListener('keydown',e=>{if(e.key==='Enter')$('hits').querySelector('a')?.click()});
  $('hits').addEventListener('click',e=>{if(e.target.closest('a'))panel.close()});
- $('close').onclick=()=>panel.close();$('search').onclick=()=>show(true);$('preferences').onclick=()=>show(false);
+ $('close').onclick=()=>panel.close();if($('search'))$('search').onclick=()=>show(true);if($('preferences'))$('preferences').onclick=()=>show(false);
  document.addEventListener('keydown',e=>{
-   if(e.key==='Escape'&&menu?.open){menu.open=false;menu.querySelector('summary').focus()}
+
    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();show(true)}
  });
- document.addEventListener('click',e=>{if(menu?.open&&!menu.contains(e.target))menu.open=false});
- $('up').onclick=()=>{window.scrollTo({top:0,behavior:'instant'});document.querySelector('.skip,.nh-brand,main')?.focus({preventScroll:true})};
+
+ $('up').onclick=e=>{e.preventDefault();window.scrollTo({top:0,behavior:'instant'});document.querySelector('.skip,.nh-skip,main')?.focus({preventScroll:true})};
  const mode=dark=>{
    document.documentElement.dataset.nhMode=dark?'dark':'light';$('dark').setAttribute('aria-pressed',String(dark));
    $('dark').textContent='Dark mode: '+(dark?'on':'off');
@@ -345,6 +441,42 @@ const toolsJS=String.raw`
    const url=location.origin+location.pathname;
    try{await navigator.clipboard.writeText(url);$('note').textContent='Page link copied.'}catch{$('note').textContent='Copy this link: '+url}
  };
+ // The existing profile and quote controllers still own form serialization and error UI.
+ // Bind the attestation only to the next same-origin write started by that submit.
+ const guarded=[...document.querySelectorAll('form [data-nh-consent]')];
+ if(guarded.length){
+   let pending=null;
+   document.addEventListener('submit',event=>{
+     const box=event.target.querySelector('[data-nh-consent]');
+     if(!box)return;
+     pending=null;
+     if(!box.checked){
+       event.preventDefault();event.stopImmediatePropagation();box.focus();box.reportValidity();return;
+     }
+     const current={kind:box.dataset.nhConsent};
+     pending=current;
+     setTimeout(()=>{if(pending===current)pending=null},0);
+   },true);
+   const originalFetch=window.fetch.bind(window);
+   window.fetch=(input,init)=>{
+     if(!pending||typeof input!=='string'||!init?.method)return originalFetch(input,init);
+     const u=new URL(input,location.href);
+     const kind=init.method==='PUT'&&u.pathname==='/api/profile'?'publish':
+       init.method==='POST'&&/^\/api\/profiles\/[A-Za-z0-9_]+\/inquiries$/.test(u.pathname)?'inquiry':null;
+     if(u.origin!==location.origin||!kind||kind!==pending.kind)return originalFetch(input,init);
+     pending=null;
+     const headers=new Headers(init.headers);headers.set('X-Naser-Consent',kind+'-v1');
+     return originalFetch(input,{...init,headers,redirect:'error'});
+   };
+ }
+ if(location.pathname==='/messages'&&location.hash==='#mi-settings'){
+   const prefs=document.getElementById('mi-settings');
+   if(prefs){prefs.open=true;const focus=()=>{if(!prefs.hidden){prefs.scrollIntoView({block:'center'});return true}};
+    if(!focus()){const observer=new MutationObserver(()=>{if(focus())observer.disconnect()});observer.observe(prefs,{attributes:true,attributeFilter:['hidden']})}}
+ }
+ if(location.pathname==='/dashboard'&&['#dashboard-inbox','#private-messages'].includes(location.hash))location.replace('/messages');
+
+
  const reset=document.querySelector('#edit #reset');
  if(reset){
   let confirmed=false;
@@ -361,6 +493,12 @@ const toolsJS=String.raw`
  if(claim&&!claim.value&&wanted&&/^[a-z0-9_]{3,20}$/i.test(wanted))claim.value=wanted.toLowerCase();
  const key='naser.analyticsConsent',banner=document.querySelector('.nh-cookies');
  const stored=read(key), blocked=navigator.globalPrivacyControl===true;
+ const consentCookie=allow=>{
+  if(location.protocol!=='https:'||location.hostname!=='naser.trade')return;
+  try{document.cookie='__Host-naserMeasurement='+(allow?'yes':'')+'; Secure; SameSite=Lax; Path=/; Max-Age='+(allow?15552000:0)}catch{}
+ };
+ if(stored==='granted'&&!blocked)consentCookie(true);
+ if(blocked||stored==='declined')consentCookie(false);
  const choices=()=>{banner.hidden=false;document.body.classList.add('nh-choosing')};
  function track(){
    if(blocked||read(key)!=='granted'||!document.body.hasAttribute('data-nh-analytics'))return;
@@ -374,9 +512,18 @@ const toolsJS=String.raw`
  }
  function consent(allow){
   const saved=write(key,allow?'granted':'declined');banner.hidden=true;document.body.classList.remove('nh-choosing');
+  consentCookie(allow&&saved&&!blocked);
   if(allow&&saved)track();
   if(!allow&&document.getElementById('nh-metrics')&&saved)location.reload();
  }
+ if(location.pathname==='/hub'&&location.hash==='#cookies')choices();
+ if(location.pathname==='/hub'&&location.hash==='#settings')queueMicrotask(()=>show(false));
+ if(location.pathname==='/hub'&&location.hash==='#search')show(true);
+ if(location.pathname==='/hub'){
+  const from={'#claim':'/home?view=builder#claim','#profile':'/home?view=builder#profile','#updates':'/updates','#commands':'/guide#commands','#membership':'/shop','#support':'/support','#projects':'/updates#game','#network':'/directory','#studio':'/website','#dashboard-inbox':'/messages'};
+  if(Object.hasOwn(from,location.hash))location.replace(from[location.hash]);
+ }
+ if(location.pathname==='/'&&location.hash==='#membership')location.replace('/shop#membership');
  $('cookie').onclick=()=>{panel.close();choices();$('decline').focus()};
  $('allow').disabled=blocked;if(blocked)$('allow').textContent='Privacy signal on';
  $('allow').onclick=()=>consent(true);$('decline').onclick=()=>consent(false);
@@ -416,6 +563,12 @@ const toolsJS=String.raw`
 `;
 
 const extras=String.raw`
+body.nh-page .nh-skip{position:absolute;left:8px;top:-140px;z-index:150}
+body.nh-page .nh-skip:focus{top:8px}
+body.nh-page #nh-revoke{background:var(--nr-accent);color:var(--nr-dark);border:0;border-radius:14px;min-height:46px;padding:10px 18px;font:650 1rem system-ui;cursor:pointer}
+body.nh-page #nh-revoke:disabled{opacity:.6;cursor:default}
+body.nh-page .nh-tabs a:focus-visible{outline:3px solid #f9be63;outline-offset:1px}
+
 .nh-page.nh-studio .nh-dock{position:static;transform:none;margin:14px auto}
 body.nh-page.nh-studio{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
 html[data-nh-mode=light] .nh-studio{--ink:#0d2035;--muted:#435568;--line:#b5c7de;--panel:#fff;--bg:#edf4fa;--green:#075e7a;--deep:#163750;color-scheme:light}
@@ -547,9 +700,84 @@ html[data-nh-mode=light] .nh-page .nh-actions a.nh-go{background:#045872!importa
  html body.nh-page,html body.nh-page *{background:none!important;color:black!important;text-shadow:none!important;box-shadow:none!important;overflow:visible!important;padding-bottom:0!important}
  body.nh-page article,body.nh-page .nh-shortcuts a{break-inside:avoid}body.nh-page .nh-feature{display:block}body.nh-page a[href^="https"]:after{content:" (" attr(href) ")";font-size:10pt}
 }
+
+:root{--nr-bg:#070e19;--nr-card:#101c2b;--nr-card2:#172a40;--nr-line:#293d54;--nr-muted:#b1c2d8;--nr-text:#f2f7ff;--nr-accent:#81edff;--nr-dark:#081421}
+html{scroll-padding-block:80px 110px}
+body.nh-page{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body.nh-page .nh-top{position:sticky;top:0;z-index:42;background:#08121ef2;backdrop-filter:blur(20px)}
+.nh-page :is(.nh-top,.nh-tabs,.nh-center,.nh-agree,.nh-surface,.nh-faq,.nh-start,.nh-credits) *{box-sizing:border-box}
+.nh-top .nh-brand{display:flex;align-items:center;color:#f2f7ff}
+.nh-page .nh-origin{font:600 .65rem/1.5 system-ui;letter-spacing:.12em;color:#a4bfd6}
+.nh-origin b{color:#81edff}
+body.nh-page .nh-tabs{box-sizing:border-box;position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));z-index:91;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;max-width:none;width:min(418px,100% - 28px);padding:6px;gap:5px;background:#101e30f7;backdrop-filter:blur(18px);border:1px solid #354b63;box-shadow:0 14px 28px #01071266;border-radius:25px}
+body.nh-page .nh-tabs a{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:54px;color:#b8cbe4!important;text-decoration:none!important;gap:4px;font:650 .76rem/1.2 system-ui;letter-spacing:.01em;border-radius:18px;min-width:0}
+body.nh-page .nh-tabs a[aria-current=page]{background:#91efff;color:#071a2c!important}
+body.nh-page .nh-tabs a:not([aria-current=page]):is(:focus-visible,:hover){background:#233951;color:white!important}
+.nh-page .nh-tabs a svg{width:22px;height:22px}
+.nh-page .nh-cookies,.nh-page.nh-studio .nh-cookies{bottom:calc(92px + env(safe-area-inset-bottom))}
+body.nh-page.nh-choosing{padding-bottom:calc(260px + env(safe-area-inset-bottom))!important}
+body.nh-page .mi:has(#mi-login:not([hidden])) #mi-refresh{display:none}
+body.nh-page .mi:has(#mi-login:not([hidden])) #mi-state{margin:18px 0 0;padding:20px 24px 12px;border-radius:22px 22px 0 0;border:1px solid var(--nr-line);border-bottom:none;background:var(--nr-card)}
+body.nh-page .mi:has(#mi-login:not([hidden])) #mi-state:before{content:"";display:block;width:108px;height:80px;margin:14px auto 22px;background:linear-gradient(35deg,transparent 48%,#91f0ff 49% 51%,transparent 52%) 0 0/50% 60% no-repeat,linear-gradient(-35deg,transparent 48%,#91f0ff 49% 51%,transparent 52%) 100% 0/50% 60% no-repeat,linear-gradient(160deg,#24597c,#11263a);border-radius:19px;border:2px solid #80dffa;box-shadow:0 0 35px #5be1ff24}
+body.nh-page #mi-login:not([hidden]){display:flex;align-items:center;min-height:54px;padding:12px 24px 22px;color:var(--nr-accent);background:var(--nr-card);border:1px solid var(--nr-line);border-top:none;border-radius:0 0 22px 22px;font-size:1rem;font-weight:650}
+body.nh-page .mi{padding-bottom:36px}
+body.nh-page .nh-faq h2{color:var(--nr-text)!important;font-size:1.25rem;letter-spacing:-.02em;margin-block:0 10px}
+body.nh-page .nh-faq details{border-color:var(--nr-line)!important;padding:0 2px}
+body.nh-page .nh-faq details summary{color:var(--nr-text)!important}
+body.nh-page .nh-faq details summary:focus-visible{outline:3px solid #fdc373;outline-offset:2px}
+body.nh-page .nh-center{width:min(740px,100% - 32px);max-width:740px;margin:clamp(24px,4vw,55px) auto 25px;line-height:1.5}
+.nh-page .nh-center h1{font:800 clamp(2.4rem,7vw,4rem)/1.06 system-ui;letter-spacing:-.045em;margin:0;color:var(--nr-text);overflow-wrap:anywhere}
+.nh-page .nh-center h2{font:730 1.35rem/1.25 system-ui;letter-spacing:-.025em;margin:6px 0 10px;color:var(--nr-text)}
+.nh-center .nh-label,.nh-center article small{color:var(--nr-accent);font-size:.7rem;letter-spacing:.12em;font-weight:740}
+.nh-center .nh-label{margin:0 0 8px}
+.nh-page .nh-center :is(.nh-note,article p){color:var(--nr-muted);margin:10px 0 19px}
+.nh-center a,.nh-page .nh-credits a,.nh-page .nh-agree a,.nh-page .guide a{color:var(--nr-accent)!important;text-underline-offset:.22em}
+.nh-center article,.nh-center .nh-groups details{background:var(--nr-card);padding:18px 20px;border:1px solid var(--nr-line);margin:0 0 10px;border-radius:20px}
+.nh-center article a{display:inline-flex;align-items:center;margin-right:18px;min-height:44px}
+.nh-center .nh-groups details{padding:0 18px}
+.nh-center summary{display:flex;align-items:center;gap:13px;font-weight:690;min-height:62px;list-style:none;color:var(--nr-text);cursor:pointer}
+.nh-center summary::-webkit-details-marker{display:none}
+.nh-center summary svg,.nh-center summary:after{color:var(--nr-accent)}
+.nh-center summary:after{content:"+";font-size:1.4rem;margin-left:auto;font-weight:450}
+.nh-center details[open] summary:after{content:"−"}
+.nh-center .nh-groups a{display:flex;font-size:.96rem;justify-content:space-between;align-items:center;color:var(--nr-muted)!important;min-height:46px;border-top:1px solid var(--nr-line);text-decoration:none;padding-left:36px}
+.nh-center .nh-groups a svg{width:16px}
+.nh-center .nh-groups a:hover{color:var(--nr-accent)!important}
+.nh-page .nh-utility{display:flex;gap:12px;margin:22px 0 16px}
+.nh-utility button{font:620 .92rem system-ui;border:1px solid var(--nr-line);border-radius:15px;padding:11px 14px;min-height:46px;color:var(--nr-accent);cursor:pointer;background:var(--nr-card)}
+.nh-utility button:first-child{flex:1;display:flex;align-items:center;gap:10px;color:var(--nr-muted)}
+.nh-page .nh-credits{margin:20px auto;max-width:1120px;display:flex;align-items:center;gap:6px 17px;justify-content:center;flex-wrap:wrap;padding:8px 15px;font:500 .83rem/1.55 system-ui;color:var(--nr-muted)}
+.nh-page .nh-credits a{min-height:44px;display:flex;align-items:center}
+.nh-page .nh-start .nh-intro a{color:var(--nr-accent);text-decoration:underline;text-underline-offset:.2em}
+.nh-page .nh-start .nh-feature{padding-bottom:6px}.nh-page .nh-start .nh-visual{max-width:450px}.nh-page .nh-start .nh-help{max-width:42ch}
+.nh-page .nh-homeNews{border-top:1px solid var(--nr-line);margin-top:12px;padding-top:16px;display:flex;gap:14px;justify-content:space-between;align-items:center}
+.nh-homeNews h2{font:700 1.07rem/1.4 system-ui;color:var(--nr-text);margin:0 0 3px}.nh-homeNews p{margin:0;color:var(--nr-muted);font-size:.88rem}
+.nh-homeNews a{display:inline-flex;gap:4px;align-items:center;font-size:.86rem;color:var(--nr-accent)!important;flex:none}
+body.nh-page .nh-agree{display:flex!important;flex:1 0 100%;align-items:flex-start;gap:10px;max-width:100%;padding-block:14px;font-size:.88rem;line-height:1.5;cursor:pointer}
+body.nh-page .nh-agree input{width:21px!important;min-width:21px!important;height:21px!important;min-height:21px!important;padding:0!important;accent-color:#26bbd0;appearance:auto!important;flex:none}
+body.nh-page :is(.nh-studio .actions,.profile-editor .actions,.inquiry-dialog .actions):has(.nh-agree){display:flex!important;flex-wrap:wrap!important}
+body.nh-page .nh-agree input:focus-visible{outline:3px solid var(--nr-accent)}
+body.nh-page.nh-studio .studio-head,body.nh-page.nh-studio .nav,body.nh-page .nh-back{display:none!important}
+body.nh-page.nh-studio .heading{margin-top:6px}
+.nh-page .nh-tabs+script{display:none}
+body.nh-page.gl .gl-top,body.nh-page .naser-app .naser-nav{display:none!important}
+body.nh-page .guide{width:min(780px,100% - 36px);padding-block:26px;line-height:1.65;margin:auto;overflow-wrap:anywhere;background:var(--nr-bg)!important}
+body.nh-page .guide :is(h1,h2,h3,p,li,strong){color:var(--nr-text)!important}
+body.nh-page .guide .notice{background:var(--nr-card)!important;border-color:var(--nr-line)!important}
+.nh-page .nh-homeNews small{color:var(--nr-muted)}
+.nh-page :where([id]){scroll-margin:10px 0}
+@media(max-width:380px){.nh-page .nh-origin{font-size:.58rem}.nh-page .nh-homeNews{flex-wrap:wrap;gap:5px}}
+@media(max-height:520px){body.nh-page .nh-top{position:static}.nh-page .nh-cookies{max-height:32vh}.nh-page .nh-tabs{bottom:3px}}
+html[data-nh-mode=light] .nh-top .nh-origin{color:#3a5671}
+html[data-nh-mode=light] body.nh-page .nh-tabs{background:#fff;border:1px solid #c9dceb;box-shadow:0 8px 20px #13274622}
+html[data-nh-mode=light] body.nh-page .nh-tabs a{color:#0c2a46!important}
+html[data-nh-mode=light] body.nh-page .nh-tabs a[aria-current=page]{background:#084e72;color:white!important}
+html[data-nh-mode=light] body.nh-page .nh-tabs a:not([aria-current=page]):is(:hover,:focus-visible){background:#d4eafa;color:#0c2a46!important}
+@media print{body.nh-page .nh-tabs,body.nh-page .nh-top,body.nh-page .nh-credits{display:none!important}}
+
 `;
 const faq=`<section aria-labelledby="nh-faq" class="nh-faq"><h2 id="nh-faq">Quick answers</h2>
 <details><summary>How do I get my own link?</summary><p><a href="/join">Join NASER HQ</a>, get the Member role and sign in with Discord. <a href="/home?view=builder#claim">Choose your username</a> for a free public page.</p></details>
 <details><summary>Can I keep my profile out of the directory?</summary><p>Yes. Turn off directory visibility in <a href="/profile-studio">Profile studio</a>. Anyone with your public link can still see your page.</p></details>
-<details><summary>Is Hospital Siege playable yet?</summary><p>It’s in development. Check <a href="/guide#updates">announcements</a> for confirmed access.</p></details>
+<details><summary>Is Hospital Siege playable yet?</summary><p>It’s in development. Check <a href="/updates">announcements</a> for confirmed access.</p></details>
 <small>Guide updated <time datetime="2027-01-01">January 1, 2027</time> · <a href="/support">Contact support</a></small></section>`;

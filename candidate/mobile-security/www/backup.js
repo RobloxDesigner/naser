@@ -37,10 +37,18 @@ async function backup(restore) {
       say('Copy the full code to a safe place. Keep the passphrase separately.');
     }
   }catch{say('Could not complete backup or restore. Check code, passphrase and device storage.');}
-  finally{pass.value='';$('replace').checked=false;$('controls').disabled=false;}
+  finally{hidePhrase();pass.value='';$('replace').checked=false;$('controls').disabled=false;}
+}
+function hidePhrase(){
+ $('password').type='password';$('show-pass').textContent='Show passphrase';$('show-pass').setAttribute('aria-pressed','false');
 }
 document.addEventListener("DOMContentLoaded",()=>{
+$('show-pass').onclick=()=>{
+ if($('password').type==='text')return hidePhrase();
+ $('password').type='text';$('show-pass').textContent='Hide passphrase';$('show-pass').setAttribute('aria-pressed','true');
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hidePhrase()});
 $('export').onclick=()=>backup(false);
 $('import').onclick=()=>backup(true);
-window.addEventListener('pagehide',()=>{$('password').value='';$('backup').value='';$('replace').checked=false;});
+window.addEventListener('pagehide',()=>{hidePhrase();$('password').value='';$('backup').value='';$('replace').checked=false;});
 });

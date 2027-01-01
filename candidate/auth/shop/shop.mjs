@@ -34,6 +34,12 @@ p,footer{color:#c1d2e5}
 .price strong{color:white;font-size:2rem;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
 h4{margin:.5rem 0 .25rem}
 footer{margin-top:2rem;border-top:1px solid #314456;padding-top:1rem}
+body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.skip{position:absolute;top:-80px}.skip:focus{top:10px;background:#081220}
+.nh-tabs{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(418px,100% - 28px);display:grid;grid-template-columns:repeat(3,1fr);padding:6px;gap:5px;border-radius:25px;background:#101e30;border:1px solid #354b63}
+.nh-tabs a{display:flex;justify-content:center;align-items:center;text-decoration:none;color:#b8cbe4;font-weight:700;border-radius:18px;font-size:.88rem}
+.nh-tabs a[aria-current]{background:#91efff;color:#071a2c}
+@media print{.nh-tabs,.skip{display:none}}
 @media(forced-colors:active){.action{border:1px solid LinkText}}
 `;
 
@@ -44,8 +50,8 @@ const page = `<!doctype html>
 <meta name="description" content="Request a website quote or compare planned Naser Hub memberships. Paid sign-ups are closed.">
 <link rel="canonical" href="https://naser.trade/shop"><style>${css}</style>
 </head><body>
-<header><a class="brand" href="/">NASER <span>HUB</span></a><a href="/home">Back to Hub</a></header>
-<main><h1>Shop</h1>
+<a class="skip" href="#main">Skip to content</a><header><span class="brand">NASER <span>HUB</span></span></header>
+<main id="main"><h1>Shop</h1>
 <section class="row service" aria-labelledby="website" id="quote">
 <div><h2 id="website">Website services</h2><p>One-page website: <strong>$400</strong>. Optional updates: <strong>$25/month</strong>.</p>
 <p>Review the scope and price before paying.</p></div>
@@ -57,7 +63,7 @@ const page = `<!doctype html>
 <p class="price"><strong>$${price}</strong> / month</p><h4>${title}</h4><p>${description}</p></article>`).join('')}
 </div></section></main>
 <footer><span>Naser LLC · Prices in USD</span><a href="/support">Get support</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></footer>
-</body></html>`;
+<nav aria-label="Main navigation" class="nh-tabs"><a href="/">Home</a><a href="/messages">Messages</a><a href="/hub" aria-current="page">Hub</a></nav></body></html>`;
 
 let stylePolicy;
 export async function shop(request, env, ctx, next) {
