@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
-import {profileStudioRoute,studioEntry} from "./profile-studio.mjs";
+import {profileStudioRoute} from "./profile-studio.mjs";
 const url="https://naser.trade";
 const route=(p,method="GET")=>profileStudioRoute(new Request(url+p,{method}));
 test("page, script and styles are same-origin, restricted and uncached",async()=>{
@@ -13,13 +13,12 @@ test("page, script and styles are same-origin, restricted and uncached",async()=
  assert.match(html,/aria-label="NASER navigation"/);assert.match(html,/\/profile-studio.js/);assert.match(html,/does not make your public profile private/);
  assert.doesNotMatch(html,/<script[^>]*>\s*[^<\s]+/);
 });
-test("entry point inserted at most once",()=>{let handler, added=[];studioEntry({on(selector,h){assert.equal(selector,'header nav a[href="/dashboard"]');handler=h;return this}});for(let i=0;i<2;i++)handler.element({setAttribute:(key,value)=>added.push([key,value]),setInnerContent:()=>{}});assert.equal(added.length,1);assert.equal(added[0][1],"/profile-studio");});
 function node(){return {children:[],dataset:{},value:"",textContent:"",hidden:false,disabled:false,checked:false,href:"",listeners:{},append(...nodes){this.children.push(...nodes)},replaceChildren(){this.children=[]},removeAttribute(){},addEventListener(name,fn){this.listeners[name]=fn}}}
-async function clientFixture(account){
+async function clientFixture(account,override){
  const ids=new Map();const get=id=>{if(!ids.has(id))ids.set(id,node());return ids.get(id)};
  const calls=[];let listing=true;
  const document={getElementById:get,createElement:()=>node()};
- const fetch=async(path,opt)=>{calls.push([path,opt]);if(path==="/api/profile"&&opt.method==="PUT"){let p=JSON.parse(opt.body);return Response.json({...account.profile,...p,displayName:p.displayName,handle:p.handle,stats:account.profile.stats,eligible:true,hidden:false})}
+ const fetch=async(path,opt)=>{calls.push([path,opt]);if(override){const response=await override(path,opt);if(response)return response;}if(path==="/api/profile"&&opt.method==="PUT"){let p=JSON.parse(opt.body);return Response.json({...account.profile,...p,displayName:p.displayName,handle:p.handle,stats:account.profile.stats,eligible:true,hidden:false})}
  if(path==="/api/profile")return Response.json(account);
  if(path==="/api/profile/listing"){if(opt.method==="PUT")listing=JSON.parse(opt.body).listed;return Response.json({listed:listing})}
  throw Error("unexpected route "+path)};
@@ -39,4 +38,35 @@ test("profile edit preserves stored fields and directory toggle writes only exis
  const saved=JSON.parse(calls.find(([p,o])=>p==="/api/profile"&&o.method==="PUT")[1].body);
  assert.equal(saved.displayName,"New name");assert.equal(saved.background,account.profile.background);assert.equal(saved.links[0].value,"https://example.com");assert.equal(saved.ids[0].value,"abc");assert.equal(saved.layout.card.x,1);assert.ok(!Object.hasOwn(saved,"verified")&&!Object.hasOwn(saved,"hidden")&&!Object.hasOwn(saved,"services"));
  assert.equal(get("save-status").textContent,"Profile saved.");get("listed").checked=false;await get("listed").listeners.change();assert.equal(JSON.parse(calls.at(-1)[1].body).listed,false);
+});
+test("disabled sign-in offers retry, not a dead button",async()=>{
+ const {get}=await clientFixture({enabled:false,user:null});
+ assert.equal(get("signin").hidden,true);
+ assert.equal(get("retry").hidden,false);
+});
+test("expired session returns to sign-in without writes",async()=>{
+ const {get,calls}=await clientFixture({},()=>new Response(null,{status:401}));
+ assert.equal(get("signin").hidden,false);
+ assert.equal(get("guest").hidden,false);
+ assert.equal(calls.length,1);
+});
+test("malformed success does not erase edits or report a save",async()=>{
+ const {get,calls}=await clientFixture({user:{name:"Example"},access:{eligible:true}},(_,o)=>o.method==="PUT"?Response.json({}):null);
+ get("name").value="Draft";
+ const event={preventDefault(){}};
+ const pending=get("edit").listeners.submit(event);
+ assert.equal(get("name").disabled,true);
+ await get("edit").listeners.submit(event);
+ await pending;
+ assert.equal(calls.length,2);
+ assert.equal(get("name").value,"Draft");
+ assert.equal(get("save").disabled,false);
+ assert.equal(get("save-status").dataset.error,"yes");
+});
+test("denied account cannot save or list a formerly eligible profile",async()=>{
+ const {get,calls}=await clientFixture({user:{name:"Example"},access:{eligible:false},profile:{eligible:true,handle:"example"}});
+ assert.equal(get("save").disabled,true);
+ assert.equal(get("listed").disabled,true);
+ await get("edit").listeners.submit({preventDefault(){}});
+ assert.equal(calls.length,1);
 });

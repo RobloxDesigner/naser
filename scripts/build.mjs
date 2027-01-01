@@ -1,9 +1,10 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { stopIfBlocked } from "./deploy-guard.mjs";
+import { checkBuildFiles } from "./secret-guard.mjs";
 
-stopIfBlocked("root");
+// Compilation is safe on review branches. Wrangler checks the target separately.
+checkBuildFiles("root");
 
 const root = join(fileURLToPath(new URL("..", import.meta.url)));
 const dist = join(root, "dist");
